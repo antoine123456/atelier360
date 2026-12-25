@@ -86,7 +86,7 @@ donc lu directement par l'éditeur). Correspondance actuelle :
 | Socle 11 | ● Rec : lancer / arrêter l'enregistrement du suivi (la cible, rond noir, reste au centre ; « ● REC » en gros sur la vue) |
 | Socle 12 | supprimer l'enregistrement (appuyer deux fois en 3 s) |
 | Socle SE | lire le suivi enregistré |
-| *suggéré* socle ST | note |
+| Socle ST | revenir au début de l'enregistrement (sa première image ; sans enregistrement, le début du clip) |
 
 **Rec HOTAS** : le bouton Rec (socle 11) fixe la cible au centre de l'image et enregistre la vue à chaque image
 (lecture ou gaz) dans la piste « faible », comme le mode gyroscope ; les clés manuelles restent prioritaires.

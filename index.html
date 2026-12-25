@@ -1503,8 +1503,8 @@ function gpPoll(now) {
 const HOTAS_BIND = { trig: ['b', 0], b2: ['b', 1], b3: ['b', 2], b4: ['b', 3], hatU: ['h', 9, -1], hatD: ['h', 9, .14286], hatL: ['h', 9, .71429], hatR: ['h', 9, -.42857],
   sx: ['a', 0], sy: ['a', 1], tw: ['a', 5], se: ['b', 8], st: ['b', 9], b11: ['b', 10], b12: ['b', 11], thr: ['a', 2], rk: ['a', 6], b5: ['b', 4], b6: ['b', 5], b7: ['b', 6], b8: ['b', 7] };
 const HOTAS_INV = { tw: true, sy: true }; // zoom: twist the other way (25/12)
-const HOTAS_USER = { trig: 'next', b2: 'hatMode', b5: 'projCycle', b6: 'trk', b7: 'key', b8: 'play', se: 'replay', b11: 'rec', b12: 'recDel', sx: 'hdg', sy: 'pitch', tw: 'fov', thr: 'speed', rk: 'proj' }; // from the user's hotas.json (25/12)
-const HOTAS_SUGG = { hatL: 'hdgL', hatR: 'hdgR', hatU: 'fwd1', hatD: 'back1', st: 'note' };
+const HOTAS_USER = { trig: 'next', b2: 'hatMode', b5: 'projCycle', b6: 'trk', b7: 'key', b8: 'play', se: 'replay', b11: 'rec', b12: 'recDel', st: 'recStart', sx: 'hdg', sy: 'pitch', tw: 'fov', thr: 'speed', rk: 'proj' }; // from the user's hotas.json (25/12)
+const HOTAS_SUGG = { hatL: 'hdgL', hatR: 'hdgR', hatU: 'fwd1', hatD: 'back1' };
 function hotasMigrate(M) { // 25/12: the user asked to swap pitch and roll on the stick
   try { if (!localStorage.getItem('atelier360:hotas:m1')) { if (M.sx?.act === 'roll' && M.sy?.act === 'pitch') { M.sx.act = 'pitch'; M.sy.act = 'roll'; localStorage.setItem('atelier360:hotas', JSON.stringify(M)); } localStorage.setItem('atelier360:hotas:m1', '1'); } } catch {}
   try { if (!localStorage.getItem('atelier360:hotas:m2')) { // 25/12 (2): axis 0 = heading, negative turns left; axis 1 = pitch, positive looks up
@@ -1534,6 +1534,9 @@ function hotasMigrate(M) { // 25/12: the user asked to swap pitch and roll on th
   try { if (!localStorage.getItem('atelier360:hotas:m10')) { // 25/12 (10): throttle 6 = next tracking mode (was 7), throttle 7 = add a key
     for (const c of Object.values(M)) { if (c.bind?.t !== 'b') continue; if (c.bind.i === 5) c.act = 'trk'; else if (c.bind.i === 6) c.act = 'key'; }
     localStorage.setItem('atelier360:hotas', JSON.stringify(M)); localStorage.setItem('atelier360:hotas:m10', '1'); } } catch {}
+  try { if (!localStorage.getItem('atelier360:hotas:m11')) { // 25/12 (11): base ST = back to the start of the recording
+    for (const c of Object.values(M)) if (c.bind?.t === 'b' && c.bind.i === 9) c.act = 'recStart';
+    localStorage.setItem('atelier360:hotas', JSON.stringify(M)); localStorage.setItem('atelier360:hotas:m11', '1'); } } catch {}
   return M;
 }
 function hotasMap() {
@@ -1558,6 +1561,12 @@ function hatEff(c) {
 function hatToggle() {
   hoHat = hoHat === 'time' ? 'move' : 'time'; try { localStorage.setItem('hotasHat', hoHat); } catch {}
   $('fvmsg').textContent = hoHat === 'move' ? '✛ Flèches : mouvement (← → tourner, ↑ ↓ haut / bas)' : '✛ Flèches : temps (↑ ↓ ±1 s, ← → clé à clé)';
+  clearTimeout(hoMsgT); hoMsgT = setTimeout(() => $('fvmsg').textContent = '', 2000);
+}
+function recStart() { // back to the first frame of the recorded track
+  const fs = Object.keys(G).map(Number).filter(f => G[f]);
+  const f = fs.length ? Math.min(...fs) : 0;
+  seek(f); $('fvmsg').textContent = fs.length ? `⏮ Début de l'enregistrement (${fmt(f)})` : '⏮ Pas d’enregistrement : début du clip';
   clearTimeout(hoMsgT); hoMsgT = setTimeout(() => $('fvmsg').textContent = '', 2000);
 }
 let recDelT = 0;
@@ -1677,6 +1686,7 @@ function hotasPoll(now) {
       case 'aim': aimToggle(); break;
       case 'rec': hotasRec(!hoRec); break;
       case 'recDel': recDel(); break;
+      case 'recStart': recStart(); break;
       case 'hatMode': hatToggle(); break;
       case 'replay': replay(); break;
       case 'trk': trkCycle(1); break;
@@ -1772,7 +1782,7 @@ function restoreState() {
 addEventListener('pagehide', saveState); document.addEventListener('visibilitychange', () => { if (document.hidden) saveState(); else checkUpdate(); });
 $('gResume').onclick = () => { $('gResume').hidden = true; gyroStart(); };
 /* new version published? reload by itself (keeps files, time and view), never in the middle of playing or recording */
-const BUILD = '20261225185306';
+const BUILD = '20261225190743';
 let updWait = null;
 function checkUpdate() {
   if (location.protocol === 'file:') return;
