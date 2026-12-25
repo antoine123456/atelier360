@@ -63,8 +63,8 @@ donc lu directement par l'éditeur). Correspondance actuelle :
 
 | Commande | Action |
 |---|---|
-| Manche gauche/droite | roulis |
-| Manche avant/arrière | assiette (avant = regarder plus bas) |
+| Manche gauche/droite | assiette |
+| Manche avant/arrière | roulis |
 | Rotation du manche | zoom |
 | Manette des gaz | vitesse de défilement : en avant = avance, en arrière = recule, au milieu = arrêt (inactive tant qu'elle n'a pas bougé) |
 | Bascule | projection plat → planète |

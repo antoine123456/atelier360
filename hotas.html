@@ -91,13 +91,14 @@ svg{width:100%;height:auto;display:block;user-select:none}
     </section>
     <section class="card">
       <h2>Signal brut (test de connexion)</h2>
+      <p id="wizT" class="hint" style="font-size:16px;color:var(--acc);font-weight:600"></p>
       <div id="raw"><span class="hint">en attente…</span></div>
       <div id="btns"></div>
     </section>
     <section class="card">
       <h2>Transmettre</h2>
       <div class="row" style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="pri" id="copy">Copier pour Claude</button><button id="dl">Télécharger</button><button id="acc">Accepter les suggestions</button><button id="reset">Tout effacer</button>
+        <button class="pri" id="copy">Copier pour Claude</button><button id="dl">Télécharger</button><button id="acc">Accepter les suggestions</button><button id="wiz">Assistant des axes</button><button id="reset">Tout effacer</button>
       </div>
       <textarea id="out" readonly aria-label="Correspondance HOTAS (JSON)"></textarea>
     </section>
@@ -148,9 +149,10 @@ const SUGG = {
   se: ['esc', 'socle : actions rares'], st: ['note', ''], b11: ['sIn', 'début / fin de scène'], b12: ['sOut', ''] };
 
 let M = {}; try { M = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch {}
-const USER = { trig: 'aim', sx: 'roll', sy: 'pitch', tw: 'fov', thr: 'speed', rk: 'proj' }; // the user's first mapping (25/12)
+try { if (!localStorage.getItem(KEY + ':m1')) { if (M.sx?.act === 'roll' && M.sy?.act === 'pitch') { M.sx.act = 'pitch'; M.sy.act = 'roll'; localStorage.setItem(KEY, JSON.stringify(M)); } localStorage.setItem(KEY + ':m1', '1'); } } catch {} // 25/12: pitch <-> roll on the stick
+const USER = { trig: 'aim', sx: 'pitch', sy: 'roll', tw: 'fov', thr: 'speed', rk: 'proj' }; // the user's first mapping (25/12)
 const cfg = c => (M[c.id] ||= { bind: c.b, act: USER[c.id] || '', note: '', inv: false, mode: 'rate' });
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(M)); } catch {} out(); };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(M)); } catch {} out(); rawN = -1; };
 
 /* drawing */
 const g = $('ctl'), el = (n, a, p = g) => { const e = document.createElementNS(SVGNS, n); for (const k in a) e.setAttribute(k, a[k]); p.append(e); return e; };
@@ -237,11 +239,11 @@ function tick() {
   const p = pad();
   if (!p) { $('st').className = ''; $('st').textContent = 'Aucune manette : appuyez sur un bouton du HOTAS'; return; }
   $('st').className = 'ok'; $('st').textContent = `Connecté : ${p.id.replace(/\s*\(.*$/, '')} · ${p.axes.length} axes · ${p.buttons.length} boutons${p.mapping ? ' · ' + p.mapping : ''}`;
-  learnTick(p);
+  learnTick(p); wizTick(p, performance.now());
   for (const c of C) G[c.id].k.classList.toggle('on', active(c, p));
   if (rawN !== p.axes.length + p.buttons.length * 100) {
     rawN = p.axes.length + p.buttons.length * 100;
-    $('raw').innerHTML = p.axes.map((_, i) => `<span>axe ${i}</span><span class="bar"><i id="ax${i}"></i></span><span id="av${i}"></span>`).join('');
+    $('raw').innerHTML = p.axes.map((_, i) => `<span>axe ${i}${(c => c ? ' · ' + c.name.split(' (')[0] : '')(C.find(c => cfg(c).bind.t === 'a' && cfg(c).bind.i === i))}</span><span class="bar"><i id="ax${i}"></i></span><span id="av${i}"></span>`).join('');
     $('btns').innerHTML = p.buttons.map((_, i) => `<span id="bt${i}">${i}</span>`).join('');
   }
   p.axes.forEach((v, i) => { const x = Math.max(-1, Math.min(1, v)), a = $('ax' + i); a.style.left = (50 + Math.min(0, x) * 50) + '%'; a.style.width = Math.abs(x) * 50 + '%'; $('av' + i).textContent = v.toFixed(2); });
@@ -249,6 +251,23 @@ function tick() {
 }
 addEventListener('gamepadconnected', () => { rawN = -1; });
 requestAnimationFrame(tick);
+
+/* axis wizard: asks for each axis in turn and binds the one that really moves */
+const WIZ = ['thr', 'tw', 'rk', 'sx', 'sy'];
+let wiz = null;
+$('wiz').onclick = () => { if (!pad()) { $('wizT').textContent = 'Appuyez d’abord sur un bouton du HOTAS'; return; } wiz = { k: 0, base: null, rng: null, t: 0 }; wizAsk(); };
+function wizAsk() { const c = C.find(c => c.id === WIZ[wiz.k]); pick(c.id); $('wizT').textContent = `${wiz.k + 1}/${WIZ.length} · Bougez uniquement : ${c.name}, d’un bout à l’autre`; wiz.base = null; }
+function wizTick(p, now) {
+  if (!wiz) return;
+  if (!wiz.base) { wiz.base = [...p.axes]; wiz.rng = p.axes.map(v => [v, v]); wiz.t = 0; return; }
+  p.axes.forEach((v, i) => { if (Math.abs(v) <= 1.01) { wiz.rng[i][0] = Math.min(wiz.rng[i][0], v); wiz.rng[i][1] = Math.max(wiz.rng[i][1], v); } });
+  const used = WIZ.slice(0, wiz.k).map(id => cfg(C.find(c => c.id === id)).bind.i);
+  let bi = -1, br = 0; wiz.rng.forEach(([a, b], i) => { if (i !== 9 && !used.includes(i) && b - a > br) { br = b - a; bi = i; } });
+  if (br > 1.2) { wiz.t ||= now; if (now - wiz.t > 1200) { // moved far enough, and kept moving a moment
+    const c = C.find(c => c.id === WIZ[wiz.k]); cfg(c).bind = { t: 'a', i: bi }; save(); showBind();
+    wiz.k++; if (wiz.k >= WIZ.length) { wiz = null; $('wizT').textContent = 'Axes associés ✓ — l’éditeur les utilise déjà'; } else wizAsk();
+  } }
+}
 
 /* export */
 function data() {
