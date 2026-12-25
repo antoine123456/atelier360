@@ -951,20 +951,28 @@ function aimMove(dx, dy) {
 let skiLn = false; try { skiLn = localStorage.getItem('skiLines') === '1'; } catch {}
 const CAM_H = 1.4; // camera height above the snow (m), a stick held at shoulder height
 function skiLines(x, w, h) {
-  const t = trkTarget(frame(), 'skis'); if (!t) return;
-  const hd = rad(t.hdg), sp = rad(Math.max(-30, Math.min(5, t.pitch)));
-  const d = [Math.cos(sp) * Math.cos(hd), Math.cos(sp) * Math.sin(hd), Math.sin(sp)], l = [-Math.sin(hd), Math.cos(hd), 0];
-  const at = TG?.skipos?.[Math.max(0, Math.min(N - 1, frame()))], ch = TG?.cam_h || CAM_H, o0 = at ? [at[0], at[1]] : [0, 0]; // through the skis found in the image (track_targets.py), else under the camera
-  const P = (o, k) => { const v = [o0[0] + o * l[0] + k * d[0], o0[1] + o * l[1] + k * d[1], -ch + o * l[2] + k * d[2]], n = Math.hypot(...v);
-    const a = aimToView({ hdg: Math.atan2(v[1], v[0]) * 180 / Math.PI, pitch: Math.asin(v[2] / n) * 180 / Math.PI });
+  const f = Math.max(0, Math.min(N - 1, typeof texF === 'number' && texF >= 0 ? texF : frame())); // the frame in the texture: lines and image together
+  const t = trkTarget(f, 'skis'), sk = TG?.ski2?.[f], ch = TG?.cam_h || CAM_H; if (!t && !sk) return;
+  const sp = rad(Math.max(-30, Math.min(5, t ? t.pitch : -10)));
+  const proj = v => { const n = Math.hypot(...v), a = aimToView({ hdg: Math.atan2(v[1], v[0]) * 180 / Math.PI, pitch: Math.asin(v[2] / n) * 180 / Math.PI });
     return a && Math.abs(a[0]) < 4 && Math.abs(a[1]) < 4 ? [(1 + a[0]) * w / 2, h / 2 - a[1] * w / 2] : null; };
-  const line = (o, col, lw) => {
+  const line = (o0, hdg, o, k0, k1, col, lw) => { // on the snow: from o0 (x, y), sideways by o, along hdg from k0 to k1 m (the slope tilts it)
+    const hd = rad(hdg), d = [Math.cos(sp) * Math.cos(hd), Math.cos(sp) * Math.sin(hd), Math.sin(sp)], l = [-Math.sin(hd), Math.cos(hd), 0];
     x.beginPath(); let on = false;
-    for (let k = -3; k < 80; k = k < 2 ? k + .25 : k * 1.12) { const q = P(o, k); if (!q) { on = false; continue; } on ? x.lineTo(...q) : x.moveTo(...q); on = true; }
+    for (let k = k0; k < k1; k = k < 2 ? k + .1 : k * 1.12) {
+      const q = proj([o0[0] + o * l[0] + k * d[0], o0[1] + o * l[1] + k * d[1], -ch + k * d[2]]); if (!q) { on = false; continue; }
+      on ? x.lineTo(...q) : x.moveTo(...q); on = true;
+    }
     x.strokeStyle = '#000a'; x.lineWidth = lw + 3; x.stroke(); x.strokeStyle = col; x.lineWidth = lw; x.stroke();
   };
-  for (let o = -4; o <= 4; o++) if (o) line(o, '#ffffff70', 1.5);
-  line(-.12, '#ffd23d', 3); line(.12, '#ffd23d', 3);
+  if (sk) { // each ski, as found in this very frame (track_skis.py): its own line, from its tail forward
+    const c = [(sk[0][0] + sk[1][0]) / 2, (sk[0][1] + sk[1][1]) / 2];
+    for (let o = -4; o <= 4; o++) if (o) line(c, t ? t.hdg : sk[0][2], o, -1, 80, '#ffffff60', 1.5);
+    for (const [sx, sy, hdg, len] of sk) { line([sx, sy], hdg, 0, -len / 2, 80, '#ffd23d', 3); line([sx, sy], hdg, 0, -len / 2, len / 2, '#ff5a1f', 5); }
+  } else {
+    for (let o = -4; o <= 4; o++) if (o) line([0, 0], t.hdg, o, -3, 80, '#ffffff60', 1.5);
+    line([0, 0], t.hdg, -.12, -3, 80, '#ffd23d', 3); line([0, 0], t.hdg, .12, -3, 80, '#ffd23d', 3);
+  }
 }
 function skiToggle(on = !skiLn) {
   skiLn = on; try { localStorage.setItem('skiLines', on ? '1' : '0'); } catch {}
@@ -1195,7 +1203,7 @@ for (const id of ['fvFollow', 'fvTarget']) $(id).addEventListener('change', e =>
    fall back to data.json). Every rotation (stick, joystick, drag, sliders, gyro) becomes an offset around that point. */
 const TRK = [['head', 'tête'], ['move', 'mouvement'], ['skis', 'skis'], ['slope', 'pente'], ['gaze', 'regard'], ['person', 'personne']];
 const TRKN = Object.fromEntries(TRK);
-let TG = null, trk = null, trkBase = null, trkFB = null;
+let TG = null, trk = null, trkBase = null, trkFB = null, hoLook = [0, 0]; // hoLook: HOTAS stick look-around offset while tracking (deg)
 function trkLoad(t) { TG = t && t.t ? t : null; trkFB = null; trkUI(); }
 function trkFallback() { // skis = travel direction, slope = travel smoothed over ~6 s (the turns cancel out)
   if (trkFB) return trkFB;
@@ -1234,7 +1242,7 @@ function trkGyroRef() { // gyro: the device motion becomes an offset around the 
 }
 function trkSet(m, quiet) {
   if (m && !trkHas(m)) m = null;
-  trk = m; trkBase = null;
+  trk = m; trkBase = null; hoLook = [0, 0];
   if (m) { $('fvFollow').checked = false; $('fvTarget').checked = false; }
   const b = trkTarget(frame());
   if (m && b) { trkBase = b; if (!gyroOn) fvSet({ ...fvs, hdg: b.hdg, pitch: b.pitch }, false); else { fvs.hdg = b.hdg; fvs.pitch = b.pitch; } }
@@ -1248,7 +1256,7 @@ function trkCycle(dir = 1) {
 }
 function trkCenter() { // back onto the point itself
   const b = trkTarget(frame()) || trkBase; if (!b) return;
-  trkBase = b;
+  trkBase = b; hoLook = [0, 0];
   if (gyroOn) { trkGyroRef(); fvs.hdg = b.hdg; fvs.pitch = b.pitch; fvDraw(); } else fvSet({ ...fvs, hdg: b.hdg, pitch: b.pitch, roll: 0 }, false);
 }
 function trkTick() { // not in gyro mode (gyroTick adds the point itself): move the view with the point, keep the user's offset
@@ -1561,7 +1569,7 @@ function hotasPoll(now) {
     });
   }
   const span = Math.min(fvs.fov, 180) * .9 * dt; // full deflection: about one field of view per second
-  let aimDx = 0, aimDy = 0;
+  let aimDx = 0, aimDy = 0, stH = 0, stP = 0;
   // axes
   for (const c of HM) {
     if (c.kind !== 'axis' || !c.act || pop) continue;
@@ -1585,12 +1593,19 @@ function hotasPoll(now) {
       const P = { hdg: { hdg: v * 180 }, pitch: { pitch: v * 90 }, roll: { roll: v * 60 }, fov: { fov: 20 + (v + 1) / 2 * 150 }, proj: { d: (v + 1) / 2 } }[c.act];
       if (P) fvSet({ ...fvs, ...P }, false); continue;
     }
+    if (trk && !gyroOn && (c.act === 'hdg' || c.act === 'pitch')) { if (c.act === 'hdg') stH = v; else stP = v; continue; } // tracking: the stick looks around the point
     if (c.act === 'hdg') viewNudge(v * span, 0);
     else if (c.act === 'pitch') viewNudge(0, v * span); // positive = look up (the user's choice)
     else if (c.act === 'roll') fvSet({ ...fvs, roll: gpClamp(fvs.roll + v * GP_ROLL * dt, -60, 60) }, false);
     else if (c.act === 'fov') { fvSet({ ...fvs, fov: gpClamp(fvs.fov * Math.exp(v * GP_ZOOM * dt), 20, 300) }, false); if (gyroOn) gFovShow(); }
     else if (c.act === 'proj') fvSet({ ...fvs, d: gpClamp(fvs.d + v * .8 * dt, 0, 1) }, false);
     else if (c.act === 'aimX') aimDx += v; else if (c.act === 'aimY') aimDy -= v;
+  }
+  { // tracking: the stick is a spring offset around the point (full deflection 100° / 60°), back on the point when let go
+    const want = trk && !gyroOn && !aimMode ? [stH * 100, stP * 60] : [0, 0], k = 1 - Math.exp(-dt * 10);
+    const nh = hoLook[0] + (want[0] - hoLook[0]) * k, np = hoLook[1] + (want[1] - hoLook[1]) * k;
+    const dh = Math.abs(nh) < .05 && !want[0] ? -hoLook[0] : nh - hoLook[0], dp = Math.abs(np) < .05 && !want[1] ? -hoLook[1] : np - hoLook[1];
+    if (dh || dp) { hoLook = [hoLook[0] + dh, hoLook[1] + dp]; if (trk && !gyroOn) viewNudge(dh, dp); else hoLook = [0, 0]; }
   }
   if (aimMode && !hoRec) { if (aimDx || aimDy) aimMove(aimDx * 1.2 * dt, aimDy * 1.2 * dt); else if (aimMoved && !fvPts.size) aimSave(); }
   if (hoRec) { // Rec: the target sits at the centre of the view, and the view is recorded frame by frame (weak track, like the gyro)
@@ -1723,7 +1738,7 @@ function restoreState() {
 addEventListener('pagehide', saveState); document.addEventListener('visibilitychange', () => { if (document.hidden) saveState(); else checkUpdate(); });
 $('gResume').onclick = () => { $('gResume').hidden = true; gyroStart(); };
 /* new version published? reload by itself (keeps files, time and view), never in the middle of playing or recording */
-const BUILD = '20261225172406';
+const BUILD = '20261225181629';
 let updWait = null;
 function checkUpdate() {
   if (location.protocol === 'file:') return;

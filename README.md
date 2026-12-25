@@ -105,7 +105,9 @@ Un second appui arrête et sauvegarde.
 Bouton **🎯 Suivi** (vue libre et mode gyroscope), touche **S** (Maj+S en arrière), bouton 7 des gaz :
 libre → **tête** → **mouvement** → **skis** → **pente** → **regard** → **personne**. La vue se centre sur le point (losange vert) et le suit ;
 toutes les rotations (manche, chapeau, joystick, doigt, curseurs, gyroscope) deviennent un décalage autour de ce point,
-gardé quand il bouge. « Recentrer » (gaz 6, ⟲ en gyroscope) revient pile sur le point .
+gardé quand il bouge. Exception : le **manche du HOTAS** fait regarder autour du point comme un ressort
+(plein débattement ≈ 100° de côté, 60° en haut / bas) et la vue revient sur le point quand on le lâche.
+« Recentrer » (gaz 6, ⟲ en gyroscope) revient pile sur le point.
 Rec et Lire le suivi fonctionnent pareil : c'est la vue obtenue qui est enregistrée.
 
 Les points viennent de `targets.json`, produit par `scripts/track_targets.py output/atelier_<clip>` (détection de
@@ -114,8 +116,10 @@ depuis data.json). Tête = visage, sinon haut de la personne la plus proche ; mo
 déplacement moyenné sur ~6 s ; regard = orientation du visage quand il est visible, sinon direction du déplacement
 (estimation) ; personne = la personne la plus proche après le skieur, gardée 1 s quand elle disparaît.
 
-**⫽ Lignes des skis** (bouton de la vue libre, touche G, action HOTAS « Lignes des skis ») : deux lignes jaunes sur la
-neige sur vos skis et dans leur axe, et des parallèles tous les mètres. Les skis sont repérés dans l'image par
-`track_targets.py` : le 360 est projeté sur la neige (vue de dessus), YOLOX trouve les skis, les segments de droite
-donnent leur axe et leur position ; là où ils ne sont pas vus, la direction du déplacement prend le relais.
+**⫽ Lignes des skis** (bouton de la vue libre, touche G, action HOTAS « Lignes des skis ») : chaque ski a sa
+ligne (orange sur le ski, jaune dans son axe vers l'avant) — les deux skis ne sont pas forcément parallèles — plus des
+parallèles fines tous les mètres. Les skis viennent de `scripts/track_skis.py output/atelier_<clip>` (à lancer après
+`track_targets.py`, ~5 min) : le 360 est projeté sur la neige (vue de dessus), chaque ski est suivi séparément à chaque
+image (bandes étroites non-neige trouvées par segments de droite, couleur des skis apprise sur le clip, écartement
+habituel des deux skis, boîtes YOLOX « skis »), sans lissage au-delà d'une médiane sur 3 images.
 Le sol est supposé 1,4 m sous la caméra et incliné comme la pente.
