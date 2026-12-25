@@ -91,5 +91,8 @@ Un second appui arrête et sauvegarde.
 - **Itérations** (menu dans l'en-tête, ＋ pour en créer une) : chaque itération a ses propres clés, notes, scènes et
   suivis. Une nouvelle itération part de zéro ou copie ce que l'on coche dans l'itération actuelle. L'export porte le
   numéro (`atelier360_<clip>_itN.json`), toujours lisible par `directed_shot.py`.
+- **🗑 Tout supprimer** (en-tête) : efface clés, notes, scènes et suivis de l'itération en cours, après confirmation.
+- **▶ Lire le suivi** (vue libre) : lit la vidéo, la vue pilotée par le suivi enregistré (clés + gyroscope / Rec HOTAS) ;
+  repart du début du suivi si l'on est en dehors. Action « Lire le suivi enregistré » disponible pour le HOTAS.
 - **Plein écran** de la vue libre : bouton ⛶ ou touche F (Échap pour sortir) ; H ou le bouton HUD affiche ou cache les
   informations (temps, cible, messages, joystick). Sans HUD, les deux boutons réapparaissent quand on bouge la souris.

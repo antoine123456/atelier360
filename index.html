@@ -277,6 +277,7 @@ body.tab.phone .fvctl label{flex:1 1 100%;min-height:38px}
     <span class="grow"></span>
     <select id="itSel" aria-label="Itération" title="Itération : chaque itération garde ses propres clés, notes, scènes et suivis"></select>
     <button id="itNew" title="Nouvelle itération : repartir de zéro ou garder clés, notes, scènes…" aria-label="Nouvelle itération">＋</button>
+    <button id="wipeB" title="Tout supprimer : clés, notes, scènes et suivis de cette itération">🗑</button>
     <button id="listsB" aria-expanded="false" title="Notes, scènes et clés de caméra">☰ Notes</button>
     <button id="showAll" aria-pressed="false" title="Montrer les notes de toutes les images">Toutes</button>
     <button id="marks" aria-pressed="true" title="Repères sur le 360">Repères</button>
@@ -328,6 +329,7 @@ body.tab.phone .fvctl label{flex:1 1 100%;min-height:38px}
       <label>Projection <output id="oD"></output><input type="range" id="sD" min="0" max="1" step="0.01"></label>
       <span id="fvPlay"></span>
       <div class="pre"><button data-p="flat">Plat</button><button data-p="fish">Fisheye</button><button data-p="planet">Planète</button><button data-p="tunnel">Tunnel</button></div>
+      <button id="replayB" title="Lire la vidéo avec le suivi enregistré (clés + gyroscope / Rec HOTAS)">▶ Lire le suivi</button>
       <button id="fvFullB" title="Vue libre en plein écran (F) ; H : avec ou sans informations">⛶ Plein écran</button>
       <button class="tr" id="fvKey" title="Enregistrer cette vue comme clé de caméra à cette image (C)">＋ Clé ici</button>
     </div>
@@ -1109,6 +1111,25 @@ function solveAt(f) {
   const m = manualWeight(f), L = (x, y) => x + (y - x) * m, mv = man.view;
   return { hdg: wrap(gv.hdg + wrap(mv.hdg - gv.hdg) * m), pitch: L(gv.pitch, mv.pitch), roll: L(gv.roll, mv.roll), fov: L(gv.fov, mv.fov), d: L(gv.d, mv.d) };
 }
+function replay() { // play the video, the free view driven by the recorded track (keys + weak track)
+  if (typeof hoRec !== 'undefined' && hoRec) hotasRec(false);
+  if (gyroRec) $('gRec').click();
+  if (aimMode) aimToggle();
+  const fr = [...keys.map(k => k.frame), ...Object.keys(G).map(Number)];
+  if (!fr.length) { $('fvmsg').textContent = 'Aucun suivi enregistré dans cette itération'; setTimeout(() => $('fvmsg').textContent = '', 2500); return; }
+  const a = Math.min(...fr), b = Math.max(...fr), f = frame();
+  $('fvFollow').checked = false; $('fvTarget').checked = true;
+  seek(f >= a && f < b - 5 ? f : a); // from here if inside the track, else from its start
+  $('play').click();
+  $('fvmsg').textContent = '▶ Lecture du suivi enregistré'; setTimeout(() => $('fvmsg').textContent = '', 2500);
+}
+$('replayB').onclick = replay;
+$('wipeB').onclick = () => {
+  const it = ITS?.list.find(i => i.n === IT)?.name || 'cette itération', ng = Object.keys(G).length;
+  if (!confirm(`Tout supprimer dans « ${it} » ?\n${keys.length} clé(s), ${notes.length} note(s), ${scenes.length} scène(s), ${ng} image(s) de suivi enregistré.\nPensez à exporter avant si besoin.`)) return;
+  for (const c of COLS) { local[c] = []; apply(c, local[c]); }
+  persist(); aim = null; aimLast = null; sel = null; draw(); status('Tout supprimé dans ' + it);
+};
 function fvTargetFollow(f) {
   if (!$('fvTarget').checked || gyroOn || aimMode) return;
   const v = solveAt(f); if (v) fvSet(v);
@@ -1469,6 +1490,7 @@ function hotasPoll(now) {
       case 'aim': aimToggle(); break;
       case 'rec': hotasRec(!hoRec); break;
       case 'hatMode': hatToggle(); break;
+      case 'replay': replay(); break;
       case 'follow': { const t = $('fvTarget'); t.checked = !t.checked; t.onchange({ target: t }); break; }
       case 'plan': { const t = $('fvFollow'); t.checked = !t.checked; if (t.checked) $('fvTarget').checked = false; fvFollow(frame()); break; }
       case 'level': fvSet({ ...fvs, roll: 0 }, false); break;
@@ -1557,7 +1579,7 @@ function restoreState() {
 addEventListener('pagehide', saveState); document.addEventListener('visibilitychange', () => { if (document.hidden) saveState(); else checkUpdate(); });
 $('gResume').onclick = () => { $('gResume').hidden = true; gyroStart(); };
 /* new version published? reload by itself (keeps files, time and view), never in the middle of playing or recording */
-const BUILD = '20261225133905';
+const BUILD = '20261225134408';
 let updWait = null;
 function checkUpdate() {
   if (location.protocol === 'file:') return;
