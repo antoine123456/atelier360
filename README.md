@@ -79,7 +79,8 @@ donc lu directement par l'éditeur). Correspondance actuelle :
 | 3 / 4 (tête) | ● Rec du suivi, la cible reste au centre / mode viser (le manche déplace la cible) |
 | Chapeau, mode temps | ↑ ↓ : +1 s / −1 s · ← → : clé précédente / suivante |
 | Chapeau, mode mouvement | ← → : tourner · ↑ ↓ : regarder plus haut / plus bas |
-| *suggéré* gaz 5 / 6 / 7 / 8 | lecture-pause / recentrer / clé précédente / clé suivante |
+| Gaz 7 / 8 | 🎯 suivi suivant (tête → skis → pente → regard → personne) / retour au suivi libre |
+| *suggéré* gaz 5 / 6 | lecture-pause / recentrer (en suivi : revenir pile sur le point) |
 | *suggéré* socle SE / ST / 11 / 12 | Échap / note / début de scène / fin de scène |
 
 **Rec HOTAS** : le bouton Rec (3 par défaut) fixe la cible au centre de l'image et enregistre la vue à chaque image
@@ -96,3 +97,17 @@ Un second appui arrête et sauvegarde.
   repart du début du suivi si l'on est en dehors. Action « Lire le suivi enregistré » disponible pour le HOTAS.
 - **Plein écran** de la vue libre : bouton ⛶ ou touche F (Échap pour sortir) ; H ou le bouton HUD affiche ou cache les
   informations (temps, cible, messages, joystick). Sans HUD, les deux boutons réapparaissent quand on bouge la souris.
+
+## Suivi d'un point d'intérêt (🎯)
+
+Bouton **🎯 Suivi** (vue libre et mode gyroscope), touche **S** (Maj+S en arrière), bouton 7 des gaz :
+libre → **tête** → **skis** → **pente** → **regard** → **personne**. La vue se centre sur le point (losange vert) et le suit ;
+toutes les rotations (manche, chapeau, joystick, doigt, curseurs, gyroscope) deviennent un décalage autour de ce point,
+gardé quand il bouge. « Recentrer » (gaz 6, ⟲ en gyroscope) revient pile sur le point ; gaz 8 rend la vue libre.
+Rec et Lire le suivi fonctionnent pareil : c'est la vue obtenue qui est enregistrée.
+
+Les points viennent de `targets.json`, produit par `scripts/track_targets.py output/atelier_<clip>` (détection de
+personnes YOLOX et de visages YuNet sur la vidéo 360) ; sans ce fichier, seuls skis et pente sont disponibles (calculés
+depuis data.json). Tête = visage, sinon haut de la personne la plus proche ; skis = direction du déplacement ; pente =
+déplacement moyenné sur ~6 s ; regard = orientation du visage quand il est visible, sinon direction du déplacement
+(estimation) ; personne = la personne la plus proche après le skieur, gardée 1 s quand elle disparaît.
