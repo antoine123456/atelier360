@@ -783,7 +783,9 @@ addEventListener('keydown', e => {
 
 /* ---------- free view: WebGL reprojection of the raw 360, levelled ---------- */
 const fvc = $('fv'), fvs = { hdg: 0, pitch: 0, roll: 0, fov: 80, d: 0 };
-let gl = null, prog = null, tex = null, gl2 = false, texT = -1;
+let gl = null, prog = null, tex = null, gl2 = false, texT = -1, texF = 0, voF = -1, voNew = false;
+const RVFC = 'requestVideoFrameCallback' in HTMLVideoElement.prototype; // tells which frame the 360 video is showing
+if (RVFC) { const cb = (now, m) => { voF = Math.round(m.mediaTime * fps); voNew = true; vo.requestVideoFrameCallback(cb); }; vo.requestVideoFrameCallback(cb); }
 const sl = { hdg: ['sH', 'oH', '°'], pitch: ['sP', 'oP', '°'], roll: ['sR', 'oR', '°'], fov: ['sF', 'oF', '°'], d: ['sD', 'oD', ''] };
 function fvInit() {
   gl = fvc.getContext('webgl2') || fvc.getContext('webgl'); if (!gl) { $('fvmsg').textContent = 'WebGL indisponible'; return; }
@@ -893,8 +895,9 @@ function fvDraw() {
   if (!w || !h) return;
   if (fvc.width !== w || fvc.height !== h) { fvc.width = w; fvc.height = h; }
   gl.viewport(0, 0, w, h);
-  if (vo.readyState >= 2 && (texT !== vo.currentTime || !vo.paused)) { gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, vo); texT = vo.currentTime; }
-  const q = Q[frame()] || Q[0], Qm = [q.slice(0, 3), q.slice(3, 6), q.slice(6, 9)];
+  if (vo.readyState >= 2 && (texT !== vo.currentTime || voNew || (!vo.paused && !RVFC))) { gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, vo); texT = vo.currentTime; voNew = false; const fc = Math.floor(vo.currentTime * fps + 1e-3); texF = RVFC && voF >= 0 && Math.abs(voF - fc) <= 2 ? voF : fc; } // the frame callback can stall on a hidden video: then trust currentTime
+  // stabilise with the rotation of the frame really in the texture (not the other video's frame): a one-frame gap shook the view
+  const q = Q[Math.max(0, Math.min(N - 1, texF))] || Q[0], Qm = [q.slice(0, 3), q.slice(3, 6), q.slice(6, 9)];
   const M = mul(Qm, rotM(fvs.hdg, fvs.pitch, fvs.roll));
   const hh = rad(Math.min(fvs.fov, 359) / 2), d = fvs.d;
   gl.uniformMatrix3fv(gl.getUniformLocation(prog, 'M'), false, [M[0][0], M[1][0], M[2][0], M[0][1], M[1][1], M[2][1], M[0][2], M[1][2], M[2][2]]);
@@ -920,7 +923,7 @@ fvc.addEventListener('pointerdown', e => {
 fvc.addEventListener('pointermove', e => {
   if (!fvPts.has(e.pointerId)) return;
   fvPts.set(e.pointerId, [e.clientX, e.clientY]);
-  if (fvPinch && fvPts.size >= 2) { fvSet({ ...fvs, fov: Math.max(20, Math.min(300, fvPinch[1] * fvPinch[0] / fvGap())) }, false); return; } // fingers apart: narrower field
+  if (fvPinch && fvPts.size >= 2) { fvSet({ ...fvs, fov: Math.max(20, Math.min(300, fvPinch[1] * fvPinch[0] / fvGap())) }, false); if (gyroOn) gFovShow(); return; } // fingers apart: narrower field
   if (!fvDrag) return;
   if (aimMode) { // the finger moves the target, not the view
     if (fvTap && Math.hypot(e.clientX - fvTap[0], e.clientY - fvTap[1]) < 6) return;
@@ -928,6 +931,12 @@ fvc.addEventListener('pointermove', e => {
     aimMove((e.clientX - fvDrag[0]) * k, (fvDrag[1] - e.clientY) * k); fvDrag[0] = e.clientX; fvDrag[1] = e.clientY; return;
   }
   const r = fvc.getBoundingClientRect(), s = Math.min(fvs.fov, 180) / r.width;
+  if (gyroOn) { // gyro mode: the finger shifts the view on top of the device motion
+    const dh = -(e.clientX - fvDrag[0]) * s, dp = (e.clientY - fvDrag[1]) * s; fvDrag[0] = e.clientX; fvDrag[1] = e.clientY;
+    if (gRef) gRef.view = wrap(gRef.view + dh); gPOff = Math.max(-120, Math.min(120, gPOff + dp));
+    if (gSm) { gSm.hdg = wrap(gSm.hdg + dh); gSm.pitch += dp; }
+    fvs.hdg = wrap(fvs.hdg + dh); fvs.pitch = Math.max(-90, Math.min(90, fvs.pitch + dp)); gUiDirty = true; fvDraw(); return;
+  }
   let hd = fvDrag[2] - (e.clientX - fvDrag[0]) * s; hd = ((hd + 540) % 360) - 180;
   fvSet({ ...fvs, hdg: hd, pitch: Math.max(-90, Math.min(90, fvDrag[3] + (e.clientY - fvDrag[1]) * s)) }, false);
 });
@@ -1018,7 +1027,7 @@ function gyroClear() { for (let c = 0; c * GCH < N; c++) if (gyroDocs[c]) remove
 
 /* gyro mode: the tablet's orientation steers the free view */
 const G_SMOOTH = [['aucun', 0], ['léger', .05], ['moyen', .12], ['fort', .3], ['très fort', .6]]; let gSmI = 1;
-let gyroOn = false, gyroRec = false, gRef = null, gRaw = null, gSm = null, gLastT = 0, gLastF = -1, gStep1s = false, gSeen = false, gPrevT = null, gVel = 0, gUiDirty = false;
+let gyroOn = false, gyroRec = false, gRef = null, gRaw = null, gSm = null, gLastT = 0, gLastF = -1, gStep1s = false, gSeen = false, gPOff = 0, gPrevT = null, gVel = 0, gUiDirty = false;
 function devLook(e) { // deviceorientation -> {hdg (compass, turning right = +), pitch, roll} of the back camera, screen-aware
   const a = rad(e.alpha || 0), b = rad(e.beta || 0), g = rad(e.gamma || 0);
   const ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), cg = Math.cos(g), sg = Math.sin(g);
@@ -1040,7 +1049,7 @@ function onOrient(e) {
 function gyroTick(now) { // every animation frame (and every sensor event) while gyro mode is on
   if (!gyroOn || !gRaw) return;
   const dt = Math.max(0, now - (gLastT || now)) / 1000; gLastT = now;
-  const tgt = { hdg: wrap(gRef.view + gRaw.hdg - gRef.dev), pitch: gRaw.pitch, roll: Math.max(-60, Math.min(60, gRaw.roll)) };
+  const tgt = { hdg: wrap(gRef.view + gRaw.hdg - gRef.dev), pitch: Math.max(-90, Math.min(90, gRaw.pitch + gPOff)), roll: Math.max(-60, Math.min(60, gRaw.roll)) };
   if (gPrevT && dt > 0) { // angular speed of the device, lightly filtered (deg/s)
     const v = Math.hypot(wrap(tgt.hdg - gPrevT.hdg), tgt.pitch - gPrevT.pitch) / dt;
     gVel += (Math.min(v, 720) - gVel) * (1 - Math.exp(-dt / .05));
@@ -1069,7 +1078,7 @@ function gyroStart() { // not async: iOS only asks for motion inside the tap its
      .catch(e => gMsg('Mouvement refusé : ' + (e.message || e.name)));
   try { document.documentElement.requestFullscreen?.()?.catch?.(() => {}); } catch {}
   try { screen.orientation?.lock?.('landscape')?.catch?.(() => {}); } catch {}
-  gyroOn = true; gRef = null; gSm = null; gRaw = null; gSeen = false; gLastT = 0; gPrevT = null; gVel = 0;
+  gyroOn = true; gRef = null; gSm = null; gRaw = null; gSeen = false; gLastT = 0; gPrevT = null; gVel = 0; gPOff = 0;
   $('fvFollow').checked = false; $('fvTarget').checked = false; if (aimMode) aimToggle();
   document.body.classList.add('gyro'); gFovShow();
   addEventListener('deviceorientation', onOrient);
@@ -1087,7 +1096,7 @@ $('gyroB').onclick = gyroStart; $('gExit').onclick = gyroStop;
 const gSmShow = () => { $('gSmooth').innerHTML = '〰<br>' + G_SMOOTH[gSmI][0]; };
 $('gSmooth').onclick = () => { gSmI = (gSmI + 1) % G_SMOOTH.length; gSmShow(); try { localStorage.setItem('gsmooth2', gSmI); } catch {} };
 try { gSmI = +(localStorage.getItem('gsmooth2') ?? 1) % G_SMOOTH.length; } catch {} gSmShow();
-$('gZero').onclick = () => { gRef = null; gSm = null; };
+$('gZero').onclick = () => { gRef = null; gSm = null; gPOff = 0; };
 $('gKey').onclick = () => { aim = null; fvAddKey(); };
 $('gRec').onclick = () => { gyroRec = !gyroRec; $('gRec').setAttribute('aria-pressed', gyroRec); gLastF = -1; if (!gyroRec) gyroFlush(); gMsg(gyroRec ? '● enregistrement : lancez ▶' : 'Suivi enregistré'); };
 // zoom rail: the whole right edge; drag up = zoom in. Relative drag, so touching it never makes the view jump
@@ -1214,7 +1223,7 @@ function draw() {
 }
 function loop(now) {
   if (D) gpPoll(now);
-  if (D && gyroOn) gyroTick(now);
+  if (D && gyroOn) gyroTick(now); else if (D && voNew) fvDraw(); // a new 360 frame: show it with its own rotation
   if (D && !vs.paused) {
     if (Math.abs(vo.currentTime - vs.currentTime) > .08) vo.currentTime = vs.currentTime;
     if (frame() !== last) draw();
