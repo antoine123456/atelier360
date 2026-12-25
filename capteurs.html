@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test des capteurs</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f3f5f8,#0c0f14);--panel:light-dark(#fff,#151a22);--line:light-dark(#d7dde6,#262e3a);--ink:light-dark(#10141a,#e9edf3);--mute:light-dark(#5b6676,#8d98a8);--ok:#1f9d55;--bad:#d33;--acc:#ff7a2f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif;padding:16px;max-width:900px;margin:auto}
+h1{font-size:24px;margin:0 0 4px}
+p.sub{color:var(--mute);margin:0 0 14px}
+button{font:600 17px system-ui;min-height:52px;padding:0 18px;border-radius:12px;border:0;background:var(--acc);color:#111;cursor:pointer}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+.card h2{font-size:14px;margin:0 0 8px;color:var(--mute)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td{padding:3px 0;vertical-align:top}td:last-child{text-align:right;font:600 14px ui-monospace,Menlo,monospace}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+#log{font:12px ui-monospace,Menlo,monospace;white-space:pre-wrap;max-height:180px;overflow:auto;color:var(--mute)}
+#bubble{width:160px;height:160px;border-radius:50%;border:2px solid var(--line);position:relative;margin:6px auto}
+#dot{position:absolute;width:24px;height:24px;border-radius:50%;background:var(--acc);left:68px;top:68px}
+</style>
+</head>
+<body>
+<h1>Test des capteurs</h1>
+<p class="sub"><a href="./">← Atelier 360</a> · Appuyez sur « Démarrer », puis bougez la tablette. Chaque ligne dit si l’information arrive.</p>
+<div class="row"><button id="go">Démarrer les capteurs</button></div>
+<div class="grid">
+  <div class="card"><h2>Environnement</h2><table id="env"></table></div>
+  <div class="card"><h2>Autorisations</h2><table id="perm"></table></div>
+  <div class="card"><h2>Orientation (deviceorientation)</h2><table id="ori"></table><div id="bubble"><div id="dot"></div></div></div>
+  <div class="card"><h2>Mouvement (devicemotion)</h2><table id="mot"></table></div>
+  <div class="card"><h2>Capteurs génériques (Chrome)</h2><table id="gen"></table></div>
+  <div class="card"><h2>Journal</h2><div id="log"></div></div>
+</div>
+<script>
+{
+const $ = id => document.getElementById(id);
+const log = t => { $('log').textContent = new Date().toLocaleTimeString() + '  ' + t + '\n' + $('log').textContent; };
+const cls = v => v === true ? 'ok' : v === false ? 'bad' : '';
+function table(id, rows) {
+  const t = $(id); t.replaceChildren();
+  for (const [k, v] of rows) {
+    const tr = document.createElement('tr'), a = document.createElement('td'), b = document.createElement('td');
+    a.textContent = k; b.textContent = v === true ? 'oui' : v === false ? 'non' : String(v); b.className = cls(v);
+    tr.append(a, b); t.append(tr);
+  }
+}
+const fp = f => { try { return document.featurePolicy ? document.featurePolicy.allowsFeature(f) : 'inconnu'; } catch { return 'inconnu'; } };
+let inFrame = true; try { inFrame = window.self !== window.top; } catch {}
+table('env', [
+  ['Connexion sécurisée (https)', window.isSecureContext],
+  ['Page dans un cadre (iframe)', inFrame],
+  ['Écran tactile', matchMedia('(pointer:coarse)').matches],
+  ['Angle de l’écran', (screen.orientation && screen.orientation.angle) ?? window.orientation ?? '?'],
+  ['DeviceOrientationEvent', typeof DeviceOrientationEvent !== 'undefined'],
+  ['DeviceMotionEvent', typeof DeviceMotionEvent !== 'undefined'],
+  ['Autorisé par la page : gyroscope', fp('gyroscope')],
+  ['Autorisé par la page : accéléromètre', fp('accelerometer')],
+  ['Autorisé par la page : magnétomètre', fp('magnetometer')],
+  ['Navigateur', navigator.userAgent.replace(/.*(Chrome\/[\d.]+|Version\/[\d.]+ .*Safari|Firefox\/[\d.]+).*/, '$1')],
+]);
+const perm = { claude: 'pas encore demandé', native: 'pas encore demandé', query: {} };
+function showPerm() { table('perm', [['Navigateur (requestPermission)', perm.native], ...Object.entries(perm.query).map(([k, v]) => ['permissions.query ' + k, v])]); }
+showPerm();
+for (const n of ['accelerometer', 'gyroscope', 'magnetometer']) {
+  navigator.permissions?.query({ name: n }).then(s => { perm.query[n] = s.state; showPerm(); s.onchange = () => { perm.query[n] = s.state; showPerm(); }; }).catch(() => { perm.query[n] = 'non pris en charge'; showPerm(); });
+}
+let nO = 0, nM = 0, t0 = performance.now(), lastO = null, lastM = null;
+const f1 = v => v == null ? '—' : (+v).toFixed(1);
+function onO(e) { nO++; lastO = e; }
+function onM(e) { nM++; lastM = e; }
+function tick() {
+  const dt = (performance.now() - t0) / 1000;
+  table('ori', [['Événements reçus', nO ? nO : (dt > 2 && started ? false : 0)], ['Fréquence', nO ? (nO / dt).toFixed(0) + ' /s' : '—'],
+    ['alpha (cap)', f1(lastO?.alpha)], ['beta (avant/arrière)', f1(lastO?.beta)], ['gamma (gauche/droite)', f1(lastO?.gamma)], ['Absolu (boussole)', lastO ? !!lastO.absolute : '—']]);
+  const a = lastM?.accelerationIncludingGravity, r = lastM?.rotationRate;
+  table('mot', [['Événements reçus', nM ? nM : (dt > 2 && started ? false : 0)], ['Accél. x / y / z (m/s²)', a ? `${f1(a.x)} / ${f1(a.y)} / ${f1(a.z)}` : '—'],
+    ['Rotation α / β / γ (°/s)', r ? `${f1(r.alpha)} / ${f1(r.beta)} / ${f1(r.gamma)}` : '—'], ['Intervalle', lastM ? lastM.interval + ' ms' : '—']]);
+  if (lastO && lastO.beta != null) { const x = Math.max(-1, Math.min(1, (lastO.gamma || 0) / 45)), y = Math.max(-1, Math.min(1, ((lastO.beta || 0) - 0) / 45)); $('dot').style.left = 68 + x * 60 + 'px'; $('dot').style.top = 68 + y * 60 + 'px'; }
+  requestAnimationFrame(tick);
+}
+let started = false;
+const gen = {};
+function showGen() { table('gen', [['AbsoluteOrientationSensor', gen.abs ?? (typeof AbsoluteOrientationSensor !== 'undefined' ? 'disponible' : false)], ['Gyroscope', gen.gyro ?? (typeof Gyroscope !== 'undefined' ? 'disponible' : false)], ['Accelerometer', gen.acc ?? (typeof Accelerometer !== 'undefined' ? 'disponible' : false)]]); }
+showGen();
+function tryGeneric(name, key, fmt) {
+  if (typeof window[name] === 'undefined') return;
+  try {
+    const s = new window[name]({ frequency: 30 });
+    s.onreading = () => { gen[key] = fmt(s); showGen(); };
+    s.onerror = e => { gen[key] = 'erreur : ' + (e.error?.name || '?'); showGen(); log(name + ' : ' + (e.error?.name || '') + ' ' + (e.error?.message || '')); };
+    s.start(); gen[key] = 'démarré, en attente…'; showGen();
+  } catch (e) { gen[key] = 'refusé : ' + e.name; showGen(); log(name + ' : ' + e.name + ' ' + e.message); }
+}
+$('go').onclick = async () => {
+  started = true; t0 = performance.now(); nO = nM = 0;
+  perm.claude = 'sans objet (page autonome)';
+  showPerm();
+  for (const C of [typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent, typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent]) {
+    if (C && C.requestPermission) { try { perm.native = await C.requestPermission(); } catch (e) { perm.native = 'refusé : ' + (e.message || e.name); } }
+    else if (perm.native === 'pas encore demandé') perm.native = 'pas nécessaire sur ce navigateur';
+  }
+  showPerm();
+  addEventListener('deviceorientation', onO); addEventListener('deviceorientationabsolute', onO); addEventListener('devicemotion', onM);
+  tryGeneric('AbsoluteOrientationSensor', 'abs', s => s.quaternion.map(v => v.toFixed(2)).join(' '));
+  tryGeneric('Gyroscope', 'gyro', s => [s.x, s.y, s.z].map(v => (v * 57.3).toFixed(0)).join(' / ') + ' °/s');
+  tryGeneric('Accelerometer', 'acc', s => [s.x, s.y, s.z].map(v => v.toFixed(1)).join(' / '));
+  log('capteurs démarrés' + (inFrame ? ' (page dans un cadre)' : ''));
+  setTimeout(() => { if (!nO && !nM) log('rien reçu après 2 s : le navigateur bloque les capteurs (réglages du site : capteurs de mouvement)'); }, 2000);
+};
+requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atelier 360</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#eef1f5,#0c0f14);--panel:light-dark(#ffffff,#151a22);--line:light-dark(#d7dde6,#262e3a);
+--ink:light-dark(#10141a,#e9edf3);--mute:light-dark(#5b6676,#8d98a8);
+--acc:#ff7a2f;--trv:#ff3b3b;--view:#3d9bff;--up:#29c46b;--cam:light-dark(#10141a,#ffffff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:10px 16px 8px;max-width:1500px;margin:auto}
+.ttl{display:flex;flex-direction:column;line-height:1.15}.ttl .sub{font-size:12px}
+header .bar{flex:1;border:0;background:none;padding:0}
+header .bar button,header .bar select{white-space:nowrap;flex:none}
+h1{font:800 clamp(24px,3.2vw,36px)/1.05 Archivo,sans-serif;margin:0}
+h2{font:600 13px/1.3 Inter,sans-serif;color:var(--mute);margin:0 0 8px}
+.sub{color:var(--mute)}
+#status{margin:6px 0 0}
+main{max-width:1500px;margin:auto;padding:0 16px 32px;display:grid;gap:12px}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:12px}
+@media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}}
+.pane{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px}
+.box{position:relative;width:100%;background:#000;border-radius:6px;overflow:hidden;touch-action:none}
+.box video{display:block;width:100%;height:100%;object-fit:fill;opacity:0}
+.box canvas{position:absolute;inset:0;width:100%;height:100%}
+.shot .box{aspect-ratio:16/9}.orig .box{aspect-ratio:2/1}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute);margin-top:6px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px}
+button,select{font:500 14px Inter,sans-serif;min-height:40px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#111}
+.sep{width:1px;align-self:stretch;background:var(--line);margin:0 4px}
+#tc{font:600 15px/1 ui-monospace,Menlo,monospace;padding:0 8px;white-space:nowrap;flex:none}
+.grow{flex:1}
+#tl{display:block;width:100%;height:100px;background:var(--panel);border:1px solid var(--line);border-radius:10px;cursor:pointer;touch-action:none}
+body[data-tool=arrow] .box canvas,body[data-tool=text] .box canvas{cursor:crosshair}
+.dash{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media(max-width:1000px){.dash{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.g canvas{display:block;width:100%;aspect-ratio:1;max-height:260px}
+.g p{margin:6px 0 0;font-size:13px;color:var(--mute);min-height:2.6em}
+.lists{display:none;position:fixed;z-index:6;right:16px;top:64px;width:min(860px,calc(100vw - 32px));max-height:min(72vh,640px);overflow:auto;
+ grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px;padding:8px;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 36px #0008}
+.lists.open{display:grid}.lists>p{grid-column:1/-1}
+@media(max-width:700px){.lists.open{grid-template-columns:minmax(0,1fr)}}
+.free{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:10px}
+.fvbox{position:relative;background:#000;border-radius:6px;overflow:hidden;aspect-ratio:16/9;align-self:start}
+#fv{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
+#fvo{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+button:disabled{opacity:.4;cursor:default}
+#gpS{position:absolute;left:8px;top:6px;color:#fff;font-size:12px;text-shadow:0 1px 2px #000;pointer-events:none}
+#fvmsg{position:absolute;inset:auto 8px 8px;color:#fff;font-size:12px;text-shadow:0 1px 2px #000}
+.fvctl{display:flex;flex-direction:column;gap:0;font-size:13px}
+.fvctl .chk{display:flex;gap:6px;color:var(--ink)}
+.fvctl label{display:grid;grid-template-columns:62px minmax(0,1fr) 44px;align-items:center;gap:4px;color:var(--mute);min-height:24px}
+.fvctl label input[type=range]{grid-column:2;grid-row:1;width:100%;accent-color:var(--acc);margin:0}
+.fvctl output{grid-column:3;grid-row:1;text-align:right}
+.fvctl output{font:600 12px ui-monospace,Menlo,monospace;color:var(--ink)}
+.fvctl .pre{display:grid;grid-template-columns:repeat(4,auto);gap:3px;margin:4px 0}
+.fvctl button{min-height:30px;padding:0 6px;font-size:13px}
+#fvKey{background:var(--acc);border-color:var(--acc);color:#111;font-weight:600}
+@media(max-width:700px){.free{grid-template-columns:minmax(0,1fr)}}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px;border:1px solid var(--line);border-radius:8px}
+li .k{font:600 13px ui-monospace,Menlo,monospace;color:var(--acc);background:none;border:0;padding:0 4px;min-height:36px}
+li input{font:16px Inter,sans-serif;width:100%;min-height:38px;border:1px solid transparent;background:transparent;color:var(--ink);border-radius:6px;padding:0 6px}
+li input:hover,li input:focus{border-color:var(--line);background:var(--bg)}
+li .x{min-height:36px;padding:0 10px}
+.empty{color:var(--mute);font-size:14px}
+#pop{position:absolute;z-index:5;display:none;background:var(--panel);border:1px solid var(--acc);border-radius:8px;padding:6px;box-shadow:0 8px 24px #0006}
+#pop input{font:16px Inter,sans-serif;width:240px;min-height:38px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);padding:0 8px}
+.keys{font-size:13px;color:var(--mute)}
+kbd{font:12px ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:4px;padding:1px 5px;background:var(--panel)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* one-screen layout on large screens: videos as wide as possible, panels underneath */
+@media(min-width:1000px) and (min-height:620px){
+@media(max-width:1560px){.ttl .sub{display:none}}
+header .bar{gap:4px}header .bar .sep{margin:0 1px}#tc{font-size:13px;padding:0 4px}
+.ttl .sub{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:root{--W:calc(100vw - 72px);--H:calc(100dvh - 480px)}
+body{height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+header{max-width:none;width:100%;padding:6px 16px 6px;flex-wrap:nowrap}
+h1{font-size:20px}
+header .bar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+main{flex:1;min-height:0;max-width:none;width:100%;padding:0 16px 10px;gap:8px;
+ grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);
+ grid-template-rows:auto auto minmax(0,1fr);
+ grid-template-areas:"stage stage" "tl tl" "dash free"}
+.stage{grid-area:stage;display:flex;justify-content:center;gap:8px}
+.pane{padding:8px}
+.shot .box{width:min(calc(var(--W)*16/34),calc(var(--H)*16/9))}
+.orig .box{width:min(calc(var(--W)*18/34),calc(var(--H)*2))}
+h2{margin-bottom:5px}
+.legend{margin-top:4px}
+button,select{min-height:34px;padding:0 9px}
+#tl{grid-area:tl;height:92px}
+.dash{grid-area:dash;min-height:0;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:8px}
+.g{container-type:size;min-height:0;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:10px;padding:6px 8px}
+.g canvas{grid-row:1/3;height:calc(100cqh - 2px);width:auto;aspect-ratio:1;max-height:none;max-width:55cqw}
+.g h2{margin:2px 0 4px}
+.g p{font-size:12px;line-height:1.35;min-height:0;margin:0;overflow:hidden}
+.free{grid-area:free;min-height:0;container-type:size;grid-template-columns:minmax(0,1fr) 250px}
+.fvbox{height:calc(100cqh - 2px);width:auto;max-width:100%;justify-self:center}
+.fvctl{overflow:auto;min-height:0;max-height:calc(100cqh - 2px)}
+main>p.keys{display:none}
+}
+/* tablet mode: small buttons and gauges, free view large */
+body.tab .lb,body.tab .ttl,body.tab .stage h2,body.tab .legend,body.tab .g h2,body.tab .g p,body.tab .fvctl h2,body.tab main>p.keys{display:none}
+body.tab header{max-width:none;width:100%;padding:4px 8px;flex-wrap:nowrap}
+body.tab header .bar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:4px}
+body.tab header button,body.tab header select{min-height:36px;min-width:36px;padding:0 7px;font-size:13px}
+body.tab .bar .sep{margin:0}body.tab #tc+.sep{display:none}body.tab .bar #tc{order:-1;padding:0 6px 0 8px}
+#fvPlay:empty{display:none}#fvPlay{display:flex;gap:3px}
+body.tab #fvPlay button{min-width:34px;padding:0 4px;white-space:nowrap}
+body.tab #fvPlay #play{min-width:46px;background:var(--ink);border-color:var(--ink);color:var(--bg)}
+header .chk{display:flex;align-items:center;gap:6px;flex:none;font-size:13px;white-space:nowrap;padding:0 4px}
+#fvTools{display:contents}body.tab #fvTools{display:flex;gap:3px}body.tab #fvTools button{min-width:34px;padding:0 5px}body.tab #tc{font-size:12px;padding:0 2px}
+body.tab main{max-width:none;width:100%;padding:0 8px 8px;gap:6px;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-template-areas:"free" "stage" "tl" "dash"}
+body.tab .pane{padding:4px}
+body.tab .stage{grid-area:stage;display:grid;grid-template-columns:minmax(0,16fr) minmax(0,18fr);gap:6px}
+body.tab .shot .box,body.tab .orig .box{width:100%}
+body.tab #tl{grid-area:tl;height:92px}
+body.tab .dash{grid-area:dash;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:none;gap:6px}
+body.tab .g{container-type:normal;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3px}
+body.tab .g canvas{width:min(100%,100px);height:auto;max-width:none}
+body.tab .g::after{content:attr(data-t);font-size:11px;line-height:13px;color:var(--mute)}
+body.tab .free{grid-area:free;container-type:normal;display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+body.tab .fvbox{width:100%;height:auto;max-width:none;justify-self:center}
+body.tab .fvctl{display:flex;flex-flow:row wrap;gap:2px 8px;align-items:center;justify-content:space-between;font-size:12px;max-height:none;overflow:visible}
+body.tab .fvctl::before{content:'';order:1;flex:0 0 100%}
+body.tab #gyroB{order:2;min-height:36px}
+body.tab .fvctl label{order:2;flex:1 1 16%;grid-template-columns:minmax(0,1fr) auto;gap:0 4px;min-height:36px}
+body.tab .fvctl label output{grid-column:2;grid-row:1;font-size:11px}
+body.tab .fvctl label input[type=range]{grid-column:1/-1;grid-row:2;height:20px}
+body.tab .fvctl .pre{display:flex;gap:3px;margin:0}body.tab .fvctl .pre button{font-size:12px;padding:0 5px}
+body.tab .fvctl button{min-height:36px}
+@media(min-aspect-ratio:13/10){
+body.tab .bar .tr{order:3}
+body.tab{--h:calc(100dvh - 156px);height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+body.tab main{flex:1;min-height:0;grid-template-columns:min(34vw,calc((var(--h) - 26px)/1.0625 - 6px)) minmax(0,1fr) 80px;grid-template-rows:minmax(0,1fr) 92px;grid-template-areas:"stage free dash" "tl tl tl"}
+body.tab .stage{grid-template-columns:minmax(0,1fr);align-content:space-between;min-height:0}
+body.tab .dash{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(4,minmax(0,1fr));min-height:0}
+body.tab .g canvas{width:min(100%,calc((var(--h) - 18px)/4 - 22px))}
+body.tab .free{container-type:size;grid-template-rows:minmax(0,1fr) auto;min-height:0}
+body.tab .fvbox{align-self:center;aspect-ratio:auto}
+}
+
+#loader{position:fixed;inset:0;z-index:20;background:var(--bg);display:none;align-items:center;justify-content:center;padding:16px}
+#loader.open{display:flex}
+.lbox{max-width:560px}.lbox h1{font-size:32px;margin-bottom:10px}.lbox p{color:var(--mute)}.lbox b,.lbox code{color:var(--ink)}
+.pick,.imp{display:inline-flex;align-items:center;min-height:52px;padding:0 20px;border-radius:12px;background:var(--acc);color:#111;font-weight:600;cursor:pointer;margin:8px 0}
+.imp{min-height:34px;padding:0 10px;border-radius:8px;font-size:14px;background:var(--bg);color:var(--ink);border:1px solid var(--line);margin:0}
+.small{font-size:14px}.small a{color:var(--view)}
+#lmsg{color:var(--trv)!important}
+#gyroUI{display:none}
+body.gyro .free{container-type:normal!important;contain:none!important}
+body.gyro #gyroUI{display:block;position:fixed;inset:0;z-index:8;pointer-events:none}
+body.gyro .free .fvbox{position:fixed;z-index:7;inset:0;margin:auto;width:min(100vw,calc(100dvh*16/9));height:auto;max-width:none;aspect-ratio:16/9;border-radius:0}
+body.gyro::before{content:'';position:fixed;inset:0;background:#000;z-index:6}
+#gyroUI button{pointer-events:auto;min-width:52px;min-height:52px;border-radius:14px;background:#000a;border:1px solid #fff4;color:#fff;font-size:20px;padding:0 10px}
+#gyroUI button[aria-pressed=true]{background:#d22;border-color:#f66}
+#gyroUI .gtop{position:absolute;top:10px;right:10px;display:flex;gap:8px}
+#gyroUI .gside{position:absolute;right:12px;bottom:14px;top:76px;display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:auto}
+#gyroUI .gz{color:#fff;font-size:12px;text-shadow:0 1px 2px #000}
+#gFov{flex:1;writing-mode:vertical-lr;direction:rtl;width:44px;accent-color:var(--acc);touch-action:none}
+#gPlay{min-width:72px!important;min-height:72px!important;border-radius:50%!important;background:var(--acc)!important;color:#111!important;font-size:28px!important}
+#gStep{font-size:14px!important;min-height:36px!important}
+#gMsg{position:absolute;left:12px;top:12px;color:#fff;font-size:14px;text-shadow:0 1px 3px #000}
+#help{position:fixed;z-index:6;right:16px;top:56px;display:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 16px;box-shadow:0 10px 30px #0007;max-width:min(420px,calc(100vw - 32px))}
+#help table{border-collapse:collapse;font-size:14px}#help td{padding:3px 8px 3px 0;vertical-align:top}
+#help.open{display:block;max-height:calc(100dvh - 72px);overflow:auto}
+</style>
+</head>
+<body>
+<header>
+  <div class="ttl"><h1>Atelier 360</h1><span class="sub" id="what">Chargement…</span></div>
+  <div class="bar" role="toolbar" aria-label="Lecture et outils">
+    <button class="tr" id="play" title="Lecture / pause (espace)">▶<span class="lb"> Lire</span></button>
+    <button class="tr" id="b1s" title="−1 s (Maj+← ou J)">−1s</button>
+    <button class="tr" id="b1f" title="Image précédente (←)">◀</button>
+    <button class="tr" id="f1f" title="Image suivante (→)">▶</button>
+    <button class="tr" id="f1s" title="+1 s (Maj+→ ou L)">+1s</button>
+    <button class="tr" id="kPrev" title="Clé de caméra précédente" aria-label="Clé précédente">‹◆</button>
+    <button class="tr" id="kNext" title="Clé de caméra suivante" aria-label="Clé suivante">◆›</button>
+    <button class="tr" id="kDel" title="Supprimer la clé de cette image" aria-label="Supprimer la clé de cette image" disabled>◆✕</button>
+    <span class="tr" id="tc">0:00.00 · img 0</span>
+    <span class="sep"></span>
+    <span id="fvTools">
+    <button id="tSel" aria-pressed="true" title="Clic : sélectionner, déplacer, modifier (Échap ou V)"><svg width="13" height="15" viewBox="0 0 13 15" aria-hidden="true" style="vertical-align:-2px"><path d="M1 1v11l3-3 2 5 2-1-2-5h5z" fill="currentColor"/></svg><span class="lb"> Clic</span></button>
+    <button id="tArrow" aria-pressed="false" title="Dessiner une flèche (A)">↗<span class="lb"> Flèche</span></button>
+    <button id="tText" aria-pressed="false" title="Ajouter une note (T)">✎<span class="lb"> Note</span></button>
+    <button id="aimB" aria-pressed="false" title="Viser : déplacer la cible (cercle noir) et poser une clé à cette image">⌖<span class="lb"> Viser</span></button>
+    </span>
+    <select id="color" aria-label="Couleur">
+      <option value="#ff7a2f">Orange</option><option value="#ffe14d">Jaune</option>
+      <option value="#3d9bff">Bleu</option><option value="#ff3b3b">Rouge</option><option value="#ffffff">Blanc</option>
+    </select>
+    <span class="sep"></span>
+    <button id="mIn" title="Début de scène (I)">[<span class="lb"> Début</span></button>
+    <button id="mOut" title="Fin de scène (O)"><span class="lb">Fin </span>]</button>
+    <span class="grow"></span>
+    <button id="listsB" aria-expanded="false" title="Notes, scènes et clés de caméra">☰ Notes</button>
+    <button id="showAll" aria-pressed="false" title="Montrer les notes de toutes les images">Toutes</button>
+    <button id="marks" aria-pressed="true" title="Repères sur le 360">Repères</button>
+    <button id="tabB" aria-pressed="false" title="Mode tablette : tout sur un écran, compteurs et boutons réduits">Tablette</button>
+    <button id="openB" title="Ouvrir un autre plan">📂</button>
+    <button id="helpB" aria-expanded="false" title="Raccourcis clavier (?)">?</button>
+  </div>
+</header>
+<main>
+  <section class="stage">
+    <div class="pane shot">
+      <h2>Plan monté (video1)</h2>
+      <div class="box" id="bshot"><video id="vshot" poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" playsinline preload="auto"></video><canvas id="cshot"></canvas></div>
+    </div>
+    <div class="pane orig">
+      <h2>360 d'origine, même instant</h2>
+      <div class="box" id="borig"><video id="vorig" poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" playsinline muted preload="auto"></video><canvas id="corig"></canvas></div>
+      <div class="legend">
+        <span><i class="dot" style="background:var(--trv)"></i>direction de déplacement (estimée)</span>
+        <span><i class="dot" style="background:var(--view)"></i>où regarde le plan</span>
+        <span><i class="dot" style="background:var(--up)"></i>haut (gravité)</span>
+        <span><i class="dot" style="background:#000;box-shadow:0 0 0 1px #fff8"></i>consigne de visée</span>
+      </div>
+    </div>
+  </section>
+
+
+  <canvas id="tl" aria-label="Timeline : scènes, notes, forces G latérales" title="Raccourcis : espace lecture · ←/→ image · Maj+←/→ seconde · A flèche · T note · I/O début/fin de scène · Échap annuler"></canvas>
+
+  <section class="dash" aria-label="Instruments">
+    <div class="pane g" data-t="Horizon"><h2>Horizon de la caméra</h2><canvas id="g1"></canvas><p id="p1"></p></div>
+    <div class="pane g" data-t="Cap"><h2>Cap, vu de dessus (déplacement en haut)</h2><canvas id="g2"></canvas><p id="p2"></p></div>
+    <div class="pane g" data-t="Champ"><h2>Caméra virtuelle du plan</h2><canvas id="g3"></canvas><p id="p3"></p></div>
+    <div class="pane g" data-t="Forces G"><h2>Forces G</h2><canvas id="g4"></canvas><p id="p4"></p></div>
+  </section>
+
+  <section class="pane free" aria-label="Vue libre">
+    <div class="fvbox"><canvas id="fv" aria-label="Vue libre du 360 : glisser pour orienter, molette pour zoomer"></canvas><canvas id="fvo"></canvas><span id="gpS"></span><span id="fvmsg"></span></div>
+    <div class="fvctl">
+      <h2 title="Glisser pour orienter, molette pour le champ">Vue libre</h2>
+      <label class="chk"><input type="checkbox" id="fvFollow" checked> suivre le plan</label>
+      <label class="chk"><input type="checkbox" id="fvTarget"> suivre la cible</label>
+      <button id="gyroB" title="Mode gyroscope : bouger la tablette pour cadrer, et enregistrer ce suivi">📱 Gyroscope</button>
+      <label>Cap <output id="oH"></output><input type="range" id="sH" min="-180" max="180" step="1"></label>
+      <label>Assiette <output id="oP"></output><input type="range" id="sP" min="-90" max="90" step="1"></label>
+      <label>Roulis <output id="oR"></output><input type="range" id="sR" min="-60" max="60" step="1"></label>
+      <label>Champ <output id="oF"></output><input type="range" id="sF" min="20" max="300" step="1"></label>
+      <label>Projection <output id="oD"></output><input type="range" id="sD" min="0" max="1" step="0.01"></label>
+      <span id="fvPlay"></span>
+      <div class="pre"><button data-p="flat">Plat</button><button data-p="fish">Fisheye</button><button data-p="planet">Planète</button><button data-p="tunnel">Tunnel</button></div>
+      <button class="tr" id="fvKey" title="Enregistrer cette vue comme clé de caméra à cette image (C)">＋ Clé ici</button>
+    </div>
+  </section>
+
+  <section class="lists" id="lists" aria-label="Notes, scènes et clés">
+    <div class="pane"><h2>Notes sur images clés</h2><ul id="lNotes"></ul></div>
+    <div class="pane"><h2>Scènes à couper</h2><ul id="lScenes"></ul><p class="keys" id="pending"></p>
+      <h2 style="margin-top:10px">Clés de caméra (vue libre)</h2><ul id="lKeys"></ul>
+      <p class="keys">Suivi gyroscope : <span id="gInfo">aucun</span> <button id="gClear">Effacer le suivi</button></p></div>
+    <p class="keys"><button id="expB">⇩ Exporter les notes (.json)</button> <label class="imp">⇧ Importer<input type="file" id="impF" accept="application/json,.json" hidden></label></p>
+    <p class="keys" id="status">…</p>
+  </section>
+  <p class="keys"><kbd>?</kbd> tous les raccourcis · <kbd>1</kbd> début · <kbd>espace</kbd> lecture · <kbd>←</kbd><kbd>→</kbd> image · <kbd>Maj</kbd>+<kbd>←</kbd><kbd>→</kbd> seconde · <kbd>A</kbd> flèche · <kbd>T</kbd> note · <kbd>I</kbd>/<kbd>O</kbd> début/fin de scène · <kbd>Échap</kbd> outil clic (sélectionner, déplacer). Direction de déplacement : estimée par le flux optique de l'image (expérimental), pas par l'accéléromètre.</p>
+</main>
+<div id="help" role="dialog" aria-label="Raccourcis clavier"><table>
+<tr><td><kbd>espace</kbd> <kbd>K</kbd></td><td>lecture / pause</td></tr>
+<tr><td><kbd>1</kbd> <kbd>Début</kbd> · <kbd>0</kbd> <kbd>Fin</kbd></td><td>aller au début / à la fin</td></tr>
+<tr><td><kbd>2</kbd>…<kbd>9</kbd></td><td>aller à 10 %…80 % de la vidéo</td></tr>
+<tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>image précédente / suivante</td></tr>
+<tr><td><kbd>Maj</kbd>+<kbd>←</kbd> <kbd>→</kbd> · <kbd>J</kbd> <kbd>L</kbd></td><td>−1 s / +1 s</td></tr>
+<tr><td><kbd>↑</kbd> <kbd>↓</kbd></td><td>note précédente / suivante</td></tr>
+<tr><td>deux doigts sur la timeline</td><td>faire défiler la vidéo</td></tr>
+<tr><td><kbd>Échap</kbd> · <kbd>V</kbd></td><td>outil clic : cliquer une flèche ou une note pour la sélectionner, la glisser pour la déplacer (bouts de flèche : les tirer), double-clic pour changer le texte</td></tr>
+<tr><td><kbd>Suppr</kbd> <kbd>⌫</kbd></td><td>supprimer la flèche, la note ou la scène sélectionnée</td></tr>
+<tr><td>timeline</td><td>clic sur un titre : aller à la note · glisser les barres de début / fin d’une scène pour les déplacer</td></tr>
+<tr><td><kbd>A</kbd> · <kbd>T</kbd></td><td>outil flèche · outil note</td></tr>
+<tr><td>double-clic sur la timeline</td><td>note dans la timeline (ou outil note + clic)</td></tr>
+<tr><td><kbd>I</kbd> · <kbd>O</kbd></td><td>début / fin de scène (fin sans début : depuis le début)</td></tr>
+<tr><td><kbd>Échap</kbd></td><td>annuler l’outil, fermer</td></tr>
+<tr><td><kbd>‹◆</kbd> <kbd>◆›</kbd></td><td>clé de caméra précédente / suivante</td></tr>
+<tr><td><kbd>◆✕</kbd></td><td>supprimer la clé de cette image ; ↶ pendant 5 s pour annuler</td></tr>
+<tr><td>bouton ⌖</td><td>pose une clé à cette image et permet de déplacer la cible (cercle noir) : glisser ou toucher dans la vue libre. La clé se met à jour toute seule. ⌖ à nouveau ou <kbd>Échap</kbd> pour finir</td></tr>
+<tr><td>vue libre au doigt</td><td>glisser pour tourner, pincer pour réduire ou agrandir le champ</td></tr>
+<tr><td colspan="2"><b>Manette</b></td></tr>
+<tr><td>stick droit</td><td>tourner la vue libre : haut, bas, gauche, droite</td></tr>
+<tr><td>stick gauche</td><td>↔ incliner l’horizon (roulis) · ↕ zoom</td></tr>
+<tr><td><kbd>R2</kbd> · <kbd>L2</kbd></td><td>avancer / reculer, plus vite si on appuie plus fort</td></tr>
+<tr><td><kbd>R1</kbd> · <kbd>L1</kbd></td><td>image suivante / précédente</td></tr>
+<tr><td>croix <kbd>←</kbd> <kbd>→</kbd></td><td>clé de caméra ou commentaire précédent / suivant</td></tr>
+<tr><td><kbd>△</kbd></td><td>ajouter un commentaire à cette image ; <kbd>△</kbd> ou <kbd>✕</kbd> valide (même vide), <kbd>○</kbd> annule</td></tr>
+<tr><td><kbd>Start</kbd></td><td>lecture / pause</td></tr>
+<tr><td><kbd>Select</kbd></td><td>comme le bouton ⌖ ; le stick gauche déplace la cible</td></tr>
+</table></div>
+<div id="loader" role="dialog" aria-label="Ouvrir un plan">
+  <div class="lbox">
+    <h1>Atelier 360</h1>
+    <p>Choisissez les 4 fichiers d’un plan, ensemble : <b>data.json</b>, <b>orient.json</b>, la vidéo 360 <b>orig….mp4</b> et le plan monté <b>shot….mp4</b> (produits par <code>editor_data.py</code>), et si vous l’avez le fichier de notes <b>atelier360_….json</b>. Rien n’est envoyé : tout reste sur cet appareil.</p>
+    <label class="pick">Choisir les fichiers<input type="file" id="files" multiple accept=".json,.mp4,video/mp4,application/json" hidden></label>
+    <p id="lmsg"></p>
+    <p class="small"><a href="capteurs.html">Tester les capteurs de mouvement</a> · <a href="https://github.com/antoine123456/atelier360">Code source</a></p>
+  </div>
+</div>
+<div id="gyroUI" aria-label="Commandes du mode gyroscope">
+  <div class="gtop"><button id="gRec" aria-pressed="false" title="Enregistrer le suivi pendant la lecture">● Rec</button><button id="gZero" title="Recentrer : la vue actuelle devient la direction de la tablette">⟲</button><button id="gKey" title="Poser une clé manuelle ici">◆</button><button id="gExit" title="Quitter le mode gyroscope">✕</button></div>
+  <div class="gside">
+    <span class="gz">zoom</span>
+    <input type="range" id="gFov" min="20" max="170" step="1" aria-label="Zoom (champ)">
+    <button id="gStep" title="Pas : une image ou une seconde">img</button>
+    <button id="gPrev" aria-label="Reculer">◀</button>
+    <button id="gNext" aria-label="Avancer">▶</button>
+    <button id="gPlay" aria-label="Lecture / pause">▶</button>
+  </div>
+  <span id="gMsg"></span>
+</div>
+<div id="pop"><input id="popIn" placeholder="Note, puis Entrée" aria-label="Texte de la note"></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const vs = $('vshot'), vo = $('vorig');
+let D = null, F = [], fps = 29.97, N = 1, CLIP = '';
+let V = null, ver = 'v1', sel = null, drag = null, tlHits = [];
+let keys = [], Q = null;
+let notes = [], scenes = [], db = null, tool = null, color = '#ff7a2f', pendingIn = null, draft = null;
+let local = { notes: [], scenes: [], keys: [], gyro: [] };
+const cssCache = new Map(), cssProbe = document.createElement('i'); // resolved colours (light-dark() is not a canvas colour)
+cssProbe.style.display = 'none'; document.documentElement.append(cssProbe);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => cssCache.clear());
+const css = n => { let c = cssCache.get(n); if (!c) { cssProbe.style.color = `var(${n})`; c = getComputedStyle(cssProbe).color; cssCache.set(n, c); } return c; };
+const fld = n => D.meta.fields.indexOf(n);
+const val = (i, n) => { i = Math.max(0, Math.min(N - 1, i)); return V && n in V.ix ? V.f[i][V.ix[n]] : F[i][fld(n)]; };
+const verOk = n => n.target !== 'shot' || (n.ver || 'v1') === ver;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+const frame = () => Math.max(0, Math.min(N - 1, Math.floor(vs.currentTime * fps + 1e-3)));
+const fmt = f => { const s = f / fps; return `${Math.floor(s / 60)}:${(s % 60).toFixed(2).padStart(5, '0')}`; };
+function seek(f) {
+  f = Math.max(0, Math.min(N - 1, f));
+  vs.pause(); vo.pause();
+  vs.currentTime = vo.currentTime = (f + 0.5) / fps;
+  setPlay(false); draw();
+}
+function setPlay(on) { $('play').innerHTML = on ? '❚❚<span class="lb"> Pause</span>' : '▶<span class="lb"> Lire</span>'; }
+$('play').onclick = () => {
+  if (vs.paused) { vo.currentTime = vs.currentTime; vs.play().catch(e => { if (e.name === 'NotAllowedError') { vo.pause(); setPlay(false); $('fvmsg').textContent = 'Cliquez une fois dans la page pour autoriser la lecture'; } }); vo.play().catch(() => {}); setPlay(true); }
+  else { vs.pause(); vo.pause(); setPlay(false); vo.currentTime = vs.currentTime; }
+};
+vs.onended = () => { vo.pause(); setPlay(false); };
+$('b1f').onclick = () => seek(frame() - 1); $('f1f').onclick = () => seek(frame() + 1);
+$('b1s').onclick = () => seek(frame() - Math.round(fps)); $('f1s').onclick = () => seek(frame() + Math.round(fps));
+
+function setTool(t) {
+  tool = t && tool !== t ? t : null; // a second press, Échap or ⌖ Clic: back to the click tool
+  for (const [id, v] of [['tSel', null], ['tArrow', 'arrow'], ['tText', 'text']]) $(id).setAttribute('aria-pressed', tool === v);
+  document.body.dataset.tool = tool || 'sel';
+}
+$('tSel').onclick = () => setTool(null); $('tArrow').onclick = () => setTool('arrow'); $('tText').onclick = () => setTool('text');
+$('color').onchange = e => color = e.target.value;
+for (const id of ['showAll', 'marks']) $(id).onclick = e => { const b = e.currentTarget; b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); draw(); };
+const on = id => $(id).getAttribute('aria-pressed') === 'true';
+
+/* ---------- storage: this browser (localStorage), per clip; export / import as a JSON file ---------- */
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const COLS = ['notes', 'scenes', 'keys', 'gyro'];
+const skey = () => 'atelier360:' + CLIP;
+function persist() {
+  try { localStorage.setItem(skey(), JSON.stringify(local)); status(`Enregistré dans ce navigateur · ${new Date().toLocaleTimeString()}`); }
+  catch (e) { status('Échec de l’enregistrement local : ' + e.name + ' — exportez le fichier'); }
+}
+async function save(col, item) {
+  const arr = local[col], i = arr.findIndex(x => x.id === item.id);
+  i < 0 ? arr.push(item) : arr[i] = item; persist(); apply(col, arr);
+}
+async function remove(col, id) { local[col] = local[col].filter(x => x.id !== id); persist(); apply(col, local[col]); }
+function apply(col, arr) {
+  if (col === 'gyro') return gyroApply(arr);
+  const mine = arr.filter(x => x.clip === CLIP);
+  if (col === 'notes') notes = mine.sort((a, b) => a.frame - b.frame); else if (col === 'keys') keys = mine.sort((a, b) => a.frame - b.frame); else scenes = mine.sort((a, b) => a.in - b.in);
+  renderLists(); draw();
+}
+function status(t) { $('status').textContent = t; }
+function loadAll(o) { for (const c of COLS) { local[c] = Array.isArray(o?.[c]) ? o[c] : []; apply(c, local[c]); } }
+function connect() {
+  let o = null; try { o = JSON.parse(localStorage.getItem(skey()) || 'null'); } catch {}
+  loadAll(o); status(o ? 'Notes retrouvées dans ce navigateur.' : 'Aucune note pour ce clip dans ce navigateur.');
+}
+function exportJSON() {
+  const blob = new Blob([JSON.stringify({ app: 'atelier360', clip: CLIP, saved: new Date().toISOString(), ...local }, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `atelier360_${CLIP}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+async function importJSON(file) {
+  try { const o = JSON.parse(await file.text()); if (o.clip && o.clip !== CLIP && !confirm(`Ce fichier est pour le clip ${o.clip}, pas ${CLIP}. L’importer quand même ?`)) return; loadAll(o); persist(); status('Notes importées.'); }
+  catch (e) { status('Fichier illisible : ' + e.message); }
+}
+
+/* ---------- drawing on the two videos ---------- */
+const panes = { shot: [$('bshot'), $('cshot')], orig: [$('borig'), $('corig')] };
+function fit(c) { const r = c.getBoundingClientRect(), k = devicePixelRatio || 1; if (c.width !== Math.round(r.width * k) || c.height !== Math.round(r.height * k)) { c.width = Math.round(r.width * k); c.height = Math.round(r.height * k); } const x = c.getContext('2d'); x.setTransform(k, 0, 0, k, 0, 0); if (c.closest('.g')) x.fillText = r.width < 120 ? () => {} : CanvasRenderingContext2D.prototype.fillText; return [x, r.width, r.height]; }
+function arrow(x, w, h, n, alpha) {
+  const x1 = n.x1 * w, y1 = n.y1 * h, x2 = n.x2 * w, y2 = n.y2 * h, a = Math.atan2(y2 - y1, x2 - x1), L = 14;
+  x.globalAlpha = alpha; x.strokeStyle = x.fillStyle = n.color || '#ff7a2f'; x.lineWidth = 4; x.lineCap = 'round';
+  x.shadowColor = '#000a'; x.shadowBlur = 4;
+  x.beginPath(); x.moveTo(x1, y1); x.lineTo(x2, y2); x.stroke();
+  x.beginPath(); x.moveTo(x2, y2); x.lineTo(x2 - L * Math.cos(a - .45), y2 - L * Math.sin(a - .45)); x.lineTo(x2 - L * Math.cos(a + .45), y2 - L * Math.sin(a + .45)); x.closePath(); x.fill();
+  if (n.text) label(x, n.text, x1, y1, n.color);
+  x.globalAlpha = 1; x.shadowBlur = 0;
+}
+function label(x, t, px, py, col) {
+  x.font = '600 14px Inter,sans-serif'; const m = x.measureText(t).width + 12;
+  x.shadowBlur = 0; x.fillStyle = '#000c'; x.fillRect(px, py - 24, m, 22);
+  x.fillStyle = col || '#fff'; x.fillText(t, px + 6, py - 8);
+}
+function ring(x, u, v, w, h, col, txt) {
+  const px = u * w, py = v * h;
+  x.strokeStyle = col; x.lineWidth = 3; x.shadowColor = '#000a'; x.shadowBlur = 4;
+  x.beginPath(); x.arc(px, py, 12, 0, 7); x.stroke();
+  x.beginPath(); x.moveTo(px - 18, py); x.lineTo(px - 6, py); x.moveTo(px + 6, py); x.lineTo(px + 18, py); x.stroke();
+  x.shadowBlur = 0; if (txt) { x.font = '600 12px Inter,sans-serif'; x.fillStyle = col; x.fillText(txt, px + 16, py - 14); }
+}
+function drawPane(key) {
+  const [, c] = panes[key], [x, w, h] = fit(c), f = frame(), vid = key === 'shot' ? vs : vo;
+  x.clearRect(0, 0, w, h);
+  if (vid.readyState >= 2) try { x.drawImage(vid, 0, 0, w, h); } catch { }
+  if (key === 'orig' && on('marks') && D) {
+    ring(x, val(f, 'up_u'), val(f, 'up_v'), w, h, css('--up'), 'haut');
+    ring(x, val(f, 'view_u'), val(f, 'view_v'), w, h, css('--view'), 'plan');
+    const cf = val(f, 'trv_conf');
+    const au = aimUV(f);
+    if (au) { x.beginPath(); x.arc(au[0] * w, au[1] * h, 18, 0, 7); x.strokeStyle = aimMode ? css('--acc') : '#ffffffb0'; x.lineWidth = aimMode ? 9 : 6; x.stroke(); x.strokeStyle = '#000'; x.lineWidth = 4; x.stroke(); }
+    x.globalAlpha = cf < .4 ? .45 : 1; ring(x, val(f, 'trv_u'), val(f, 'trv_v'), w, h, css('--trv'), 'déplacement'); x.globalAlpha = 1;
+  }
+  for (const n of notes) {
+    if (n.target !== key || !verOk(n)) continue;
+    const d = Math.abs(n.frame - f), all = on('showAll');
+    if (!all && d > 6) continue;
+    const a = all ? (d === 0 ? 1 : .35) : 1 - d / 7;
+    if (n.kind === 'arrow') arrow(x, w, h, n, a);
+    else { x.globalAlpha = a; x.fillStyle = n.color; x.beginPath(); x.arc(n.x1 * w, n.y1 * h, 6, 0, 7); x.fill(); label(x, n.text || '…', n.x1 * w + 8, n.y1 * h, n.color); x.globalAlpha = 1; }
+  }
+  const sn = sel?.col === 'notes' && notes.find(n => n.id === sel.id && n.target === key);
+  if (sn) {
+    x.strokeStyle = '#fff'; x.fillStyle = '#000'; x.lineWidth = 2;
+    const pts = sn.kind === 'arrow' ? [[sn.x1, sn.y1], [sn.x2, sn.y2]] : [[sn.x1, sn.y1]];
+    for (const [u, v] of pts) { x.beginPath(); x.arc(u * w, v * h, 8, 0, 7); x.fill(); x.stroke(); }
+  }
+  if (draft && draft.target === key) arrow(x, w, h, draft, 1);
+}
+const mctx = document.createElement('canvas').getContext('2d');
+function segDist(px, py, x1, y1, x2, y2) { const dx = x2 - x1, dy = y2 - y1, L = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / L)); return Math.hypot(px - x1 - t * dx, py - y1 - t * dy); }
+function hitNote(key, px, py, w, h) { // the note under the pointer: [note, 'a' tail | 'b' head | 'body']
+  const f = frame(), all = on('showAll'); let best = null, bd = 14;
+  mctx.font = '600 14px Inter,sans-serif';
+  for (const n of notes) {
+    if (n.target !== key || !verOk(n) || (!all && Math.abs(n.frame - f) > 6)) continue;
+    const x1 = n.x1 * w, y1 = n.y1 * h, x2 = n.x2 * w, y2 = n.y2 * h, c = [];
+    if (n.kind === 'arrow') c.push([Math.hypot(px - x2, py - y2), 'b'], [Math.hypot(px - x1, py - y1), 'a'], [segDist(px, py, x1, y1, x2, y2) + 4, 'body']);
+    else c.push([Math.hypot(px - x1, py - y1), 'body']);
+    const t = n.text || (n.kind === 'text' ? '…' : ''), lx = n.kind === 'arrow' ? x1 : x1 + 8;
+    if (t && px >= lx && px <= lx + mctx.measureText(t).width + 12 && py >= y1 - 24 && py <= y1 - 2) c.push([1, 'body']);
+    for (const [d, p] of c) if (d < bd || (d === bd && n.frame === f)) { bd = d; best = [n, p]; }
+  }
+  return best;
+}
+for (const key of ['shot', 'orig']) {
+  const [box, c] = panes[key];
+  const pos = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
+  c.addEventListener('pointerdown', e => {
+    if (!D) return;
+    if (!tool) { // click tool: select / move
+      const r = c.getBoundingClientRect(), hn = hitNote(key, e.clientX - r.left, e.clientY - r.top, r.width, r.height);
+      sel = hn ? { col: 'notes', id: hn[0].id } : null;
+      if (hn) { e.preventDefault(); c.setPointerCapture(e.pointerId); drag = { key, id: hn[0].id, part: hn[1], p0: pos(e), n0: { ...hn[0] }, moved: false }; if (hn[0].frame !== frame()) seek(hn[0].frame); }
+      draw(); return;
+    }
+    e.preventDefault(); vs.pause(); vo.pause(); setPlay(false);
+    const [u, v] = pos(e);
+    if (tool === 'text') { askText(e, box, t => t && save('notes', { id: uid(), clip: CLIP, target: key, frame: frame(), kind: 'text', x1: u, y1: v, x2: u, y2: v, text: t, color, ...(key === 'shot' ? { ver } : {}) })); return; }
+    c.setPointerCapture(e.pointerId);
+    draft = { target: key, x1: u, y1: v, x2: u, y2: v, color, text: '' };
+  });
+  c.addEventListener('pointermove', e => {
+    if (!tool && drag?.key === key) {
+      const n = notes.find(x => x.id === drag.id); if (!n) return;
+      const [u, v] = pos(e), du = u - drag.p0[0], dv = v - drag.p0[1], o = drag.n0;
+      if (Math.hypot(du, dv) > .004) drag.moved = true;
+      if (drag.part !== 'b') { n.x1 = o.x1 + du; n.y1 = o.y1 + dv; }
+      if (drag.part !== 'a') { n.x2 = o.x2 + du; n.y2 = o.y2 + dv; }
+      drawPane(key); return;
+    }
+    if (!tool) { const r = c.getBoundingClientRect(), hn = hitNote(key, e.clientX - r.left, e.clientY - r.top, r.width, r.height); c.style.cursor = hn ? (hn[1] === 'body' ? 'move' : 'grab') : ''; return; }
+    c.style.cursor = '';
+    if (!draft || draft.target !== key) return; [draft.x2, draft.y2] = pos(e); drawPane(key);
+  });
+  c.addEventListener('dblclick', e => {
+    if (tool || !D) return;
+    const r = c.getBoundingClientRect(), hn = hitNote(key, e.clientX - r.left, e.clientY - r.top, r.width, r.height); if (!hn) return;
+    const n = hn[0]; askText(e, box, t => t != null && save('notes', { ...n, text: t }), n.text || '');
+  });
+  c.addEventListener('pointerup', e => {
+    if (drag?.key === key) { const d = drag; drag = null; const n = notes.find(x => x.id === d.id); if (d.moved && n) save('notes', n); return; }
+    if (!draft || draft.target !== key) return;
+    const n = draft; draft = null;
+    if (Math.hypot(n.x2 - n.x1, n.y2 - n.y1) < .015) { drawPane(key); return; }
+    const item = { id: uid(), clip: CLIP, frame: frame(), kind: 'arrow', ...n, ...(key === 'shot' ? { ver } : {}) };
+    askText(e, box, t => save('notes', { ...item, text: t || '' }));
+  });
+}
+function askText(e, box, done, init = '') {
+  const p = $('pop'), inp = $('popIn');
+  p.style.display = 'block';
+  p.style.left = Math.min(e.pageX, innerWidth - 270) + 'px'; p.style.top = (document.body.classList.contains('tab') ? scrollY + 50 : e.pageY + 10) + 'px'; // tablet: clear of the on-screen keyboard
+  inp.value = init; inp.focus(); inp.select();
+  const end = ok => { p.style.display = 'none'; inp.onkeydown = inp.onblur = null; done(ok ? inp.value.trim() : null); };
+  inp.onkeydown = k => { if (k.key === 'Enter') end(true); if (k.key === 'Escape') end(false); k.stopPropagation(); };
+  inp.onblur = () => end(true);
+}
+
+/* ---------- timeline ---------- */
+const tl = $('tl');
+function drawTL() {
+  kDelState();
+  const [x, w, h] = fit(tl), f = frame(), X = i => 8 + (w - 16) * i / Math.max(1, N - 1);
+  x.clearRect(0, 0, w, h);
+  x.fillStyle = css('--mute'); x.font = '12px Inter,sans-serif';
+  for (let s = 0; s <= N / fps; s += 5) { const px = X(s * fps); x.fillRect(px, h - 14, 1, 5); x.fillText(s + ' s', px + 3, h - 4); }
+  // notes lane: every note's text at its time, cut before the next one
+  x.font = '600 12px Inter,sans-serif'; tlHits = [];
+  notes.forEach((n, k) => {
+    const px = X(n.frame), nx = k + 1 < notes.length ? X(notes[k + 1].frame) - 4 : w - 4, room = nx - px - 8;
+    if (room < 10) return;
+    let t = n.text || (n.kind === 'arrow' ? '↗' : '…');
+    while (t.length > 1 && x.measureText(t).width > room) t = t.slice(0, -2) + '…';
+    const bw = Math.min(room, x.measureText(t).width) + 8; tlHits.push({ x0: px, x1: px + bw, n });
+    x.fillStyle = n.target === 'timeline' ? css('--acc') : css('--line'); x.fillRect(px, 2, bw, 18);
+    if (sel?.id === n.id) { x.strokeStyle = '#fff'; x.lineWidth = 2; x.strokeRect(px, 2, bw, 18); }
+    x.fillStyle = n.target === 'timeline' ? '#111' : css('--ink'); x.fillText(t, px + 4, 15);
+  });
+  x.font = '12px Inter,sans-serif';
+  // lateral G sparkline
+  if (D) {
+    x.strokeStyle = css('--mute'); x.globalAlpha = .7; x.lineWidth = 1; x.beginPath();
+    for (let i = 0; i < N; i += 2) { const y = 54 - val(i, 'g_side') * 40; i ? x.lineTo(X(i), y) : x.moveTo(X(i), y); }
+    x.stroke(); x.globalAlpha = 1;
+    x.fillStyle = css('--trv');
+    for (let i = 0; i < N; i += 3) { x.globalAlpha = val(i, 'trv_conf') * .9; x.fillRect(X(i), 23, 3, 4); }
+    x.globalAlpha = 1;
+  }
+  for (const s of scenes) { x.fillStyle = css('--acc'); x.globalAlpha = .28; x.fillRect(X(s.in), 29, X(s.out) - X(s.in), 46); x.globalAlpha = 1; const sw = sel?.id === s.id ? 4 : 3; if (sel?.id === s.id) x.fillStyle = '#fff'; x.fillRect(X(s.in) - 1, 29, sw, 46); x.fillRect(X(s.out) - sw + 1, 29, sw, 46); x.fillStyle = css('--acc'); for (const ex of [X(s.in), X(s.out)]) x.fillRect(ex - 4, 48, 8, 8); if (s.label) { x.fillStyle = css('--ink'); x.fillText(s.label, X(s.in) + 5, 42); } }
+  if (pendingIn != null) { x.fillStyle = css('--acc'); x.fillRect(X(pendingIn), 29, 3, 46); }
+  x.fillStyle = css('--up'); x.globalAlpha = .7; for (let i = 0; i < N; i++) if (G[i]) x.fillRect(X(i), 71, Math.max(1, X(i + 1) - X(i)), 3); x.globalAlpha = 1;
+  for (const k of keys) { const px = X(k.frame); x.fillStyle = css('--view'); x.strokeStyle = sel?.id === k.id ? '#fff' : '#0008'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(px, 58); x.lineTo(px + 6, 64); x.lineTo(px, 70); x.lineTo(px - 6, 64); x.closePath(); x.fill(); x.stroke(); }
+  for (const n of notes) { x.fillStyle = n.color || '#ff7a2f'; x.beginPath(); x.moveTo(X(n.frame), 74); x.lineTo(X(n.frame) - 5, 82); x.lineTo(X(n.frame) + 5, 82); x.fill(); }
+  x.fillStyle = css('--ink'); x.fillRect(X(f) - 1, 0, 2, h);
+}
+const tlFrame = e => { const r = tl.getBoundingClientRect(); return Math.max(0, Math.min(N - 1, Math.round((e.clientX - r.left - 8) / (r.width - 16) * (N - 1)))); };
+const tlSeek = e => seek(tlFrame(e));
+const tlNote = e => { const f = tlFrame(e); seek(f); askText(e, tl, t => t && save('notes', { id: uid(), clip: CLIP, target: 'timeline', frame: f, kind: 'text', x1: 0, y1: 0, x2: 0, y2: 0, text: t, color })); };
+const tlX = i => { const w = tl.getBoundingClientRect().width; return 8 + (w - 16) * i / Math.max(1, N - 1); };
+function tlHit(e) { // a note title (top lane) or a scene start/end bar under the pointer
+  const r = tl.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+  if (py <= 22) { const b = tlHits.find(b => px >= b.x0 && px <= b.x1); if (b) return { kind: 'note', n: b.n }; }
+  if (py >= 56 && py <= 72) { const k = keys.find(k => Math.abs(tlX(k.frame) - px) < 7); if (k) return { kind: 'key', k }; }
+  if (py >= 26 && py <= 78) {
+    let best = null, bd = 7;
+    for (const s of scenes) for (const edge of ['in', 'out']) { const d = Math.abs(tlX(s[edge]) - px); if (d < bd) { bd = d; best = { kind: 'edge', s, edge }; } }
+    return best;
+  }
+  return null;
+}
+let tlDrag = null;
+tl.addEventListener('pointerdown', e => {
+  if (tool === 'text') { e.preventDefault(); tlNote(e); return; }
+  tl.setPointerCapture(e.pointerId);
+  const h = tlHit(e);
+  if (h?.kind === 'note') { sel = { col: 'notes', id: h.n.id }; tlDrag = null; tl.onpointermove = null; seek(h.n.frame); return; }
+  if (h?.kind === 'key') { sel = { col: 'keys', id: h.k.id }; tlDrag = null; tl.onpointermove = null; seek(h.k.frame); fvSet(h.k, false); return; }
+  if (h?.kind === 'edge') { sel = { col: 'scenes', id: h.s.id }; tlDrag = { id: h.s.id, edge: h.edge, moved: false }; tl.onpointermove = null; seek(h.s[h.edge]); return; }
+  sel = null; tlDrag = null; tlSeek(e); tl.onpointermove = tlSeek;
+});
+tl.addEventListener('pointermove', e => {
+  if (tlDrag) {
+    const s = scenes.find(x => x.id === tlDrag.id); if (!s) return;
+    const f = tlFrame(e);
+    if (tlDrag.edge === 'in') s.in = Math.min(f, s.out - 1); else s.out = Math.max(f, s.in + 1);
+    tlDrag.moved = true; seek(s[tlDrag.edge]); return;
+  }
+  if (!tl.onpointermove && !tool) { const h = tlHit(e); tl.style.cursor = h ? (h.kind === 'edge' ? 'ew-resize' : 'pointer') : ''; }
+});
+tl.addEventListener('dblclick', e => {
+  tl.onpointermove = null;
+  const h = tlHit(e);
+  if (h?.kind === 'note') { const n = h.n; askText(e, tl, t => t != null && save('notes', { ...n, text: t }), n.text || ''); return; }
+  if (h?.kind !== 'edge') tlNote(e);
+});
+let wheel = 0; // two-finger scroll (trackpad) or mouse wheel: scrub frame by frame
+tl.addEventListener('wheel', e => {
+  e.preventDefault();
+  wheel += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+  const n = Math.trunc(wheel / 6); if (n) { wheel -= n * 6; seek(frame() + n); }
+}, { passive: false });
+tl.addEventListener('pointerup', () => { tl.onpointermove = null; if (tlDrag) { const d = tlDrag; tlDrag = null; const s = scenes.find(x => x.id === d.id); if (d.moved && s) { save('scenes', s); renderLists(); } } });
+
+/* ---------- gimbals ---------- */
+const rad = d => d * Math.PI / 180;
+const wrap = d => ((d + 540) % 360) - 180;
+function g1(f) { // attitude indicator
+  const [x, w] = fit($('g1')), r = w / 2 - (w < 120 ? 3 : 8), cx = w / 2, cy = w / 2;
+  const roll = val(f, 'cam_roll'), pitch = val(f, 'cam_pitch');
+  x.clearRect(0, 0, w, w); x.save(); x.beginPath(); x.arc(cx, cy, r, 0, 7); x.clip();
+  x.translate(cx, cy); x.rotate(rad(-roll)); const off = pitch / 90 * r;
+  x.fillStyle = '#3d7fd6'; x.fillRect(-w, -w + off, 2 * w, w); x.fillStyle = '#e9eef4'; x.fillRect(-w, off, 2 * w, w);
+  x.strokeStyle = '#223'; x.lineWidth = 2; x.beginPath(); x.moveTo(-w, off); x.lineTo(w, off); x.stroke();
+  x.lineWidth = 1; for (let p = -60; p <= 60; p += 20) { if (!p) continue; const y = off - p / 90 * r; x.beginPath(); x.moveTo(-r * .18, y); x.lineTo(r * .18, y); x.stroke(); }
+  x.restore();
+  x.strokeStyle = css('--acc'); x.lineWidth = 4; x.beginPath(); x.moveTo(cx - r * .5, cy); x.lineTo(cx - r * .15, cy); x.lineTo(cx, cy + r * .1); x.lineTo(cx + r * .15, cy); x.lineTo(cx + r * .5, cy); x.stroke();
+  x.strokeStyle = css('--line'); x.lineWidth = 2; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.stroke();
+  $('p1').textContent = `Roulis ${roll.toFixed(0)}° · tangage ${pitch.toFixed(0)}° (axe de l’objectif avant)`;
+}
+function needle(x, cx, cy, r, deg, col, wdt, dash) { x.save(); x.setLineDash(dash ? [6, 5] : []); x.strokeStyle = col; x.fillStyle = col; x.lineWidth = wdt; x.translate(cx, cy); x.rotate(rad(deg)); x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -r); x.stroke(); x.setLineDash([]); x.beginPath(); x.moveTo(0, -r - 4); x.lineTo(-7, -r + 10); x.lineTo(7, -r + 10); x.fill(); x.restore(); }
+function g2(f) { // compass, travel up
+  const [x, w] = fit($('g2')), r = w / 2 - (w < 120 ? 6 : 14), cx = w / 2, cy = w / 2;
+  const t = val(f, 'trv_hdg'), c = wrap(val(f, 'cam_hdg') - t), v = wrap(val(f, 'view_hdg') - t), cf = val(f, 'trv_conf');
+  x.clearRect(0, 0, w, w);
+  x.strokeStyle = css('--line'); x.lineWidth = 2; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.stroke();
+  x.fillStyle = css('--mute'); x.font = '11px Inter,sans-serif'; x.textAlign = 'center';
+  for (let a = 0; a < 360; a += 30) { const s = Math.sin(rad(a)), k = Math.cos(rad(a)); x.fillRect(cx + s * (r - 6) - 1, cy - k * (r - 6) - 1, 2, 2); }
+  x.fillText('arrière', cx, cy + r + 12); x.fillText('gauche', cx - r + 22, cy + 4); x.fillText('droite', cx + r - 20, cy + 4);
+  x.globalAlpha = cf < .4 ? .45 : 1; needle(x, cx, cy, r - 4, 0, css('--trv'), 4, cf < .4); x.globalAlpha = 1;
+  needle(x, cx, cy, r * .62, c, css('--cam'), 3);
+  needle(x, cx, cy, r * .82, v, css('--view'), 4);
+  x.fillStyle = css('--ink'); x.beginPath(); x.arc(cx, cy, 5, 0, 7); x.fill(); x.textAlign = 'start';
+  $('p2').textContent = `Plan à ${v > 0 ? '+' : ''}${v.toFixed(0)}° du déplacement · objectif à ${c > 0 ? '+' : ''}${c.toFixed(0)}° · pente ${val(f, 'trv_slope').toFixed(0)}° · fiabilité ${(cf * 100).toFixed(0)} %`;
+}
+function g3(f) { // virtual camera: side view with FOV wedge
+  const [x, w] = fit($('g3')), r = w / 2 - (w < 120 ? 3 : 14), cx = w / 2, cy = w / 2;
+  const p = val(f, 'view_pitch'), fov = Math.min(359, val(f, 'fov')), d = val(f, 'proj');
+  x.clearRect(0, 0, w, w);
+  x.strokeStyle = css('--line'); x.lineWidth = 2; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.stroke();
+  x.beginPath(); x.moveTo(cx - r, cy); x.lineTo(cx + r, cy); x.stroke();
+  x.fillStyle = css('--mute'); x.font = '11px Inter,sans-serif'; x.fillText('ciel', cx - 10, cy - r + 14); x.fillText('sol', cx - 8, cy + r - 6);
+  const a0 = rad(-p) - rad(fov / 2), a1 = rad(-p) + rad(fov / 2);
+  x.fillStyle = css('--view'); x.globalAlpha = .28; x.beginPath(); x.moveTo(cx, cy); x.arc(cx, cy, r - 6, a0, a1); x.closePath(); x.fill(); x.globalAlpha = 1;
+  x.strokeStyle = css('--view'); x.lineWidth = 4; x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + Math.cos(rad(-p)) * (r - 6), cy + Math.sin(rad(-p)) * (r - 6)); x.stroke();
+  const kind = d < .25 ? 'plat' : p < -60 && fov > 220 ? 'petite planète' : p > 60 && fov > 200 ? 'tunnel' : 'fisheye';
+  $('p3').textContent = `${kind} · champ ${fov.toFixed(0)}° · inclinaison ${p.toFixed(0)}° · projection ${d.toFixed(2)} (0 plat → 1 stéréo)`;
+}
+function g4(f) { // G-forces
+  const [x, w] = fit($('g4')), r = w / 2 - 14, cx = w / 2 - 10, cy = w / 2, S = r / .6;
+  x.clearRect(0, 0, w, w);
+  x.strokeStyle = css('--line'); x.lineWidth = 1;
+  for (const g of [.2, .4, .6]) { x.beginPath(); x.arc(cx, cy, g * S, 0, 7); x.stroke(); }
+  x.beginPath(); x.moveTo(cx - r, cy); x.lineTo(cx + r, cy); x.moveTo(cx, cy - r); x.lineTo(cx, cy + r); x.stroke();
+  x.fillStyle = css('--mute'); x.font = '11px Inter,sans-serif'; x.fillText('accélère', cx + 4, cy - r + 10); x.fillText('freine', cx + 4, cy + r - 2); x.fillText('0,2 g', cx + .2 * S + 2, cy - 2);
+  x.strokeStyle = css('--acc');
+  for (let i = Math.max(0, f - 30); i < f; i++) { x.globalAlpha = (i - f + 30) / 30; x.beginPath(); x.arc(cx + val(i, 'g_side') * S, cy - val(i, 'g_fwd') * S, 2, 0, 7); x.stroke(); }
+  x.globalAlpha = 1; x.fillStyle = css('--acc'); x.beginPath(); x.arc(cx + val(f, 'g_side') * S, cy - val(f, 'g_fwd') * S, 7, 0, 7); x.fill();
+  const gu = val(f, 'g_up'), bx = w - 12, bh = r * 2;
+  x.fillStyle = css('--line'); x.fillRect(bx, cy - r, 6, bh); x.fillStyle = css('--up'); x.fillRect(bx, cy, 6, -gu * S);
+  $('p4').textContent = `Latéral ${val(f, 'g_side').toFixed(2)} g · avant ${val(f, 'g_fwd').toFixed(2)} g · vertical ${gu > 0 ? '+' : ''}${gu.toFixed(2)} g`;
+}
+
+/* ---------- lists ---------- */
+function renderLists() {
+  const ln = $('lNotes');
+  if (document.activeElement?.closest('#lNotes, #lScenes, #lKeys')) return; // don't rebuild under the cursor
+  ln.innerHTML = notes.length ? notes.map(n => `<li data-id="${esc(n.id)}"><button class="k" data-f="${n.frame}">${fmt(n.frame)} · ${n.kind === 'arrow' ? '↗' : '✎'} ${({ orig: '360', shot: 'plan', timeline: 'timeline' })[n.target] || ''}</button><input value="${esc(n.text || '')}" placeholder="Ajouter un commentaire" aria-label="Commentaire"><button class="x" aria-label="Supprimer">✕</button></li>`).join('') : '<li class="empty">Choisissez ↗ Flèche ou ✎ Note, puis dessinez sur une des vidéos.</li>';
+  const ls = $('lScenes');
+  ls.innerHTML = scenes.length ? scenes.map(s => `<li data-id="${esc(s.id)}"><button class="k" data-f="${s.in}">${fmt(s.in)} → ${fmt(s.out)}</button><input value="${esc(s.label || '')}" placeholder="Nom ou effet voulu" aria-label="Nom de la scène"><button class="x" aria-label="Supprimer">✕</button></li>`).join('') : '<li class="empty">Placez-vous au début d’une scène, touche I, puis à la fin, touche O.</li>';
+  $('lKeys').innerHTML = keys.length ? keys.map(k => `<li data-id="${esc(k.id)}"><button class="k" data-f="${k.frame}">${fmt(k.frame)}</button><span class="sub">cap ${k.hdg}° · assiette ${k.pitch}° · champ ${k.fov}° · proj. ${k.d}${k.aim ? ` · visée ${k.aim.hdg}° / ${k.aim.pitch}°` : ''}</span><button class="x" aria-label="Supprimer">✕</button></li>`).join('') : '<li class="empty">Réglez la vue libre puis « ＋ Clé ici » (C) : elles dirigent le rendu (exportez le fichier).</li>';
+  { const n = G.filter(Boolean).length; $('gInfo').textContent = n ? `${n} images (${(n / fps).toFixed(1)} s), en vert sur la timeline` : 'aucun'; }
+  $('listsB').innerHTML = `☰ <span class="lb">Notes </span>${notes.length} · ${scenes.length} · ${keys.length}`; $('listsB').title = `${notes.length} notes, ${scenes.length} scènes, ${keys.length} clés de caméra`;
+  drawTL();
+}
+$('lKeys').addEventListener('click', e => {
+  const li = e.target.closest('li[data-id]'); if (!li) return;
+  const k = keys.find(x => x.id === li.dataset.id);
+  if (e.target.matches('.x')) remove('keys', li.dataset.id); else if (k) { seek(k.frame); fvSet(k, false); }
+});
+const lists = $('lists');
+function toggleLists(o = !lists.classList.contains('open')) { lists.classList.toggle('open', o); $('listsB').setAttribute('aria-expanded', o); }
+$('listsB').onclick = e => { e.stopPropagation(); toggleLists(); };
+addEventListener('pointerdown', e => { if (lists.classList.contains('open') && !e.target.closest('#lists, #listsB, #pop')) toggleLists(false); });
+for (const [ul, col] of [[$('lNotes'), 'notes'], [$('lScenes'), 'scenes']]) {
+  ul.addEventListener('click', e => {
+    const li = e.target.closest('li[data-id]'); if (!li) return;
+    if (e.target.matches('.k')) seek(+e.target.dataset.f);
+    if (e.target.matches('.x')) remove(col, li.dataset.id);
+  });
+  ul.addEventListener('change', e => {
+    const li = e.target.closest('li[data-id]'); if (!li || !e.target.matches('input')) return;
+    const arr = col === 'notes' ? notes : scenes, it = arr.find(x => x.id === li.dataset.id); if (!it) return;
+    save(col, col === 'notes' ? { ...it, text: e.target.value } : { ...it, label: e.target.value });
+  });
+  ul.addEventListener('focusout', () => setTimeout(() => { if (!document.activeElement?.closest('#lNotes, #lScenes, #lKeys')) renderLists(); }, 0));
+}
+function markIn() { pendingIn = frame(); $('pending').textContent = `Début posé à ${fmt(pendingIn)}, placez-vous à la fin et appuyez sur O.`; drawTL(); }
+function markOut() {
+  const f = frame(), from = pendingIn ?? 0; // no start set: the scene starts at the beginning of the video
+  const a = Math.min(from, f), b = Math.max(from, f); pendingIn = null; $('pending').textContent = '';
+  if (b > a) save('scenes', { id: uid(), clip: CLIP, in: a, out: b, label: '' });
+}
+$('mIn').onclick = markIn; $('mOut').onclick = markOut;
+function help() { const o = $('help').classList.toggle('open'); $('helpB').setAttribute('aria-expanded', o); }
+$('helpB').onclick = help;
+
+addEventListener('keydown', e => {
+  if (e.target.matches('input,select,textarea')) return;
+  const k = e.key;
+  const go = n => { e.preventDefault(); seek(n); };
+  const near = dir => { const f = frame(), c = dir > 0 ? notes.find(n => n.frame > f) : [...notes].reverse().find(n => n.frame < f); if (c) go(c.frame); else e.preventDefault(); };
+  if (k === ' ' || k === 'k' || k === 'K') { e.preventDefault(); $('play').click(); }
+  else if (k === '1' || k === 'Home') go(0);
+  else if (k === '0' || k === 'End') go(N - 1);
+  else if (/^[2-9]$/.test(k)) go(Math.round((+k - 1) / 10 * (N - 1)));
+  else if (k === 'j' || k === 'J') go(frame() - Math.round(fps));
+  else if (k === 'l' || k === 'L') go(frame() + Math.round(fps));
+  else if (k === 'ArrowUp') near(-1);
+  else if (k === 'ArrowDown') near(1);
+  else if (k === '?') help();
+  else if (k === 'ArrowLeft') { e.preventDefault(); seek(frame() - (e.shiftKey ? Math.round(fps) : 1)); }
+  else if (k === 'ArrowRight') { e.preventDefault(); seek(frame() + (e.shiftKey ? Math.round(fps) : 1)); }
+  else if ((k === 'Delete' || k === 'Backspace') && sel) { e.preventDefault(); remove(sel.col, sel.id); sel = null; draw(); }
+  else if (k === 'v' || k === 'V') setTool(null);
+  else if (k === 'c' || k === 'C') fvAddKey();
+  else if (k === 'a' || k === 'A') setTool('arrow');
+  else if (k === 't' || k === 'T') setTool('text');
+  else if (k === 'i' || k === 'I') markIn();
+  else if (k === 'o' || k === 'O') markOut();
+  else if (k === 'Escape') { $('help').classList.remove('open'); toggleLists(false); setTool(null); if (aimMode) aimToggle(); sel = null; drag = null; draft = null; pendingIn = null; $('pending').textContent = ''; draw(); }
+});
+
+/* ---------- free view: WebGL reprojection of the raw 360, levelled ---------- */
+const fvc = $('fv'), fvs = { hdg: 0, pitch: 0, roll: 0, fov: 80, d: 0 };
+let gl = null, prog = null, tex = null, gl2 = false, texT = -1;
+const sl = { hdg: ['sH', 'oH', '°'], pitch: ['sP', 'oP', '°'], roll: ['sR', 'oR', '°'], fov: ['sF', 'oF', '°'], d: ['sD', 'oD', ''] };
+function fvInit() {
+  gl = fvc.getContext('webgl2') || fvc.getContext('webgl'); if (!gl) { $('fvmsg').textContent = 'WebGL indisponible'; return; }
+  gl2 = typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext;
+  const sh = (t, src) => { const o = gl.createShader(t); gl.shaderSource(o, src); gl.compileShader(o); return o; };
+  prog = gl.createProgram();
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec2 a;uniform vec2 S;varying vec2 p;void main(){p=a*S;gl_Position=vec4(a,0.,1.);}'));
+  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, `precision highp float;varying vec2 p;uniform sampler2D T;uniform mat3 M;uniform float F,D;
+void main(){float r=max(length(p),1e-6);float k=r/(F*(D+1.));float th=atan(k)+asin(clamp(k*D/sqrt(1.+k*k),-1.,1.));
+vec3 c=M*vec3(cos(th),p.x/r*sin(th),p.y/r*sin(th));
+gl_FragColor=texture2D(T,vec2(atan(c.y,c.x)/6.2831853+.5,.5-asin(clamp(c.z,-1.,1.))/3.1415927));}`));
+  gl.linkProgram(prog); gl.useProgram(prog);
+  const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(prog, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl2 ? gl.REPEAT : gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+}
+const mul = (A, B) => A.map((r, i) => [0, 1, 2].map(j => r[0] * B[0][j] + r[1] * B[1][j] + r[2] * B[2][j]));
+function rotM(y, p, r) { // same as shots.rot: Rz(yaw) Ry(pitch) Rx(roll), degrees
+  [y, p, r] = [y, p, r].map(rad);
+  const Rz = [[Math.cos(y), -Math.sin(y), 0], [Math.sin(y), Math.cos(y), 0], [0, 0, 1]];
+  const Ry = [[Math.cos(p), 0, -Math.sin(p)], [0, 1, 0], [Math.sin(p), 0, Math.cos(p)]];
+  const Rx = [[1, 0, 0], [0, Math.cos(r), -Math.sin(r)], [0, Math.sin(r), Math.cos(r)]];
+  return mul(mul(Rz, Ry), Rx);
+}
+/* aim setpoint: a direction in the levelled scene, drawn as a black circle on the free view */
+let aim = null, aimMode = false; // null: not set yet, the circle sits where the shot looks
+const aimNow = () => (aimMode && aim) || manualAt(frame())?.aim || aim || { hdg: val(frame(), 'view_hdg'), pitch: val(frame(), 'view_pitch') };
+const fvFocal = () => { const hh = rad(Math.min(fvs.fov, 359) / 2); return (fvs.d + Math.cos(hh)) / Math.sin(hh); };
+function aimToView(a) { // -> [x, y] in half-widths from the centre, y up; null when it cannot be seen
+  const M = rotM(fvs.hdg, fvs.pitch, fvs.roll), h = rad(a.hdg), p = rad(a.pitch), v = [Math.cos(p) * Math.cos(h), Math.cos(p) * Math.sin(h), Math.sin(p)];
+  const c = [0, 1, 2].map(j => M[0][j] * v[0] + M[1][j] * v[1] + M[2][j] * v[2]), z = fvs.d + c[0];
+  return z < .02 ? null : [fvFocal() * c[1] / z, fvFocal() * c[2] / z];
+}
+function viewToAim(x, y) { // same formula as the shader
+  const r = Math.max(Math.hypot(x, y), 1e-6), k = r / fvFocal(), th = Math.atan(k) + Math.asin(Math.max(-1, Math.min(1, k * fvs.d / Math.sqrt(1 + k * k))));
+  const c = [Math.cos(th), x / r * Math.sin(th), y / r * Math.sin(th)], v = rotM(fvs.hdg, fvs.pitch, fvs.roll).map(m => m[0] * c[0] + m[1] * c[1] + m[2] * c[2]);
+  return { hdg: Math.atan2(v[1], v[0]) * 180 / Math.PI, pitch: Math.asin(Math.max(-1, Math.min(1, v[2]))) * 180 / Math.PI };
+}
+function aimUV(f) { // where the aim falls on the raw 360 image, 0..1
+  const q = Q && (Q[f] || Q[0]); if (!q) return null;
+  const a = aimNow(), h = rad(a.hdg), p = rad(a.pitch), v = [Math.cos(p) * Math.cos(h), Math.cos(p) * Math.sin(h), Math.sin(p)];
+  const c = [0, 3, 6].map(i => q[i] * v[0] + q[i + 1] * v[1] + q[i + 2] * v[2]);
+  return [Math.atan2(c[1], c[0]) / (2 * Math.PI) + .5, .5 - Math.asin(Math.max(-1, Math.min(1, c[2]))) / Math.PI];
+}
+const aimSeen = p => p && Math.abs(p[0]) < 1 && Math.abs(p[1]) < 9 / 16;
+let aimMoved = false, aimLast = null; // moved since the last save; the key saved last, until the store lists it
+const keyAt = f => keys.find(k => k.frame === f) || (aimLast?.frame === f ? aimLast : null);
+function aimSave() { // the key at this image gets the aim; a new key also takes the current view
+  aimMoved = false;
+  const f = frame(), r1 = v => Math.round(v * 10) / 10, a = { hdg: r1(aim.hdg), pitch: r1(aim.pitch) }, k = keyAt(f);
+  if (k) save('keys', aimLast = { ...k, aim: a }); else fvAddKey();
+}
+function aimToggle() {
+  aimMode = !aimMode; $('aimB').setAttribute('aria-pressed', aimMode);
+  if (aimMode) {
+    if (!vs.paused) seek(frame());
+    $('fvFollow').checked = false;
+    const k = keyAt(frame());
+    if (k?.aim) { aim = { ...k.aim }; if (!aimSeen(aimToView(aim))) fvSet({ ...fvs, hdg: aim.hdg, pitch: aim.pitch }, false); } // already aimed here: take it up again
+    else { const a = aimNow(); aim = aimSeen(aimToView(a)) ? { ...a } : viewToAim(0, 0); aimSave(); } // out of sight: bring it to the centre
+  } else if (aimMoved) aimSave();
+  fvDraw(); drawPane('orig');
+}
+$('aimB').onclick = aimToggle;
+function aimMove(dx, dy) {
+  const p = aimToView(aim) || [0, 0], cl = (v, m) => Math.max(-m, Math.min(m, v));
+  aim = viewToAim(cl(p[0] + dx, .96), cl(p[1] + dy, .52)); aimMoved = true; fvDraw(); drawPane('orig');
+}
+function aimDraw() {
+  const [x, w, h] = fit($('fvo')); x.clearRect(0, 0, w, h);
+  const p = aimToView(aimNow()); if (!aimSeen(p)) return;
+  const px = (1 + p[0]) * w / 2, py = h / 2 - p[1] * w / 2, R = Math.max(12, w * .03);
+  x.beginPath(); x.arc(px, py, R, 0, 7);
+  x.strokeStyle = aimMode ? css('--acc') : '#ffffffb0'; x.lineWidth = aimMode ? 9 : 6; x.stroke(); // thin rim: keeps the black readable on dark images
+  x.strokeStyle = '#000'; x.lineWidth = 4; x.stroke();
+}
+function fvSet(v, follow) {
+  if (v.aim) { aim = { hdg: +v.aim.hdg, pitch: +v.aim.pitch }; drawPane('orig'); }
+  Object.assign(fvs, { hdg: +v.hdg, pitch: +v.pitch, roll: +(v.roll || 0), fov: +v.fov, d: +v.d });
+  if (follow !== undefined) $('fvFollow').checked = follow;
+  for (const [k, [si, oi, u]] of Object.entries(sl)) { $(si).value = fvs[k]; $(oi).textContent = (k === 'd' ? fvs[k].toFixed(2) : Math.round(fvs[k])) + u; }
+  fvDraw();
+}
+function fvFollow(f) {
+  if (!$('fvFollow').checked || !D) return;
+  fvSet({ hdg: val(f, 'view_hdg'), pitch: val(f, 'view_pitch'), roll: 0, fov: val(f, 'fov'), d: val(f, 'proj') });
+}
+function fvFit() { // tablet, landscape: the free view takes the height its controls leave, never more
+  const b = document.querySelector('.fvbox'), fr = document.querySelector('.free'), ctl = document.querySelector('.fvctl');
+  if (!document.body.classList.contains('tab') || document.body.classList.contains('gyro') || !matchMedia('(min-aspect-ratio:13/10)').matches) { b.style.width = b.style.height = ''; return; }
+  const r = fr.getBoundingClientRect(), cs = getComputedStyle(fr), pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + 6;
+  const hh = Math.max(60, r.height - pad - ctl.getBoundingClientRect().height), ww = Math.min(r.width - 10, hh * 16 / 9);
+  const W = Math.round(ww) + 'px', H = Math.round(ww * 9 / 16) + 'px';
+  if (b.style.width !== W) { b.style.width = W; b.style.height = H; }
+}
+function fvDraw() {
+  fvFit();
+  if (!gl || !Q || !D) return;
+  const r = fvc.getBoundingClientRect(), k = devicePixelRatio || 1, w = Math.round(r.width * k), h = Math.round(r.height * k);
+  if (!w || !h) return;
+  if (fvc.width !== w || fvc.height !== h) { fvc.width = w; fvc.height = h; }
+  gl.viewport(0, 0, w, h);
+  if (vo.readyState >= 2 && (texT !== vo.currentTime || !vo.paused)) { gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, vo); texT = vo.currentTime; }
+  const q = Q[frame()] || Q[0], Qm = [q.slice(0, 3), q.slice(3, 6), q.slice(6, 9)];
+  const M = mul(Qm, rotM(fvs.hdg, fvs.pitch, fvs.roll));
+  const hh = rad(Math.min(fvs.fov, 359) / 2), d = fvs.d;
+  gl.uniformMatrix3fv(gl.getUniformLocation(prog, 'M'), false, [M[0][0], M[1][0], M[2][0], M[0][1], M[1][1], M[2][1], M[0][2], M[1][2], M[2][2]]);
+  gl.uniform1f(gl.getUniformLocation(prog, 'F'), (d + Math.cos(hh)) / ((d + 1) * Math.sin(hh)));
+  gl.uniform1f(gl.getUniformLocation(prog, 'D'), d);
+  gl.uniform2f(gl.getUniformLocation(prog, 'S'), 1, h / w);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  aimDraw();
+}
+for (const [k, [si]] of Object.entries(sl)) $(si).addEventListener('input', e => { fvSet({ ...fvs, [k]: +e.target.value }, false); });
+$('fvFollow').onchange = () => { fvFollow(frame()); };
+const PRE = { flat: { pitch: 0, fov: 80, d: 0 }, fish: { pitch: -10, fov: 170, d: .6 }, planet: { pitch: -90, fov: 270, d: 1 }, tunnel: { pitch: 90, fov: 250, d: 1 } };
+for (const b of document.querySelectorAll('.fvctl .pre button')) b.onclick = () => fvSet({ ...fvs, ...PRE[b.dataset.p], roll: 0 }, false);
+let fvDrag = null, fvPinch = null, fvTap = null; const fvPts = new Map(); // fingers on the free view
+const fvGrab = () => { const [p] = fvPts.values(); fvDrag = p ? [p[0], p[1], fvs.hdg, fvs.pitch] : null; };
+const fvGap = () => { const [a, b] = fvPts.values(); return Math.max(20, Math.hypot(a[0] - b[0], a[1] - b[1])); };
+fvc.addEventListener('pointerdown', e => {
+  try { fvc.setPointerCapture(e.pointerId); } catch {}
+  fvPts.set(e.pointerId, [e.clientX, e.clientY]);
+  fvTap = fvPts.size === 1 ? [e.clientX, e.clientY] : null;
+  if (fvPts.size === 2) { fvDrag = null; fvPinch = [fvGap(), fvs.fov]; } else if (fvPts.size === 1) { fvGrab(); fvc.style.cursor = 'grabbing'; }
+});
+fvc.addEventListener('pointermove', e => {
+  if (!fvPts.has(e.pointerId)) return;
+  fvPts.set(e.pointerId, [e.clientX, e.clientY]);
+  if (fvPinch && fvPts.size >= 2) { fvSet({ ...fvs, fov: Math.max(20, Math.min(300, fvPinch[1] * fvPinch[0] / fvGap())) }, false); return; } // fingers apart: narrower field
+  if (!fvDrag) return;
+  if (aimMode) { // the finger moves the target, not the view
+    if (fvTap && Math.hypot(e.clientX - fvTap[0], e.clientY - fvTap[1]) < 6) return;
+    fvTap = null; const k = 2 / fvc.getBoundingClientRect().width;
+    aimMove((e.clientX - fvDrag[0]) * k, (fvDrag[1] - e.clientY) * k); fvDrag[0] = e.clientX; fvDrag[1] = e.clientY; return;
+  }
+  const r = fvc.getBoundingClientRect(), s = Math.min(fvs.fov, 180) / r.width;
+  let hd = fvDrag[2] - (e.clientX - fvDrag[0]) * s; hd = ((hd + 540) % 360) - 180;
+  fvSet({ ...fvs, hdg: hd, pitch: Math.max(-90, Math.min(90, fvDrag[3] + (e.clientY - fvDrag[1]) * s)) }, false);
+});
+for (const t of ['pointerup', 'pointercancel']) fvc.addEventListener(t, e => {
+  if (!fvPts.delete(e.pointerId)) return;
+  if (fvPts.size === 2) fvPinch = [fvGap(), fvs.fov]; else if (fvPts.size < 2) { fvPinch = null; fvGrab(); } // the finger left on the view keeps turning it, without a jump
+  if (!fvPts.size) fvc.style.cursor = '';
+  if (aimMode && !fvPts.size) {
+    if (fvTap && t === 'pointerup') { const r = fvc.getBoundingClientRect(), k = 2 / r.width; aim = viewToAim((e.clientX - r.left - r.width / 2) * k, (r.top + r.height / 2 - e.clientY) * k); aimMoved = true; fvDraw(); drawPane('orig'); } // a tap puts it there
+    if (aimMoved) aimSave();
+  }
+});
+fvc.addEventListener('wheel', e => { e.preventDefault(); fvSet({ ...fvs, fov: Math.max(20, Math.min(300, fvs.fov * Math.exp(e.deltaY * .002))) }, false); }, { passive: false });
+function fvAddKey() {
+  if (!D) return;
+  const r1 = v => Math.round(v * 10) / 10;
+  save('keys', aimLast = { id: keyAt(frame())?.id || uid(), clip: CLIP, frame: frame(), ver, hdg: r1(fvs.hdg), pitch: r1(fvs.pitch), roll: r1(fvs.roll), fov: r1(fvs.fov), d: Math.round(fvs.d * 100) / 100, ...(aim ? { aim: { hdg: r1(aim.hdg), pitch: r1(aim.pitch) } } : {}) });
+  $('fvmsg').textContent = `Clé posée à ${fmt(frame())}`; setTimeout(() => $('fvmsg').textContent = '', 1800);
+}
+$('fvKey').onclick = fvAddKey;
+
+/* ---------- target interpolation and the solved camera ----------
+   manual keys (strong): the target (aim) moves on the sphere between keys (slerp, eased), and the view keeps the
+   key's offset from its target, interpolated with roll, field and projection; on a key, every setting is the key's.
+   gyro track (weak): the view recorded by moving the tablet; it gives way to the keys within 1.5 s of each one. */
+const clamp1 = v => Math.max(-1, Math.min(1, v));
+const sph = (h, p) => { h = rad(h); p = rad(p); return [Math.cos(p) * Math.cos(h), Math.cos(p) * Math.sin(h), Math.sin(p)]; };
+const unsph = v => ({ hdg: Math.atan2(v[1], v[0]) * 180 / Math.PI, pitch: Math.asin(clamp1(v[2])) * 180 / Math.PI });
+function slerp(a, b, t) {
+  const d = clamp1(a[0] * b[0] + a[1] * b[1] + a[2] * b[2]), w = Math.acos(d);
+  if (w < 1e-4) return a;
+  const s = Math.sin(w), ka = Math.sin((1 - t) * w) / s, kb = Math.sin(t * w) / s;
+  return [0, 1, 2].map(i => ka * a[i] + kb * b[i]);
+}
+const ease = t => t * t * (3 - 2 * t);
+const keyAim = k => k.aim ? { hdg: +k.aim.hdg, pitch: +k.aim.pitch } : { hdg: +k.hdg, pitch: +k.pitch };
+function manualAt(f) {
+  if (!keys.length) return null;
+  let a = null, b = null;
+  for (const k of keys) { if (k.frame <= f) a = k; else { b = k; break; } }
+  a = a || b; b = b || a;
+  const t = a === b ? 0 : ease((f - a.frame) / (b.frame - a.frame)), L = (x, y) => x + (y - x) * t;
+  const A = keyAim(a), B = keyAim(b), T = unsph(slerp(sph(A.hdg, A.pitch), sph(B.hdg, B.pitch), t));
+  const oh = L(wrap(a.hdg - A.hdg), wrap(b.hdg - B.hdg)), op = L(a.pitch - A.pitch, b.pitch - B.pitch);
+  return { aim: T, view: { hdg: wrap(T.hdg + oh), pitch: Math.max(-90, Math.min(90, T.pitch + op)), roll: L(+a.roll || 0, +b.roll || 0), fov: L(+a.fov, +b.fov), d: L(+a.d, +b.d) } };
+}
+let G = [], gyroDocs = {}; // G[f] = [hdg, pitch, roll, fov, d] recorded with the tablet
+function manualWeight(f) {
+  let m = 0;
+  for (const k of keys) { const s = Math.abs(f - k.frame) / fps; m = Math.max(m, s <= .3 ? 1 : s >= 1.5 ? 0 : 1 - ease((s - .3) / 1.2)); }
+  return m;
+}
+function solveAt(f) {
+  const man = manualAt(f), g = G[f];
+  if (!g) return man && man.view;
+  const gv = { hdg: g[0], pitch: g[1], roll: g[2], fov: g[3], d: g[4] };
+  if (!man) return gv;
+  const m = manualWeight(f), L = (x, y) => x + (y - x) * m, mv = man.view;
+  return { hdg: wrap(gv.hdg + wrap(mv.hdg - gv.hdg) * m), pitch: L(gv.pitch, mv.pitch), roll: L(gv.roll, mv.roll), fov: L(gv.fov, mv.fov), d: L(gv.d, mv.d) };
+}
+function fvTargetFollow(f) {
+  if (!$('fvTarget').checked || gyroOn || aimMode) return;
+  const v = solveAt(f); if (v) fvSet(v);
+}
+$('fvTarget').onchange = e => { if (e.target.checked) $('fvFollow').checked = false; draw(); };
+$('fvFollow').addEventListener('change', e => { if (e.target.checked) $('fvTarget').checked = false; });
+
+/* gyro track storage: one db doc per 300 frames */
+const GCH = 300;
+function gyroApply(docs) {
+  gyroDocs = {}; G = [];
+  for (const d of docs) if (d.clip === CLIP) { gyroDocs[d.c] = d; (d.rows || []).forEach((r, i) => { if (r) G[d.c * GCH + i] = r; }); }
+  draw();
+}
+const gyroDirty = new Set();
+async function gyroFlush() {
+  for (const c of [...gyroDirty]) {
+    gyroDirty.delete(c);
+    const rows = []; for (let i = 0; i < GCH; i++) { const r = G[c * GCH + i]; rows.push(r ? r.map(v => Math.round(v * 10) / 10) : null); }
+    await save('gyro', { id: `${CLIP}_${c}`, clip: CLIP, c, rows });
+  }
+}
+function gyroFill(a, b) { // fill frames skipped while recording (slow display), straight line between the two
+  const ra = G[a], rb = G[b]; if (!ra || !rb || b - a < 2 || b - a > 15) return;
+  for (let f = a + 1; f < b; f++) { const t = (f - a) / (b - a); G[f] = ra.map((v, i) => i === 0 ? wrap(v + wrap(rb[0] - v) * t) : v + (rb[i] - v) * t); gyroDirty.add(Math.floor(f / GCH)); }
+}
+function gyroClear() { for (let c = 0; c * GCH < N; c++) if (gyroDocs[c]) remove('gyro', `${CLIP}_${c}`); G = []; gyroDocs = {}; draw(); }
+
+/* gyro mode: the tablet's orientation steers the free view */
+let gyroOn = false, gyroRec = false, gRef = null, gRaw = null, gSm = null, gLastT = 0, gLastF = -1, gStep1s = false, gSeen = false;
+function devLook(e) { // deviceorientation -> {hdg (compass, turning right = +), pitch, roll} of the back camera, screen-aware
+  const a = rad(e.alpha || 0), b = rad(e.beta || 0), g = rad(e.gamma || 0);
+  const ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), cg = Math.cos(g), sg = Math.sin(g);
+  const Rm = [[ca * cg - sa * sb * sg, -sa * cb, ca * sg + sa * sb * cg], [sa * cg + ca * sb * sg, ca * cb, sa * sg - ca * sb * cg], [-cb * sg, sb, cb * cg]]; // Rz(a) Rx(b) Ry(g)
+  const mv = v => [0, 1, 2].map(i => Rm[i][0] * v[0] + Rm[i][1] * v[1] + Rm[i][2] * v[2]);
+  const th = rad((screen.orientation && screen.orientation.angle) || window.orientation || 0);
+  const d = mv([0, 0, -1]), up = mv([Math.sin(th), Math.cos(th), 0]);
+  const hdg = Math.atan2(d[0], d[1]) * 180 / Math.PI, pitch = Math.asin(clamp1(d[2])) * 180 / Math.PI;
+  let vu = [-d[2] * d[0], -d[2] * d[1], 1 - d[2] * d[2]]; const n = Math.hypot(...vu) || 1; vu = vu.map(x => x / n); // world up, seen square to the view
+  const rt = [d[1] * vu[2] - d[2] * vu[1], d[2] * vu[0] - d[0] * vu[2], d[0] * vu[1] - d[1] * vu[0]];
+  const roll = Math.atan2(up[0] * rt[0] + up[1] * rt[1] + up[2] * rt[2], up[0] * vu[0] + up[1] * vu[1] + up[2] * vu[2]) * 180 / Math.PI;
+  return { hdg, pitch, roll };
+}
+function onOrient(e) {
+  if (e.alpha == null && e.beta == null) return;
+  gSeen = true; gRaw = devLook(e);
+  if (!gRef) gRef = { dev: gRaw.hdg, view: fvs.hdg };
+}
+function gyroTick(now) { // called every animation frame while gyro mode is on
+  if (!gyroOn || !gRaw) return;
+  const k = 1 - Math.exp(-(now - (gLastT || now)) / 1000 / .12); gLastT = now; // ~0.12 s smoothing
+  const tgt = { hdg: wrap(gRef.view + gRaw.hdg - gRef.dev), pitch: gRaw.pitch, roll: Math.max(-60, Math.min(60, gRaw.roll)) };
+  if (!gSm) gSm = { ...tgt };
+  gSm = { hdg: wrap(gSm.hdg + wrap(tgt.hdg - gSm.hdg) * k), pitch: gSm.pitch + (tgt.pitch - gSm.pitch) * k, roll: gSm.roll + (tgt.roll - gSm.roll) * k };
+  fvSet({ ...fvs, ...gSm }, false);
+  if (gyroRec) {
+    const f = frame();
+    if (f !== gLastF) {
+      G[f] = [fvs.hdg, fvs.pitch, fvs.roll, fvs.fov, fvs.d]; gyroDirty.add(Math.floor(f / GCH));
+      if (gLastF >= 0 && f > gLastF) gyroFill(gLastF, f);
+      gLastF = f;
+    }
+  }
+}
+function gMsg(t) { $('gMsg').textContent = t; }
+async function gyroStart() {
+  try { await document.documentElement.requestFullscreen?.(); await screen.orientation?.lock?.('landscape'); } catch {}
+  try { if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) { const r = await DeviceOrientationEvent.requestPermission(); if (r !== 'granted') { gMsg('Mouvement refusé par le navigateur'); } } } catch {}
+  gyroOn = true; gRef = null; gSm = null; gRaw = null; gSeen = false; gLastT = 0;
+  $('fvFollow').checked = false; $('fvTarget').checked = false; if (aimMode) aimToggle();
+  document.body.classList.add('gyro'); $('gFov').value = fvs.fov;
+  addEventListener('deviceorientation', onOrient);
+  gMsg('Bougez la tablette · ● Rec puis ▶ pour enregistrer le suivi');
+  setTimeout(() => { if (gyroOn && !gSeen) gMsg('Aucun signal du capteur de mouvement : testez la page capteurs.html'); }, 1500);
+  draw();
+}
+function gyroStop() {
+  try { if (document.fullscreenElement) document.exitFullscreen(); } catch {}
+  gyroOn = false; gyroRec = false; $('gRec').setAttribute('aria-pressed', false);
+  removeEventListener('deviceorientation', onOrient);
+  document.body.classList.remove('gyro'); gyroFlush(); draw();
+}
+$('gyroB').onclick = gyroStart; $('gExit').onclick = gyroStop;
+$('gZero').onclick = () => { gRef = null; gSm = null; };
+$('gKey').onclick = () => { aim = null; fvAddKey(); };
+$('gRec').onclick = () => { gyroRec = !gyroRec; $('gRec').setAttribute('aria-pressed', gyroRec); gLastF = -1; if (!gyroRec) gyroFlush(); gMsg(gyroRec ? '● enregistrement : lancez ▶' : 'Suivi enregistré'); };
+$('gFov').addEventListener('input', e => fvSet({ ...fvs, fov: +e.target.value }, false));
+$('gStep').onclick = () => { gStep1s = !gStep1s; $('gStep').textContent = gStep1s ? '1 s' : 'img'; };
+$('gPrev').onclick = () => seek(frame() - (gStep1s ? Math.round(fps) : 1));
+$('gNext').onclick = () => seek(frame() + (gStep1s ? Math.round(fps) : 1));
+$('gPlay').onclick = () => { $('play').click(); };
+vs.addEventListener('pause', () => { $('gPlay').textContent = '▶'; if (gyroRec) gyroFlush(); });
+vs.addEventListener('play', () => { $('gPlay').textContent = '❚❚'; gLastF = -1; });
+
+/* ---------- gamepad (standard mapping: PlayStation, Xbox) ---------- */
+const GP = { select: 8, L1: 4, R1: 5, L2: 6, R2: 7, start: 9, left: 14, right: 15, cross: 0, circle: 1, tri: 3 };
+const GP_PAN = .9, GP_ROLL = 45, GP_ZOOM = 1.4, GP_SCRUB = 4; // views/s, degrees/s, e-folds/s, x real time at full press
+let gpPrev = {}, gpT = 0, gpPos = null, gpTxt = '';
+const gpClamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const gpAxis = v => { const a = Math.abs(v || 0); return a < .14 ? 0 : Math.sign(v) * ((a - .14) / .86) ** 2; };
+function gpStatus(t) { if (t !== gpTxt) { gpTxt = t; $('gpS').textContent = t; } }
+let kGone = null, kTimer = 0; // the key just deleted: the same button brings it back for 5 s
+function kDelState() { $('kDel').textContent = kGone ? '↶ ◆' : '◆✕'; $('kDel').title = kGone ? 'Annuler la suppression' : 'Supprimer la clé de cette image'; $('kDel').setAttribute('aria-label', $('kDel').title); $('kDel').disabled = !kGone && !keys.some(k => k.frame === frame()); }
+$('kDel').onclick = () => {
+  clearTimeout(kTimer);
+  if (kGone) { const k = kGone; kGone = null; save('keys', k); $('fvmsg').textContent = `Clé rétablie à ${fmt(k.frame)}`; }
+  else {
+    const k = keys.find(k => k.frame === frame() && k.id === sel?.id) || keys.find(k => k.frame === frame()); if (!k) return;
+    kGone = k; aimLast = null; aimMoved = false; if (sel?.id === k.id) sel = null;
+    remove('keys', k.id); $('fvmsg').textContent = `Clé supprimée à ${fmt(k.frame)} · ↶ pour annuler`;
+  }
+  kTimer = setTimeout(() => { kGone = null; $('fvmsg').textContent = ''; kDelState(); }, 5000);
+  kDelState();
+};
+$('gClear').onclick = () => { if (confirm('Effacer tout le suivi gyroscope de ce clip ?')) gyroClear(); };
+$('kPrev').onclick = () => gpJump(-1, true); $('kNext').onclick = () => gpJump(1, true);
+function gpJump(dir, only) { // next / previous camera key or comment
+  const f = frame(), all = [...keys.map(k => ['keys', k]), ...(only ? [] : notes.filter(verOk).map(n => ['notes', n]))].filter(([, o]) => dir > 0 ? o.frame > f : o.frame < f);
+  if (!all.length) { if (only) { $('fvmsg').textContent = dir > 0 ? 'Pas de clé après cette image' : 'Pas de clé avant cette image'; setTimeout(() => $('fvmsg').textContent = '', 1800); } return; }
+  const t = dir > 0 ? Math.min(...all.map(([, o]) => o.frame)) : Math.max(...all.map(([, o]) => o.frame));
+  const [col, o] = all.find(([, o]) => o.frame === t); // a key wins over a comment on the same frame
+  sel = { col, id: o.id }; seek(t); if (col === 'keys') fvSet(o, false);
+}
+function gpComment() {
+  const f = frame(), r = tl.getBoundingClientRect(); seek(f);
+  askText({ pageX: r.left + scrollX + tlX(f), pageY: r.top + scrollY + 16 }, tl, t => t != null && save('notes', { id: uid(), clip: CLIP, target: 'timeline', frame: f, kind: 'text', x1: 0, y1: 0, x2: 0, y2: 0, text: t, color }));
+}
+function gpPoll(now) {
+  const dt = Math.min(.05, (now - gpT) / 1000 || 0); gpT = now;
+  let pads;
+  try { pads = [...(navigator.getGamepads?.() || [])].filter(p => p && p.connected); } catch { gpStatus('· manette bloquée par le navigateur'); return; }
+  const p = pads.filter(p => p.mapping === 'standard').sort((a, b) => b.timestamp - a.timestamp)[0];
+  if (!p) { gpStatus(pads.length ? '· manette non reconnue' : aimMode ? '⌖ glissez ou touchez pour placer la cible' : ''); gpPos = null; gpPrev = {}; return; }
+  gpStatus(aimMode ? '· déplacement du cercle' : '· manette connectée');
+  const down = n => !!p.buttons[GP[n]]?.pressed, was = gpPrev, cur = {};
+  for (const n in GP) cur[n] = down(n);
+  gpPrev = cur;
+  const hit = n => cur[n] && !was[n];
+  if ($('pop').style.display === 'block') { // typing a comment: only confirm / cancel
+    gpPos = null;
+    const key = hit('tri') || hit('cross') ? 'Enter' : hit('circle') ? 'Escape' : '';
+    if (key) $('popIn').onkeydown?.({ key, stopPropagation() {} });
+    return;
+  }
+  // sticks: free view
+  let lx = gpAxis(p.axes[0]), ly = gpAxis(p.axes[1]); const rx = gpAxis(p.axes[2]), ry = gpAxis(p.axes[3]);
+  if (hit('select')) aimToggle();
+  if (aimMode) { if (lx || ly) aimMove(lx * 1.2 * dt, -ly * 1.2 * dt); else if (aimMoved && !fvPts.size) aimSave(); lx = ly = 0; } // the left stick moves the circle
+  if (Math.abs(lx) > Math.abs(ly)) ly = 0; else lx = 0; // one at a time: zooming must not tilt the horizon
+  if (lx || ly || rx || ry) {
+    const s = Math.min(fvs.fov, 180) * GP_PAN * dt;
+    fvSet({ ...fvs, hdg: wrap(fvs.hdg + rx * s), pitch: gpClamp(fvs.pitch - ry * s, -90, 90),
+      roll: gpClamp(fvs.roll + lx * GP_ROLL * dt, -60, 60), fov: gpClamp(fvs.fov * Math.exp(ly * GP_ZOOM * dt), 20, 300) }, false);
+  }
+  // triggers: scrub, speed follows the pressure
+  const t = (p.buttons[GP.R2]?.value || 0) - (p.buttons[GP.L2]?.value || 0);
+  if (Math.abs(t) > .04) {
+    if (gpPos == null) gpPos = frame() + .5;
+    gpPos = gpClamp(gpPos + Math.sign(t) * t * t * GP_SCRUB * fps * dt, 0, N - .01);
+    const f = Math.floor(gpPos);
+    if (!vs.paused || (f !== frame() && !vs.seeking && !vo.seeking)) seek(f); // wait for the last image before asking the next
+  } else if (gpPos != null) { const f = Math.floor(gpPos); gpPos = null; if (f !== frame()) seek(f); }
+  if (hit('R1')) seek(frame() + 1);
+  if (hit('L1')) seek(frame() - 1);
+  if (hit('right')) gpJump(1);
+  if (hit('left')) gpJump(-1);
+  if (hit('start')) $('play').click();
+  if (hit('tri')) gpComment();
+}
+
+/* ---------- loop ---------- */
+function setTab(on, keep) {
+  document.body.classList.toggle('tab', on); $('tabB').setAttribute('aria-pressed', on);
+  const chk = $('fvFollow').closest('label'), h = document.querySelector('.fvctl h2');
+  if (on) { // tablet: tools and playback under the free view, keys and « suivre le plan » in the top bar
+    h.after($('fvTools')); $('fvPlay').append(...['b1s', 'b1f', 'kPrev', 'play', 'kNext', 'f1f', 'f1s'].map($)); $('helpB').after(chk); $('kDel').after($('fvKey'));
+  } else {
+    $('kDel').before(...['play', 'b1s', 'b1f', 'f1f', 'f1s', 'kPrev', 'kNext'].map($)); $('color').before($('fvTools')); h.after(chk); document.querySelector('.fvctl').append($('fvKey'));
+  }
+  if (keep) try { localStorage.setItem('tab', on ? '1' : '0'); } catch {}
+  draw();
+}
+$('tabB').onclick = () => setTab(!document.body.classList.contains('tab'), true);
+let last = -1;
+function draw() {
+  if (!D) return;
+  const f = frame();
+  $('tc').innerHTML = `${fmt(f)} · img ${f}<span class="lb"> / ${N - 1}</span>`;
+  drawPane('shot'); drawPane('orig'); drawTL(); g1(f); g2(f); g3(f); g4(f); fvFollow(f); fvTargetFollow(f); fvDraw();
+  last = f;
+}
+function loop(now) {
+  if (D) gpPoll(now);
+  if (D && gyroOn) gyroTick(now);
+  if (D && !vs.paused) {
+    if (Math.abs(vo.currentTime - vs.currentTime) > .08) vo.currentTime = vs.currentTime;
+    if (frame() !== last) draw();
+  }
+  requestAnimationFrame(loop);
+}
+vs.addEventListener('seeked', draw); vo.addEventListener('seeked', () => { drawPane('orig'); fvDraw(); });
+for (const v of [vs, vo]) v.addEventListener('loadeddata', () => draw());
+{ let t = null; try { t = localStorage.getItem('tab'); } catch {} // the viewer's choice, else on for touch screens larger than a phone
+  setTab(t ? t === '1' : matchMedia('(pointer:coarse)').matches && Math.max(innerWidth, innerHeight) >= 760 && Math.min(innerWidth, innerHeight) >= 440); }
+const ro = new ResizeObserver(() => draw()); ro.observe(document.body);
+
+function start(j, orientQ, shotURL, origURL) {
+  D = j; F = j.f; fps = j.meta.fps; N = j.meta.frames; CLIP = `${j.meta.clip.slice(-3)}_s${String(j.meta.seg).padStart(2, '0')}`;
+  Q = orientQ; keys = []; notes = []; scenes = []; G = [];
+  vs.src = shotURL; vo.src = origURL;
+  $('what').textContent = `Clip ${j.meta.clip.slice(-3)}, segment ${j.meta.seg} · effet « ${j.meta.preset} » · ${(N / fps).toFixed(1)} s, ${N} images`;
+  document.title = `Atelier 360 · ${CLIP}`; $('loader').classList.remove('open');
+  if (!started) { setTool(null); fvInit(); requestAnimationFrame(loop); started = true; }
+  connect(); renderLists(); draw();
+}
+let started = false;
+$('files').onchange = async e => {
+  const fs = [...e.target.files], by = re => fs.find(f => re.test(f.name.toLowerCase()));
+  const d = by(/^data.*\.json$/), o = by(/^orient.*\.json$/), sh = by(/^shot.*\.mp4$/), or = by(/^orig.*\.mp4$/);
+  const miss = [!d && 'data.json', !o && 'orient.json', !sh && 'shot….mp4', !or && 'orig….mp4'].filter(Boolean);
+  if (miss.length) { $('lmsg').textContent = 'Il manque : ' + miss.join(', '); return; }
+  const nf = by(/^atelier360.*\.json$/);
+  try { start(JSON.parse(await d.text()), JSON.parse(await o.text()).q, URL.createObjectURL(sh), URL.createObjectURL(or)); if (nf) await importJSON(nf); }
+  catch (err) { $('lmsg').textContent = 'Fichier illisible : ' + err.message; }
+};
+$('openB').onclick = () => { $('lmsg').textContent = ''; $('loader').classList.add('open'); };
+$('expB').onclick = exportJSON; $('impF').onchange = e => e.target.files[0] && importJSON(e.target.files[0]);
+// served next to its files (a local server)? open them directly, else ask for them
+Promise.all([fetch('data.json').then(r => r.ok ? r.json() : Promise.reject()), fetch('orient.json').then(r => r.ok ? r.json() : Promise.reject())])
+  .then(([j, o]) => start(j, o.q, 'shot.mp4', 'orig.mp4'))
+  .catch(() => $('loader').classList.add('open'));
+}
+</script>
+</body>
+</html>

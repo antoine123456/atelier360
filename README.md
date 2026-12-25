@@ -1,0 +1,33 @@
+# Atelier 360
+
+Éditeur de revue pour des plans tirés d'une vidéo 360 (Insta360) : le plan monté et la vidéo 360 d'origine défilent
+ensemble, image par image. On y dessine des flèches et des notes, on marque des scènes à couper, et on dirige une
+**vue libre** (cap, assiette, roulis, champ, projection plat → planète) avec des **clés de caméra**. Entre deux clés,
+la cible se déplace sur la sphère et la vue la suit (« suivre la cible »).
+
+**En ligne : https://antoine123456.github.io/atelier360/**
+
+Page autonome, sans serveur ni compte : rien n'est envoyé, tout reste dans le navigateur (localStorage).
+
+## Utilisation
+
+1. Ouvrir la page, « Choisir les fichiers » et sélectionner ensemble les fichiers d'un plan :
+   `data.json`, `orient.json`, `orig….mp4`, `shot….mp4` (produits par `editor_data.py` / `directed_shot.py --orient-json`
+   du pipeline insta360), et le fichier de notes `atelier360_<clip>.json` s'il existe.
+2. Annoter, poser des clés (◆, touche C), viser (⌖), enregistrer un suivi au gyroscope.
+3. ☰ → « Exporter les notes » : le fichier `atelier360_<clip>.json` sert au rendu
+   (`directed_shot.py atelier360_<clip>.json OUT.mp4`).
+
+## Mode gyroscope (tablette)
+
+📱 Gyroscope : la vue suit l'orientation de la tablette, en plein écran. À droite, sous le pouce : zoom (curseur
+vertical), pas image / 1 s, ◀ ▶ et lecture. ● Rec enregistre le suivi pendant la lecture : c'est un ciblage
+**faible**, que les clés manuelles remplacent autour d'elles (entièrement jusqu'à 0,3 s, plus du tout à 1,5 s).
+
+Les capteurs ne marchent qu'en https, dans le navigateur (pas dans une vue intégrée). Pour vérifier :
+[capteurs.html](https://antoine123456.github.io/atelier360/capteurs.html).
+
+## Raccourcis
+
+`?` dans la page. Espace lecture · ← → image · Maj+← → seconde · A flèche · T note · C clé · I / O début / fin de scène ·
+Échap outil clic.
