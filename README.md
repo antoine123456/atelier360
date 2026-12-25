@@ -41,6 +41,13 @@ tient ; sortir du cercle fait tourner plus vite. Rester appuyé sur l'image sans
 reste posé. Safari demande l'accès « Mouvement et
 orientation » au premier appui sur 📱 Gyroscope (sinon : Réglages › Apps › Safari › Mouvement et orientation).
 
+## Copie sur le Mac (versions)
+
+Quand l'éditeur ouvre les fichiers du serveur local (`scripts/serve_atelier.py`), chaque modification est aussi copiée
+sur le Mac, pour tous les clips que le navigateur connaît : `output/atelier_<clip>/atelier360_<clip>.json` (ce que
+`directed_shot.py` rend), plus une copie datée dans `output/atelier_<clip>/versions/` toutes les 10 minutes de travail
+et à chaque « Exporter les notes ». Le dossier du segment contient ainsi tout ce qu'il faut pour y revenir.
+
 ## Raccourcis
 
 `?` dans la page. Espace lecture · ← → image · Maj+← → seconde · A flèche · T note · C clé · I / O début / fin de scène ·
@@ -76,7 +83,7 @@ donc lu directement par l'éditeur). Correspondance actuelle :
 | Manette des gaz | vitesse de défilement : en avant = avance, en arrière = recule, au milieu = arrêt (inactive tant qu'elle n'a pas bougé) |
 | Bascule | projection plat → planète |
 | Gâchette (bouton 0) | image suivante (répété si maintenu) |
-| Pouce (« 2 » du schéma) | flèches : mode temps ↔ mouvement (affiché dans le HUD : ✛ temps / ✛ mouvement) |
+| Pouce (« 2 » du schéma) | mode des flèches, en boucle, affiché en gros au changement : **mouvement** (← → tourner, ↑ ↓ haut / bas) → **saut 1 s** (← → −1 s / +1 s) → **saut image** (← → image par image) ; dans les deux modes de saut, ↑ ↓ vont de clé en clé |
 | Chapeau, mode temps | ↑ ↓ : +1 s / −1 s · ← → : clé précédente / suivante |
 | Chapeau, mode mouvement | ← → : tourner · ↑ ↓ : regarder plus haut / plus bas |
 | Gaz 6 | 🎯 suivi suivant (tête → mouvement → skis → pente → regard → personne) ; le cycle repasse par « libre » |

@@ -69,6 +69,9 @@ body.tab:not(.gyro) #joy{width:84px;height:84px;right:8px;bottom:8px}
 #recBig small{display:block;color:#fff;font-size:14px;margin-top:4px}
 #recBig.warn b{color:#ffd23d;font-size:clamp(18px,3vw,30px);animation:none}
 @keyframes recBlink{50%{opacity:.35}}
+#bigHud{display:none;position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);padding:12px 26px;border-radius:14px;background:#000b;color:#fff;text-align:center;pointer-events:none;z-index:4}
+#bigHud b{display:block;font-size:clamp(26px,5vw,56px)}
+#bigHud small{display:block;font-size:15px;margin-top:6px;opacity:.85}
 .fvctl{display:flex;flex-direction:column;gap:0;font-size:13px}
 .fvctl .chk{display:flex;gap:6px;color:var(--ink)}
 .fvctl label{display:grid;grid-template-columns:62px minmax(0,1fr) 44px;align-items:center;gap:4px;color:var(--mute);min-height:24px}
@@ -321,7 +324,7 @@ body.tab.phone .fvctl label{flex:1 1 100%;min-height:38px}
   </section>
 
   <section class="pane free" aria-label="Vue libre">
-    <div class="fvbox"><canvas id="fv" aria-label="Vue libre du 360 : glisser pour orienter, molette pour zoomer"></canvas><canvas id="fvo"></canvas><span id="gpS"></span><span id="fvmsg"></span><div id="recBig" aria-live="polite"></div><div id="joy" role="application" aria-label="Joystick : tourner la vue (le doigt hors du cercle continue de tourner)"><i></i></div></div>
+    <div class="fvbox"><canvas id="fv" aria-label="Vue libre du 360 : glisser pour orienter, molette pour zoomer"></canvas><canvas id="fvo"></canvas><span id="gpS"></span><span id="fvmsg"></span><div id="recBig" aria-live="polite"></div><div id="bigHud" aria-live="polite"></div><div id="joy" role="application" aria-label="Joystick : tourner la vue (le doigt hors du cercle continue de tourner)"><i></i></div></div>
     <div class="fvctl">
       <h2 title="Glisser pour orienter, molette pour le champ">Vue libre</h2>
       <label class="chk"><input type="checkbox" id="fvFollow" checked> suivre le plan</label>
@@ -504,6 +507,29 @@ $('itDlg').addEventListener('close', () => {
 function persist() {
   try { localStorage.setItem(skey(), JSON.stringify(local)); status(`Enregistré dans ce navigateur · ${new Date().toLocaleTimeString()}`); }
   catch (e) { status('Échec de l’enregistrement local : ' + e.name + ' — exportez le fichier'); }
+  clearTimeout(srvT); srvT = setTimeout(() => srvSave(CLIP, IT, local), 1500);
+}
+/* the Mac's local server (scripts/serve_atelier.py) keeps a copy of the notes of every clip in output/atelier_<clip>/,
+   with dated versions in versions/ (every 10 min of changes, and on Export): a complete folder to come back to,
+   and what directed_shot.py renders */
+let srvT = 0, srvOn = false;
+async function srvSave(clip, it, data, snap) {
+  if (!srvOn || !clip) return false;
+  try {
+    const r = await fetch(LOCAL + 'save' + (snap ? '?snap=1' : ''), { method: 'POST', headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({ app: 'atelier360', clip, iteration: it, editor: typeof BUILD !== 'undefined' ? BUILD : '', saved: new Date().toISOString(), ...data }) });
+    const o = await r.json(); if (!o.ok) throw new Error(o.error);
+    if (clip === CLIP) status(`Enregistré sur le Mac (${o.file}${o.version ? ', + version datée' : ''}) · ${new Date().toLocaleTimeString()}`);
+    return true;
+  } catch (e) { if (clip === CLIP) status('Copie sur le Mac impossible : ' + e.message); return false; }
+}
+async function srvSyncAll() { // every clip / iteration this browser holds
+  let n = 0;
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i), m = k && k.match(/^atelier360:(\d{3}_s\d{2})(?::it(\d+))?$/); if (!m) continue;
+    try { if (await srvSave(m[1], +(m[2] || 1), JSON.parse(localStorage.getItem(k)))) n++; } catch {}
+  }
+  return n;
 }
 async function save(col, item) {
   const arr = local[col], i = arr.findIndex(x => x.id === item.id);
@@ -527,6 +553,7 @@ function exportJSON() {
   const it = ITS?.list.find(i => i.n === IT);
   const blob = new Blob([JSON.stringify({ app: 'atelier360', clip: CLIP, iteration: IT, iteration_name: it?.name, saved: new Date().toISOString(), ...local }, null, 1)], { type: 'application/json' });
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `atelier360_${CLIP}${IT > 1 ? '_it' + IT : ''}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  srvSave(CLIP, IT, local, true);
 }
 async function importJSON(file) {
   try { const o = JSON.parse(await file.text()); if (o.clip && o.clip !== CLIP && !confirm(`Ce fichier est pour le clip ${o.clip}, pas ${CLIP}. L’importer quand même ?`)) return; loadAll(o); persist(); status('Notes importées.'); }
@@ -1560,18 +1587,30 @@ function hotasMap() {
 let HM = hotasMap(); addEventListener('storage', e => { if (e.key === 'atelier360:hotas') HM = hotasMap(); });
 var hoRec = false, hoRecF = -1; let hoAx = null, hoMsgT = 0, hoPrev = {}, hoT = 0, hoRep = {}, hoThr0 = null, hoThrOn = false, hoPos = null;
 const hotasPad = pads => pads.find(p => p.mapping !== 'standard' && /hotas|thrustmaster|044f/i.test(p.id)) || null;
-/* the hat has two modes, switched by the 'hatMode' button:
-   time: ↑ ↓ keep their action, ← → go from key to key · move: ← → keep their action, ↑ ↓ tilt the view */
-var hoHat = 'time'; try { hoHat = localStorage.getItem('hotasHat') || 'time'; } catch {}
+/* the hat has three modes, cycled by the 'hatMode' button (thumb button 2):
+   move: ← → turn, ↑ ↓ tilt the view · 1 s: ← → jump one second back / forward · frame: ← → one frame back / forward;
+   in both jump modes ↑ ↓ go from key to key */
+const HAT = { move: ['✛ Mouvement', '← → tourner · ↑ ↓ haut / bas'], sec: ['⏩ Saut 1 s', '← → −1 s / +1 s · ↑ ↓ clé à clé'], frame: ['⏯ Saut image', '← → image précédente / suivante · ↑ ↓ clé à clé'] };
+var hoHat = 'move'; try { hoHat = localStorage.getItem('hotasHat') || 'move'; } catch {}
+if (hoHat === 'time') hoHat = 'sec'; // the old two-mode setting
+if (!HAT[hoHat]) hoHat = 'move';
 function hatEff(c) {
-  if (hoHat === 'time' && (c.id === 'hatL' || c.id === 'hatR')) return { ...c, act: c.id === 'hatL' ? 'keyPrev' : 'keyNext' };
-  if (hoHat === 'move' && (c.id === 'hatU' || c.id === 'hatD')) return { ...c, act: c.id === 'hatU' ? 'pitchU' : 'pitchD' };
-  return c;
+  if (!/^hat[UDLR]$/.test(c.id)) return c;
+  const A = { move: { hatL: 'hdgL', hatR: 'hdgR', hatU: 'pitchU', hatD: 'pitchD' },
+              sec: { hatL: 'back1', hatR: 'fwd1', hatU: 'keyNext', hatD: 'keyPrev' },
+              frame: { hatL: 'prev', hatR: 'next', hatU: 'keyNext', hatD: 'keyPrev' } }[hoHat];
+  return { ...c, act: A[c.id] };
+}
+let bigT = 0;
+function bigHud(title, sub, ms = 1600) { // big banner over the free view (mode changes)
+  const e = $('bigHud'); if (!e) return;
+  e.innerHTML = `<b>${title}</b>${sub ? `<small>${sub}</small>` : ''}`; e.style.display = 'block';
+  clearTimeout(bigT); bigT = setTimeout(() => e.style.display = 'none', ms);
 }
 function hatToggle() {
-  hoHat = hoHat === 'time' ? 'move' : 'time'; try { localStorage.setItem('hotasHat', hoHat); } catch {}
-  $('fvmsg').textContent = hoHat === 'move' ? '✛ Flèches : mouvement (← → tourner, ↑ ↓ haut / bas)' : '✛ Flèches : temps (↑ ↓ ±1 s, ← → clé à clé)';
-  clearTimeout(hoMsgT); hoMsgT = setTimeout(() => $('fvmsg').textContent = '', 2000);
+  const order = ['move', 'sec', 'frame'];
+  hoHat = order[(order.indexOf(hoHat) + 1) % order.length]; try { localStorage.setItem('hotasHat', hoHat); } catch {}
+  bigHud(...HAT[hoHat]);
 }
 function recStart() { // back to the first frame of the recorded track
   const fs = Object.keys(G).map(Number).filter(f => G[f]);
@@ -1605,7 +1644,7 @@ function hotasPoll(now) {
   const dt = Math.min(.05, (now - hoT) / 1000 || 0); hoT = now;
   let pads; try { pads = [...(navigator.getGamepads?.() || [])].filter(p => p && p.connected); } catch { return; }
   const p = hotasPad(pads); if (!p) { hoPrev = {}; return; }
-  gpStatus((aimMode ? '· HOTAS : le manche déplace la cible' : '· HOTAS connecté') + (HM.some(c => c.act === 'hatMode') ? ` · ✛ ${hoHat === 'move' ? 'mouvement' : 'temps'}` : '') + (trk ? ` · 🎯 ${TRKN[trk]}` : ''));
+  gpStatus((aimMode ? '· HOTAS : le manche déplace la cible' : '· HOTAS connecté') + (HM.some(c => c.act === 'hatMode') ? ` · ${HAT[hoHat][0]}` : '') + (trk ? ` · 🎯 ${TRKN[trk]}` : ''));
   const raw = c => { const b = c.bind; if (b.t === 'b') return p.buttons[b.i]?.pressed ? 1 : 0; const v = p.axes[b.i] ?? 0; if (b.t === 'h') return Math.abs(v - b.v) < .08 ? 1 : 0; return v; };
   const ax = c => { let v = raw(c); if (Math.abs(v) > 1.01) return 0; v = Math.abs(v) < .06 ? 0 : Math.sign(v) * (Math.abs(v) - .06) / .94; return c.inv ? -v : v; };
   const cur = {}; for (const c of HM) if (c.kind === 'btn') cur[c.id] = raw(c);
@@ -1792,7 +1831,7 @@ function restoreState() {
 addEventListener('pagehide', saveState); document.addEventListener('visibilitychange', () => { if (document.hidden) saveState(); else checkUpdate(); });
 $('gResume').onclick = () => { $('gResume').hidden = true; gyroStart(); };
 /* new version published? reload by itself (keeps files, time and view), never in the middle of playing or recording */
-const BUILD = '20261225194859';
+const BUILD = '20261225195810';
 let updWait = null;
 function checkUpdate() {
   if (location.protocol === 'file:') return;
@@ -1823,7 +1862,8 @@ const getJ = (u, ms) => { const c = new AbortController(); const t = ms && setTi
 try { navigator.storage?.persist?.(); } catch {} // ask the browser not to evict the kept files
 Promise.all([getJ('data.json'), getJ('orient.json')]).then(r => [...r, ''])
   .catch(() => Promise.all([getJ(LOCAL + 'data.json', 1500), getJ(LOCAL + 'orient.json', 4000)]).then(r => [...r, LOCAL]))
-  .then(([j, o, base]) => { start(j, o.q, base + 'shot.mp4', base + 'orig.mp4'); restoreState(); getJ(base + 'targets.json', 4000).then(trkLoad, () => trkLoad(null)); },
+  .then(([j, o, base]) => { start(j, o.q, base + 'shot.mp4', base + 'orig.mp4'); restoreState(); getJ(base + 'targets.json', 4000).then(trkLoad, () => trkLoad(null));
+          if (base === LOCAL) { srvOn = true; setTimeout(() => srvSyncAll().then(n => n && status(`Notes de ${n} clip(s) copiées sur le Mac`)), 1500); } },
         () => IDB.get('last').then(c => {
           if (!c) throw 0;
           start(JSON.parse(c.d), JSON.parse(c.o).q, URL.createObjectURL(c.sh), URL.createObjectURL(c.or)); restoreState(); trkLoad(c.tg ? JSON.parse(c.tg) : null);
