@@ -46,6 +46,12 @@ orientation » au premier appui sur 📱 Gyroscope (sinon : Réglages › Apps �
 `?` dans la page. Espace lecture · ← → image · Maj+← → seconde · A flèche · T note · C clé · I / O début / fin de scène ·
 Échap outil clic.
 
+## Fichiers locaux ouverts d'office (Mac)
+
+`scripts/serve_atelier.py [DOSSIER]` (dépôt insta360-pipeline) sert un dossier `atelier_<clip>` sur http://localhost:8360
+avec CORS et requêtes partielles ; la page essaie cette adresse en premier (après les fichiers posés à côté d'elle), puis
+les derniers fichiers gardés sur l'appareil, et seulement ensuite demande les fichiers.
+
 ## Mises à jour sans recharger
 
 Les derniers fichiers ouverts restent sur l'appareil (IndexedDB) : recharger la page les rouvre sans repasser par 📂.
@@ -63,8 +69,8 @@ donc lu directement par l'éditeur). Correspondance actuelle :
 
 | Commande | Action |
 |---|---|
-| Manche gauche/droite | assiette |
-| Manche avant/arrière | roulis |
+| Manche gauche/droite (axe 0) | cap : négatif = tourner à gauche |
+| Manche avant/arrière (axe 1) | assiette : positif = regarder vers le haut |
 | Rotation du manche | zoom |
 | Manette des gaz | vitesse de défilement : en avant = avance, en arrière = recule, au milieu = arrêt (inactive tant qu'elle n'a pas bougé) |
 | Bascule | projection plat → planète |

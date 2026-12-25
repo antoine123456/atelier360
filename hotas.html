@@ -150,7 +150,8 @@ const SUGG = {
 
 let M = {}; try { M = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch {}
 try { if (!localStorage.getItem(KEY + ':m1')) { if (M.sx?.act === 'roll' && M.sy?.act === 'pitch') { M.sx.act = 'pitch'; M.sy.act = 'roll'; localStorage.setItem(KEY, JSON.stringify(M)); } localStorage.setItem(KEY + ':m1', '1'); } } catch {} // 25/12: pitch <-> roll on the stick
-const USER = { trig: 'aim', sx: 'pitch', sy: 'roll', tw: 'fov', thr: 'speed', rk: 'proj' }; // the user's first mapping (25/12)
+try { if (!localStorage.getItem(KEY + ':m2')) { for (const c of Object.values(M)) if (c.bind?.t === 'a' && (c.bind.i === 0 || c.bind.i === 1)) { c.act = c.bind.i === 0 ? 'hdg' : 'pitch'; c.inv = false; c.mode = 'rate'; } localStorage.setItem(KEY, JSON.stringify(M)); localStorage.setItem(KEY + ':m2', '1'); } } catch {} // 25/12 (2): axis 0 = heading, axis 1 = pitch
+const USER = { trig: 'aim', sx: 'hdg', sy: 'pitch', tw: 'fov', thr: 'speed', rk: 'proj' }; // the user's first mapping (25/12)
 const cfg = c => (M[c.id] ||= { bind: c.b, act: USER[c.id] || '', note: '', inv: false, mode: 'rate' });
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(M)); } catch {} out(); rawN = -1; };
 
