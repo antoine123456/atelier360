@@ -329,7 +329,7 @@ body.tab.phone .fvctl label{flex:1 1 100%;min-height:38px}
       <label>Projection <output id="oD"></output><input type="range" id="sD" min="0" max="1" step="0.01"></label>
       <span id="fvPlay"></span>
       <div class="pre"><button data-p="flat">Plat</button><button data-p="fish">Fisheye</button><button data-p="planet">Planète</button><button data-p="tunnel">Tunnel</button></div>
-      <button id="trkB" title="Suivi d’un point d’intérêt (S) : libre → tête → skis → pente → regard → personne. Les rotations se font autour de ce point">🎯 Suivi : libre</button>
+      <button id="trkB" title="Suivi d’un point d’intérêt (S) : libre → tête → mouvement → skis → pente → regard → personne. Les rotations se font autour de ce point">🎯 Suivi : libre</button>
       <button id="replayB" title="Lire la vidéo avec le suivi enregistré (clés + gyroscope / Rec HOTAS)">▶ Lire le suivi</button>
       <button id="fvFullB" title="Vue libre en plein écran (F) ; H : avec ou sans informations">⛶ Plein écran</button>
       <button class="tr" id="fvKey" title="Enregistrer cette vue comme clé de caméra à cette image (C)">＋ Clé ici</button>
@@ -353,7 +353,8 @@ body.tab.phone .fvctl label{flex:1 1 100%;min-height:38px}
 <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>image précédente / suivante</td></tr>
 <tr><td><kbd>Maj</kbd>+<kbd>←</kbd> <kbd>→</kbd> · <kbd>J</kbd> <kbd>L</kbd></td><td>−1 s / +1 s</td></tr>
 <tr><td><kbd>↑</kbd> <kbd>↓</kbd></td><td>note précédente / suivante</td></tr>
-<tr><td><kbd>S</kbd></td><td>suivi : libre → tête → skis → pente → regard → personne (les rotations restent autour du point)</td></tr>
+<tr><td><kbd>P</kbd></td><td>projection suivante : plat → fisheye → planète → tunnel (Maj+P en arrière)</td></tr>
+<tr><td><kbd>S</kbd></td><td>suivi : libre → tête → mouvement → skis → pente → regard → personne (les rotations restent autour du point)</td></tr>
 <tr><td><kbd>F</kbd> · <kbd>H</kbd></td><td>vue libre en plein écran · informations à l’écran ou non</td></tr>
 <tr><td>deux doigts sur la timeline</td><td>faire défiler la vidéo</td></tr>
 <tr><td><kbd>Échap</kbd> · <kbd>V</kbd></td><td>outil clic : cliquer une flèche ou une note pour la sélectionner, la glisser pour la déplacer (bouts de flèche : les tirer), double-clic pour changer le texte</td></tr>
@@ -854,6 +855,7 @@ addEventListener('keydown', e => {
   else if ((k === 'Delete' || k === 'Backspace') && sel) { e.preventDefault(); remove(sel.col, sel.id); sel = null; draw(); }
   else if (k === 'f' || k === 'F') fvFull();
   else if (k === 's' || k === 'S') trkCycle(e.shiftKey ? -1 : 1);
+  else if (k === 'p' || k === 'P') projCycle(e.shiftKey ? -1 : 1);
   else if ((k === 'h' || k === 'H') && document.body.classList.contains('fvfull')) fvHud();
   else if (k === 'v' || k === 'V') setTool(null);
   else if (k === 'c' || k === 'C') fvAddKey();
@@ -1001,6 +1003,17 @@ function fvDraw() {
 for (const [k, [si]] of Object.entries(sl)) $(si).addEventListener('input', e => { fvSet({ ...fvs, [k]: +e.target.value }, false); });
 $('fvFollow').onchange = () => { fvFollow(frame()); };
 const PRE = { flat: { pitch: 0, fov: 80, d: 0 }, fish: { pitch: -10, fov: 170, d: .6 }, planet: { pitch: -90, fov: 270, d: 1 }, tunnel: { pitch: 90, fov: 250, d: 1 } };
+const PROJ = ['flat', 'fish', 'planet', 'tunnel'], PROJN = { flat: 'plat', fish: 'fisheye', planet: 'planète', tunnel: 'tunnel' };
+function projCycle(dir = 1) { // plat → fisheye → planète → tunnel → plat (P / Maj+P, HOTAS)
+  const cur = fvs.d < .3 ? 'flat' : fvs.d < .85 ? 'fish' : fvs.pitch > 0 ? 'tunnel' : 'planet';
+  const n = PROJ[(PROJ.indexOf(cur) + dir + PROJ.length) % PROJ.length], v = { ...fvs, ...PRE[n], roll: 0 };
+  if (n === 'flat' || n === 'fish') { // keep looking where we were; in tracking mode, back onto the point
+    const b = typeof trk !== 'undefined' && trk && (trkTarget(frame()) || trkBase);
+    v.hdg = b ? b.hdg : fvs.hdg; v.pitch = b ? b.pitch + PRE[n].pitch : (Math.abs(fvs.pitch) > 60 ? PRE[n].pitch : fvs.pitch);
+  }
+  if (gyroOn) { Object.assign(fvs, v); trkGyroRef(); if (trk && gRaw) gPOff += fvs.pitch - (trkBase?.pitch || 0); gFovShow(); fvDraw(); } else fvSet(v, false);
+  $('fvmsg').textContent = 'Projection : ' + PROJN[n]; clearTimeout(projCycle.t); projCycle.t = setTimeout(() => $('fvmsg').textContent = '', 1500);
+}
 for (const b of document.querySelectorAll('.fvctl .pre button')) b.onclick = () => fvSet({ ...fvs, ...PRE[b.dataset.p], roll: 0 }, false);
 let fvDrag = null, fvPinch = null, fvTap = null, fvHold = 0, fvHeld = false; const fvPts = new Map(); // fingers on the free view
 const fvGrab = () => { const [p] = fvPts.values(); fvDrag = p ? [p[0], p[1], fvs.hdg, fvs.pitch] : null; };
@@ -1151,7 +1164,7 @@ for (const id of ['fvFollow', 'fvTarget']) $(id).addEventListener('change', e =>
 
 /* tracking modes: the view stays on a point of interest (targets.json from scripts/track_targets.py; skis and slope
    fall back to data.json). Every rotation (stick, joystick, drag, sliders, gyro) becomes an offset around that point. */
-const TRK = [['head', 'tête'], ['skis', 'skis'], ['slope', 'pente'], ['gaze', 'regard'], ['person', 'personne']];
+const TRK = [['head', 'tête'], ['move', 'mouvement'], ['skis', 'skis'], ['slope', 'pente'], ['gaze', 'regard'], ['person', 'personne']];
 const TRKN = Object.fromEntries(TRK);
 let TG = null, trk = null, trkBase = null, trkFB = null;
 function trkLoad(t) { TG = t && t.t ? t : null; trkFB = null; trkUI(); }
@@ -1170,12 +1183,12 @@ function trkFallback() { // skis = travel direction, slope = travel smoothed ove
   }
   return trkFB = { skis: sk, slope: sl };
 }
-const trkHas = m => !!(TG?.t?.[m]?.some(v => v)) || m === 'skis' || m === 'slope';
+const trkHas = m => !!(TG?.t?.[m]?.some(v => v)) || m === 'move' || m === 'skis' || m === 'slope';
 function trkTarget(f, m = trk) {
   if (!m || !D) return null;
   f = Math.max(0, Math.min(N - 1, f));
   let v = TG?.t?.[m]?.[f];
-  if (v === undefined && (m === 'skis' || m === 'slope')) v = trkFallback()[m][f];
+  if (v === undefined && (m === 'move' || m === 'skis' || m === 'slope')) v = trkFallback()[m === 'move' ? 'skis' : m][f];
   return v ? { hdg: v[0], pitch: v[1] } : null;
 }
 function trkUI() {
@@ -1441,8 +1454,8 @@ function gpPoll(now) {
 const HOTAS_BIND = { trig: ['b', 0], b2: ['b', 1], b3: ['b', 2], b4: ['b', 3], hatU: ['h', 9, -1], hatD: ['h', 9, .14286], hatL: ['h', 9, .71429], hatR: ['h', 9, -.42857],
   sx: ['a', 0], sy: ['a', 1], tw: ['a', 5], se: ['b', 8], st: ['b', 9], b11: ['b', 10], b12: ['b', 11], thr: ['a', 2], rk: ['a', 6], b5: ['b', 4], b6: ['b', 5], b7: ['b', 6], b8: ['b', 7] };
 const HOTAS_INV = { tw: true, sy: true }; // zoom: twist the other way (25/12)
-const HOTAS_USER = { trig: 'next', b2: 'hatMode', b4: 'aim', b7: 'trk', b8: 'trkFree', sx: 'hdg', sy: 'pitch', tw: 'fov', thr: 'speed', rk: 'proj' }; // from the user's hotas.json (25/12)
-const HOTAS_SUGG = { b3: 'rec', hatL: 'hdgL', hatR: 'hdgR', hatU: 'fwd1', hatD: 'back1', b5: 'play', b6: 'center', se: 'esc', st: 'note', b11: 'sIn', b12: 'sOut' };
+const HOTAS_USER = { trig: 'next', b2: 'hatMode', b4: 'aim', b5: 'projCycle', b7: 'trk', b8: 'trkFree', sx: 'hdg', sy: 'pitch', tw: 'fov', thr: 'speed', rk: 'proj' }; // from the user's hotas.json (25/12)
+const HOTAS_SUGG = { b3: 'rec', hatL: 'hdgL', hatR: 'hdgR', hatU: 'fwd1', hatD: 'back1', b6: 'center', se: 'esc', st: 'note', b11: 'sIn', b12: 'sOut' };
 function hotasMigrate(M) { // 25/12: the user asked to swap pitch and roll on the stick
   try { if (!localStorage.getItem('atelier360:hotas:m1')) { if (M.sx?.act === 'roll' && M.sy?.act === 'pitch') { M.sx.act = 'pitch'; M.sy.act = 'roll'; localStorage.setItem('atelier360:hotas', JSON.stringify(M)); } localStorage.setItem('atelier360:hotas:m1', '1'); } } catch {}
   try { if (!localStorage.getItem('atelier360:hotas:m2')) { // 25/12 (2): axis 0 = heading, negative turns left; axis 1 = pitch, positive looks up
@@ -1460,6 +1473,9 @@ function hotasMigrate(M) { // 25/12: the user asked to swap pitch and roll on th
   try { if (!localStorage.getItem('atelier360:hotas:m6')) { // 25/12 (6): throttle button 7 = next tracking mode, 8 = back to free view
     for (const c of Object.values(M)) { if (c.bind?.t === 'b' && c.bind.i === 6 && (!c.act || c.act === 'keyPrev')) c.act = 'trk'; else if (c.bind?.t === 'b' && c.bind.i === 7 && (!c.act || c.act === 'keyNext')) c.act = 'trkFree'; }
     localStorage.setItem('atelier360:hotas', JSON.stringify(M)); localStorage.setItem('atelier360:hotas:m6', '1'); } } catch {}
+  try { if (!localStorage.getItem('atelier360:hotas:m7')) { // 25/12 (7): throttle button 5 = next projection
+    for (const c of Object.values(M)) if (c.bind?.t === 'b' && c.bind.i === 4 && (!c.act || c.act === 'play')) c.act = 'projCycle';
+    localStorage.setItem('atelier360:hotas', JSON.stringify(M)); localStorage.setItem('atelier360:hotas:m7', '1'); } } catch {}
   return M;
 }
 function hotasMap() {
@@ -1583,6 +1599,7 @@ function hotasPoll(now) {
       case 'hatMode': hatToggle(); break;
       case 'replay': replay(); break;
       case 'trk': trkCycle(1); break;
+      case 'projCycle': projCycle(1); break;
       case 'trkPrev': trkCycle(-1); break;
       case 'trkFree': trkSet(null); break;
       case 'follow': { const t = $('fvTarget'); t.checked = !t.checked; t.onchange({ target: t }); break; }
@@ -1673,7 +1690,7 @@ function restoreState() {
 addEventListener('pagehide', saveState); document.addEventListener('visibilitychange', () => { if (document.hidden) saveState(); else checkUpdate(); });
 $('gResume').onclick = () => { $('gResume').hidden = true; gyroStart(); };
 /* new version published? reload by itself (keeps files, time and view), never in the middle of playing or recording */
-const BUILD = '20261225152610';
+const BUILD = '20261225153604';
 let updWait = null;
 function checkUpdate() {
   if (location.protocol === 'file:') return;
