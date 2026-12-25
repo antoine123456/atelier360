@@ -166,6 +166,8 @@ body.tab .fvbox{align-self:center;aspect-ratio:auto}
 .small{font-size:14px}.small a{color:var(--view)}
 #lmsg{color:var(--trv)!important}
 #gyroUI{display:none}
+#gResume{position:fixed;z-index:15;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);min-height:56px;padding:0 22px;border-radius:28px;background:var(--acc);border:0;color:#111;font-size:18px;font-weight:600;box-shadow:0 6px 20px #0008}
+#gResume[hidden]{display:none}
 body.gyro .free{container-type:normal!important;contain:none!important}
 body.gyro #gyroUI{display:block;position:fixed;inset:0;z-index:8;pointer-events:none}
 body.gyro .free .fvbox{position:fixed;z-index:7;inset:0 calc(var(--rail) + env(safe-area-inset-right)) 0 env(safe-area-inset-left);margin:auto;width:min(calc(100vw - var(--rail) - env(safe-area-inset-right) - env(safe-area-inset-left)),calc(100dvh*16/9));height:auto;max-width:none;aspect-ratio:16/9;border-radius:0}
@@ -354,6 +356,7 @@ body.tab.phone .fvctl label{flex:1 1 100%;min-height:38px}
     <p class="small"><a href="capteurs.html">Tester les capteurs de mouvement</a> · <a href="https://github.com/antoine123456/atelier360">Code source</a></p>
   </div>
 </div>
+<button id="gResume" hidden>📱 Reprendre le gyroscope</button>
 <div id="gyroUI" aria-label="Commandes du mode gyroscope">
   <div class="grail">
     <div class="gcol">
@@ -1087,8 +1090,9 @@ function onOrient(e) {
 }
 function gyroTick(now) { // every animation frame (and every sensor event) while gyro mode is on
   if (!gyroOn || !gRaw) return;
+  if (!gRef) gRef = { dev: gRaw.hdg, view: fvs.hdg }; // just recentred (⟲, gain): restart from the current view
   const dt = Math.max(0, now - (gLastT || now)) / 1000; gLastT = now;
-  const tgt = { hdg: wrap(gRef.view + gGain() * wrap(gRaw.hdg - gRef.dev)), pitch: Math.max(-90, Math.min(90, gGain() * gRaw.pitch + gPOff)), roll: Math.max(-60, Math.min(60, gRaw.roll)) }; // gain: the view turns N times the phone (heading, pitch)
+  const tgt = { hdg: wrap(gRef.view + gGain() * wrap(gRaw.hdg - gRef.dev)), pitch: Math.max(-90, Math.min(90, gGain() * gRaw.pitch + gPOff)), roll: Math.max(-60, Math.min(60, -gRaw.roll)) }; // roll: the horizon stays level with the world; gain: the view turns N times the phone (heading, pitch)
   if (gPrevT && dt > 0) { // angular speed of the device, lightly filtered (deg/s)
     const v = Math.hypot(wrap(tgt.hdg - gPrevT.hdg), tgt.pitch - gPrevT.pitch) / dt;
     gVel += (Math.min(v, 720) - gVel) * (1 - Math.exp(-dt / .05));
@@ -1117,6 +1121,7 @@ function gyroStart() { // not async: iOS only asks for motion inside the tap its
      .catch(e => gMsg('Mouvement refusé : ' + (e.message || e.name)));
   try { document.documentElement.requestFullscreen?.()?.catch?.(() => {}); } catch {}
   try { screen.orientation?.lock?.('landscape')?.catch?.(() => {}); } catch {}
+  $('gResume').hidden = true;
   gyroOn = true; gRef = null; gSm = null; gRaw = null; gSeen = false; gLastT = 0; gPrevT = null; gVel = 0; gPOff = 0;
   $('fvFollow').checked = false; $('fvTarget').checked = false; if (aimMode) aimToggle();
   document.body.classList.add('gyro'); gFovShow();
@@ -1266,13 +1271,15 @@ function draw() {
   last = f;
 }
 function loop(now) {
-  if (D) { gpPoll(now); joyTick(now); }
-  if (D && gyroOn) gyroTick(now); else if (D && voNew) fvDraw(); // a new 360 frame: show it with its own rotation
-  if (D && !vs.paused) {
-    if (Math.abs(vo.currentTime - vs.currentTime) > .08) vo.currentTime = vs.currentTime;
-    if (frame() !== last) draw();
-  }
-  requestAnimationFrame(loop);
+  requestAnimationFrame(loop); // first: an error below must not stop the app
+  try {
+    if (D) { gpPoll(now); joyTick(now); }
+    if (D && gyroOn) gyroTick(now); else if (D && voNew) fvDraw(); // a new 360 frame: show it with its own rotation
+    if (D && !vs.paused) {
+      if (Math.abs(vo.currentTime - vs.currentTime) > .08) vo.currentTime = vs.currentTime;
+      if (frame() !== last) draw();
+    }
+  } catch (e) { if (!loop.err) { loop.err = 1; console.error(e); $('fvmsg').textContent = 'Erreur : ' + e.message; } }
 }
 vs.addEventListener('seeked', draw); vo.addEventListener('seeked', () => { drawPane('orig'); fvDraw(); });
 for (const v of [vs, vo]) v.addEventListener('loadeddata', () => draw());
@@ -1293,20 +1300,58 @@ function start(j, orientQ, shotURL, origURL) {
   connect(); renderLists(); draw();
 }
 let started = false;
+/* the last opened files stay on the device (IndexedDB): a reload, or a new version of the page, reopens them */
+const IDB = (() => {
+  let p; const db = () => p ||= new Promise((ok, ko) => { const r = indexedDB.open('atelier360', 1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
+  const tx = async (mode, fn) => { const d = await db(); return new Promise((ok, ko) => { const t = d.transaction('f', mode), r = fn(t.objectStore('f')); t.oncomplete = () => ok(r.result); t.onerror = () => ko(t.error); }); };
+  return { put: (k, v) => tx('readwrite', s => s.put(v, k)), get: k => tx('readonly', s => s.get(k)) };
+})();
+async function keepFiles(d, o, sh, or) {
+  try { await IDB.put('last', { d, o, sh: new Blob([await sh.arrayBuffer()], { type: 'video/mp4' }), or: new Blob([await or.arrayBuffer()], { type: 'video/mp4' }) }); } catch (e) { console.warn('cache', e); }
+}
+/* where we were (time, view, gyro): kept across a reload */
+function saveState() { if (!D) return; try { sessionStorage.setItem('a360state', JSON.stringify({ clip: CLIP, t: vs.currentTime, fvs, gyro: gyroOn })); } catch {} }
+function restoreState() {
+  let st; try { st = JSON.parse(sessionStorage.getItem('a360state') || 'null'); } catch {}
+  if (!st || st.clip !== CLIP) return;
+  const go = () => { vs.currentTime = vo.currentTime = st.t || 0; fvSet({ ...st.fvs }, false); };
+  if (vs.readyState >= 1) go(); else vs.addEventListener('loadedmetadata', go, { once: true });
+  if (st.gyro) $('gResume').hidden = false; // iOS needs a tap to give the motion sensors back
+}
+addEventListener('pagehide', saveState); document.addEventListener('visibilitychange', () => { if (document.hidden) saveState(); else checkUpdate(); });
+$('gResume').onclick = () => { $('gResume').hidden = true; gyroStart(); };
+/* new version published? reload by itself (keeps files, time and view), never in the middle of playing or recording */
+const BUILD = '20261225115140';
+let updWait = null;
+function checkUpdate() {
+  if (location.protocol === 'file:') return;
+  fetch(location.pathname + '?u=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => {
+    const m = t.match(/const BUILD = '(\d+)'/); if (m && m[1] !== BUILD) { updWait = m[1]; tryUpdate(); }
+  }).catch(() => {});
+}
+function tryUpdate() {
+  if (!updWait || (D && !vs.paused) || gyroRec || fvPts.size || $('pop').style.display === 'block') return;
+  saveState(); location.replace(location.pathname + '?v=' + updWait);
+}
+setInterval(checkUpdate, 20000); vs.addEventListener('pause', () => setTimeout(tryUpdate, 1500));
 $('files').onchange = async e => {
   const fs = [...e.target.files], by = re => fs.find(f => re.test(f.name.toLowerCase()));
   const d = by(/^data.*\.json$/), o = by(/^orient.*\.json$/), sh = by(/^shot.*\.mp4$/), or = by(/^orig.*\.mp4$/);
   const miss = [!d && 'data.json', !o && 'orient.json', !sh && 'shot….mp4', !or && 'orig….mp4'].filter(Boolean);
   if (miss.length) { $('lmsg').textContent = 'Il manque : ' + miss.join(', '); return; }
   const nf = by(/^atelier360.*\.json$/);
-  try { start(JSON.parse(await d.text()), JSON.parse(await o.text()).q, URL.createObjectURL(sh), URL.createObjectURL(or)); if (nf) await importJSON(nf); }
+  try { const dt = await d.text(), ot = await o.text(); start(JSON.parse(dt), JSON.parse(ot).q, URL.createObjectURL(sh), URL.createObjectURL(or)); if (nf) await importJSON(nf); keepFiles(dt, ot, sh, or); }
   catch (err) { $('lmsg').textContent = 'Fichier illisible : ' + err.message; }
 };
 $('openB').onclick = () => { $('lmsg').textContent = ''; $('loader').classList.add('open'); };
 $('expB').onclick = exportJSON; $('impF').onchange = e => e.target.files[0] && importJSON(e.target.files[0]);
 // served next to its files (a local server)? open them directly, else ask for them
 Promise.all([fetch('data.json').then(r => r.ok ? r.json() : Promise.reject()), fetch('orient.json').then(r => r.ok ? r.json() : Promise.reject())])
-  .then(([j, o]) => start(j, o.q, 'shot.mp4', 'orig.mp4'), () => $('loader').classList.add('open'));
+  .then(([j, o]) => { start(j, o.q, 'shot.mp4', 'orig.mp4'); restoreState(); },
+        () => IDB.get('last').then(c => {
+          if (!c) throw 0;
+          start(JSON.parse(c.d), JSON.parse(c.o).q, URL.createObjectURL(c.sh), URL.createObjectURL(c.or)); restoreState();
+        }).catch(() => $('loader').classList.add('open')));
 }
 </script>
 </body>

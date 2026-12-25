@@ -45,3 +45,12 @@ orientation » au premier appui sur 📱 Gyroscope (sinon : Réglages › Apps �
 
 `?` dans la page. Espace lecture · ← → image · Maj+← → seconde · A flèche · T note · C clé · I / O début / fin de scène ·
 Échap outil clic.
+
+## Mises à jour sans recharger
+
+Les derniers fichiers ouverts restent sur l'appareil (IndexedDB) : recharger la page les rouvre sans repasser par 📂.
+La page vérifie toutes les 20 s (et au retour dans l'onglet) si une nouvelle version est publiée. Si oui, elle se
+recharge d'elle-même dès que la lecture est en pause, en gardant fichiers, instant, cadrage et notes. Si le mode
+gyroscope était actif, un bouton « Reprendre le gyroscope » apparaît (iOS exige un appui pour rendre les capteurs).
+Le numéro `BUILD` de index.html est mis à jour à chaque commit par le hook `.git/hooks/pre-commit`.
+
