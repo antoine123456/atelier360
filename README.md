@@ -85,7 +85,7 @@ donc lu directement par l'éditeur). Correspondance actuelle :
 | Gaz 5 | projection suivante : plat → fisheye → planète → tunnel (touche P) |
 | Socle 11 | ● Rec : lancer / arrêter l'enregistrement du suivi (la cible, rond noir, reste au centre ; « ● REC » en gros sur la vue) |
 | Socle 12 | supprimer l'enregistrement (appuyer deux fois en 3 s) |
-| Socle SE | lire le suivi enregistré |
+| Socle SE | lire le suivi enregistré ; pendant la lecture, pause / reprise en restant sur le suivi |
 | Socle ST | revenir au début de l'enregistrement (sa première image ; sans enregistrement, le début du clip) |
 
 **Rec HOTAS** : le bouton Rec (socle 11) fixe la cible au centre de l'image et enregistre la vue à chaque image

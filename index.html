@@ -1184,6 +1184,11 @@ function solveAt(f) {
   return { hdg: wrap(gv.hdg + wrap(mv.hdg - gv.hdg) * m), pitch: L(gv.pitch, mv.pitch), roll: L(gv.roll, mv.roll), fov: L(gv.fov, mv.fov), d: L(gv.d, mv.d) };
 }
 function replay() { // play the video, the free view driven by the recorded track (keys + weak track)
+  if ($('fvTarget').checked && !(typeof hoRec !== 'undefined' && hoRec) && !gyroRec && !aimMode) { // already following the track: pause / resume, stay in it
+    $('play').click();
+    $('fvmsg').textContent = vs.paused ? '⏸ Suivi enregistré en pause (la vue le suit toujours)' : '▶ Lecture du suivi enregistré';
+    clearTimeout(hoMsgT); hoMsgT = setTimeout(() => $('fvmsg').textContent = '', 2000); return;
+  }
   if (typeof hoRec !== 'undefined' && hoRec) hotasRec(false);
   if (gyroRec) $('gRec').click();
   if (aimMode) aimToggle();
@@ -1782,7 +1787,7 @@ function restoreState() {
 addEventListener('pagehide', saveState); document.addEventListener('visibilitychange', () => { if (document.hidden) saveState(); else checkUpdate(); });
 $('gResume').onclick = () => { $('gResume').hidden = true; gyroStart(); };
 /* new version published? reload by itself (keeps files, time and view), never in the middle of playing or recording */
-const BUILD = '20261225190743';
+const BUILD = '20261225192055';
 let updWait = null;
 function checkUpdate() {
   if (location.protocol === 'file:') return;
