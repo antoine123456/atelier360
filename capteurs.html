@@ -99,10 +99,9 @@ $('go').onclick = async () => {
   started = true; t0 = performance.now(); nO = nM = 0;
   perm.claude = 'sans objet (page autonome)';
   showPerm();
-  for (const C of [typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent, typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent]) {
-    if (C && C.requestPermission) { try { perm.native = await C.requestPermission(); } catch (e) { perm.native = 'refusé : ' + (e.message || e.name); } }
-    else if (perm.native === 'pas encore demandé') perm.native = 'pas nécessaire sur ce navigateur';
-  }
+  const asks = [typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent, typeof DeviceMotionEvent !== 'undefined' && DeviceMotionEvent].filter(C => C && C.requestPermission).map(C => C.requestPermission());
+  if (!asks.length) perm.native = 'pas nécessaire sur ce navigateur';
+  else try { perm.native = (await Promise.all(asks)).join(' / '); } catch (e) { perm.native = 'refusé : ' + (e.message || e.name); }
   showPerm();
   addEventListener('deviceorientation', onO); addEventListener('deviceorientationabsolute', onO); addEventListener('devicemotion', onM);
   tryGeneric('AbsoluteOrientationSensor', 'abs', s => s.quaternion.map(v => v.toFixed(2)).join(' '));

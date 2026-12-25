@@ -27,6 +27,13 @@ vertical), pas image / 1 s, ◀ ▶ et lecture. ● Rec enregistre le suivi pend
 Les capteurs ne marchent qu'en https, dans le navigateur (pas dans une vue intégrée). Pour vérifier :
 [capteurs.html](https://antoine123456.github.io/atelier360/capteurs.html).
 
+## Téléphone (iPhone)
+
+Sur un téléphone, la page passe en mise en page « téléphone » : la vue libre en grand, les commandes en dessous
+(debout) ou à droite (couché), la timeline en bas ; 🎞 affiche le plan monté et le 360. En mode gyroscope, tenez le
+téléphone couché ; 〰 règle le lissage du mouvement (léger → très fort). Safari demande l'accès « Mouvement et
+orientation » au premier appui sur 📱 Gyroscope (sinon : Réglages › Apps › Safari › Mouvement et orientation).
+
 ## Raccourcis
 
 `?` dans la page. Espace lecture · ← → image · Maj+← → seconde · A flèche · T note · C clé · I / O début / fin de scène ·

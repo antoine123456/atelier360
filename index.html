@@ -2,7 +2,8 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
 <title>Atelier 360</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -153,7 +154,7 @@ body.tab .fvbox{align-self:center;aspect-ratio:auto}
 
 #loader{position:fixed;inset:0;z-index:20;background:var(--bg);display:none;align-items:center;justify-content:center;padding:16px}
 #loader.open{display:flex}
-.lbox{max-width:560px}.lbox h1{font-size:32px;margin-bottom:10px}.lbox p{color:var(--mute)}.lbox b,.lbox code{color:var(--ink)}
+.lbox{max-width:560px;width:100%}.lbox h1{font-size:32px;margin-bottom:10px}.lbox p{color:var(--mute)}.lbox b,.lbox code{color:var(--ink)}
 .pick,.imp{display:inline-flex;align-items:center;min-height:52px;padding:0 20px;border-radius:12px;background:var(--acc);color:#111;font-weight:600;cursor:pointer;margin:8px 0}
 .imp{min-height:34px;padding:0 10px;border-radius:8px;font-size:14px;background:var(--bg);color:var(--ink);border:1px solid var(--line);margin:0}
 .small{font-size:14px}.small a{color:var(--view)}
@@ -172,6 +173,40 @@ body.gyro::before{content:'';position:fixed;inset:0;background:#000;z-index:6}
 #gPlay{min-width:72px!important;min-height:72px!important;border-radius:50%!important;background:var(--acc)!important;color:#111!important;font-size:28px!important}
 #gStep{font-size:14px!important;min-height:36px!important}
 #gMsg{position:absolute;left:12px;top:12px;color:#fff;font-size:14px;text-shadow:0 1px 3px #000}
+/* ---------- phone (iPhone…) ---------- */
+#vidB{display:none}
+body.phone #vidB{display:inline-flex;align-items:center}
+body.phone{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+body.tab.phone #tabB,body.tab.phone #showAll,body.tab.phone #marks,body.tab.phone #color,body.tab.phone .dash{display:none}
+body.tab.phone:not(.showv) .stage{display:grid;position:fixed;left:0;top:0;width:4px;height:4px;overflow:hidden;opacity:0;pointer-events:none} /* hidden but still decoding: the free view reads the 360 video */
+body.tab.phone.showv .stage{display:grid;grid-template-columns:minmax(0,16fr) minmax(0,18fr)}
+body.tab.phone main{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-template-areas:"free" "tl" "stage";padding:0 6px calc(8px + env(safe-area-inset-bottom));gap:6px}
+body.tab.phone #tl{height:84px}
+body.tab.phone .fvctl label{flex:1 1 40%;min-height:44px}
+body.tab.phone .fvctl input[type=range]{height:28px}
+body.tab.phone #fvPlay{width:100%;justify-content:space-between}
+body.tab.phone #fvPlay button,body.tab.phone #fvTools button{min-height:44px;min-width:42px;font-size:15px}
+body.tab.phone #fvPlay #play{min-width:58px}
+body.tab.phone header button,body.tab.phone header select{min-height:40px;min-width:40px}
+body.tab.phone .fvctl .pre{flex:1 1 100%;justify-content:space-between}body.tab.phone .fvctl .pre button{flex:1;min-height:40px}
+body.tab.phone #gyroB{flex:1 1 100%;min-height:48px;font-size:16px;background:var(--acc);border-color:var(--acc);color:#111;font-weight:600}
+body.tab.phone .lists{top:calc(52px + env(safe-area-inset-top));right:6px;left:6px;width:auto}
+@media(orientation:landscape){
+body.tab.phone{height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+body.tab.phone header{padding:2px 6px}
+body.tab.phone main{flex:1;min-height:0;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 64px;grid-template-areas:"free" "tl"}
+body.tab.phone.showv .stage{position:fixed;left:0;top:0;width:4px;height:4px;overflow:hidden;opacity:0;pointer-events:none}
+body.tab.phone #fvPlay{flex-wrap:wrap;justify-content:flex-start}body.tab.phone #fvPlay button{min-width:40px}
+body.tab.phone #tl{height:64px}
+body.tab.phone .free{container-type:normal;display:grid;grid-template-columns:minmax(0,1fr) 250px;grid-template-rows:minmax(0,1fr);min-height:0;align-items:center}
+body.tab.phone .fvctl{max-height:100%;overflow-y:auto;align-self:stretch;align-content:flex-start}
+body.tab.phone .fvctl label{flex:1 1 100%;min-height:38px}
+}
+#gyroUI .gtop{top:calc(10px + env(safe-area-inset-top))!important;right:calc(10px + env(safe-area-inset-right))!important}
+#gyroUI .gside{right:calc(12px + env(safe-area-inset-right))!important;bottom:calc(14px + env(safe-area-inset-bottom))!important;top:calc(76px + env(safe-area-inset-top))!important}
+#gMsg{left:calc(12px + env(safe-area-inset-left))!important;top:calc(12px + env(safe-area-inset-top))!important;max-width:55vw}
+#gSmooth{font-size:14px!important}
+@media(orientation:portrait){body.gyro.phone #gyroUI::after{content:'↻ Tournez le téléphone en paysage';position:absolute;left:0;right:0;top:40%;text-align:center;color:#fff;font-size:20px;text-shadow:0 1px 3px #000}}
 #help{position:fixed;z-index:6;right:16px;top:56px;display:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 16px;box-shadow:0 10px 30px #0007;max-width:min(420px,calc(100vw - 32px))}
 #help table{border-collapse:collapse;font-size:14px}#help td{padding:3px 8px 3px 0;vertical-align:top}
 #help.open{display:block;max-height:calc(100dvh - 72px);overflow:auto}
@@ -209,6 +244,7 @@ body.gyro::before{content:'';position:fixed;inset:0;background:#000;z-index:6}
     <button id="showAll" aria-pressed="false" title="Montrer les notes de toutes les images">Toutes</button>
     <button id="marks" aria-pressed="true" title="Repères sur le 360">Repères</button>
     <button id="tabB" aria-pressed="false" title="Mode tablette : tout sur un écran, compteurs et boutons réduits">Tablette</button>
+    <button id="vidB" aria-pressed="false" title="Afficher le plan monté et le 360">🎞</button>
     <button id="openB" title="Ouvrir un autre plan">📂</button>
     <button id="helpB" aria-expanded="false" title="Raccourcis clavier (?)">?</button>
   </div>
@@ -308,7 +344,7 @@ body.gyro::before{content:'';position:fixed;inset:0;background:#000;z-index:6}
   </div>
 </div>
 <div id="gyroUI" aria-label="Commandes du mode gyroscope">
-  <div class="gtop"><button id="gRec" aria-pressed="false" title="Enregistrer le suivi pendant la lecture">● Rec</button><button id="gZero" title="Recentrer : la vue actuelle devient la direction de la tablette">⟲</button><button id="gKey" title="Poser une clé manuelle ici">◆</button><button id="gExit" title="Quitter le mode gyroscope">✕</button></div>
+  <div class="gtop"><button id="gRec" aria-pressed="false" title="Enregistrer le suivi pendant la lecture">● Rec</button><button id="gSmooth" title="Lissage du mouvement">〰 moyen</button><button id="gZero" title="Recentrer : la vue actuelle devient la direction de la tablette">⟲</button><button id="gKey" title="Poser une clé manuelle ici">◆</button><button id="gExit" title="Quitter le mode gyroscope">✕</button></div>
   <div class="gside">
     <span class="gz">zoom</span>
     <input type="range" id="gFov" min="20" max="170" step="1" aria-label="Zoom (champ)">
@@ -828,13 +864,18 @@ function fvFollow(f) {
   if (!$('fvFollow').checked || !D) return;
   fvSet({ hdg: val(f, 'view_hdg'), pitch: val(f, 'view_pitch'), roll: 0, fov: val(f, 'fov'), d: val(f, 'proj') });
 }
-function fvFit() { // tablet, landscape: the free view takes the height its controls leave, never more
-  const b = document.querySelector('.fvbox'), fr = document.querySelector('.free'), ctl = document.querySelector('.fvctl');
-  if (!document.body.classList.contains('tab') || document.body.classList.contains('gyro') || !matchMedia('(min-aspect-ratio:13/10)').matches) { b.style.width = b.style.height = ''; return; }
-  const r = fr.getBoundingClientRect(), cs = getComputedStyle(fr), pad = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + 6;
-  const hh = Math.max(60, r.height - pad - ctl.getBoundingClientRect().height), ww = Math.min(r.width - 10, hh * 16 / 9);
+function fvFit() { // touch layouts: size the free view from the room it really has
+  const B = document.body, b = document.querySelector('.fvbox'), fr = document.querySelector('.free'), ctl = document.querySelector('.fvctl');
+  if (!B.classList.contains('tab') || B.classList.contains('gyro')) { b.style.width = b.style.height = ''; return; }
+  const r = fr.getBoundingClientRect(), cs = getComputedStyle(fr), px = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight), py = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+  const land = matchMedia('(min-aspect-ratio:13/10)').matches, side = B.classList.contains('phone') && land;
+  let ww;
+  if (side) ww = Math.min(r.width - px - ctl.getBoundingClientRect().width - 8, (r.height - py) * 16 / 9); // phone on its side: controls on the right
+  else if (land) ww = Math.min(r.width - px - 4, (r.height - py - 6 - ctl.getBoundingClientRect().height) * 16 / 9);
+  else ww = r.width - px; // upright: full width
+  ww = Math.max(120, ww);
   const W = Math.round(ww) + 'px', H = Math.round(ww * 9 / 16) + 'px';
-  if (b.style.width !== W) { b.style.width = W; b.style.height = H; }
+  if (b.style.width !== W || b.style.height !== H) { b.style.width = W; b.style.height = H; }
 }
 function fvDraw() {
   fvFit();
@@ -967,6 +1008,7 @@ function gyroFill(a, b) { // fill frames skipped while recording (slow display),
 function gyroClear() { for (let c = 0; c * GCH < N; c++) if (gyroDocs[c]) remove('gyro', `${CLIP}_${c}`); G = []; gyroDocs = {}; draw(); }
 
 /* gyro mode: the tablet's orientation steers the free view */
+const G_SMOOTH = [['léger', .06], ['moyen', .15], ['fort', .35], ['très fort', .7]]; let gSmI = 1;
 let gyroOn = false, gyroRec = false, gRef = null, gRaw = null, gSm = null, gLastT = 0, gLastF = -1, gStep1s = false, gSeen = false;
 function devLook(e) { // deviceorientation -> {hdg (compass, turning right = +), pitch, roll} of the back camera, screen-aware
   const a = rad(e.alpha || 0), b = rad(e.beta || 0), g = rad(e.gamma || 0);
@@ -988,7 +1030,7 @@ function onOrient(e) {
 }
 function gyroTick(now) { // called every animation frame while gyro mode is on
   if (!gyroOn || !gRaw) return;
-  const k = 1 - Math.exp(-(now - (gLastT || now)) / 1000 / .12); gLastT = now; // ~0.12 s smoothing
+  const k = 1 - Math.exp(-(now - (gLastT || now)) / 1000 / G_SMOOTH[gSmI][1]); gLastT = now; // smoothing time constant
   const tgt = { hdg: wrap(gRef.view + gRaw.hdg - gRef.dev), pitch: gRaw.pitch, roll: Math.max(-60, Math.min(60, gRaw.roll)) };
   if (!gSm) gSm = { ...tgt };
   gSm = { hdg: wrap(gSm.hdg + wrap(tgt.hdg - gSm.hdg) * k), pitch: gSm.pitch + (tgt.pitch - gSm.pitch) * k, roll: gSm.roll + (tgt.roll - gSm.roll) * k };
@@ -1003,15 +1045,19 @@ function gyroTick(now) { // called every animation frame while gyro mode is on
   }
 }
 function gMsg(t) { $('gMsg').textContent = t; }
-async function gyroStart() {
-  try { await document.documentElement.requestFullscreen?.(); await screen.orientation?.lock?.('landscape'); } catch {}
-  try { if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) { const r = await DeviceOrientationEvent.requestPermission(); if (r !== 'granted') { gMsg('Mouvement refusé par le navigateur'); } } } catch {}
+function gyroStart() { // not async: iOS only asks for motion inside the tap itself
+  let ask = Promise.resolve('granted');
+  try { if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) ask = DeviceOrientationEvent.requestPermission(); } catch (e) { ask = Promise.reject(e); }
+  ask.then(r => { if (r !== 'granted') gMsg('Mouvement refusé : Réglages › Apps › Safari › Mouvement et orientation, puis rechargez'); })
+     .catch(e => gMsg('Mouvement refusé : ' + (e.message || e.name)));
+  try { document.documentElement.requestFullscreen?.()?.catch?.(() => {}); } catch {}
+  try { screen.orientation?.lock?.('landscape')?.catch?.(() => {}); } catch {}
   gyroOn = true; gRef = null; gSm = null; gRaw = null; gSeen = false; gLastT = 0;
   $('fvFollow').checked = false; $('fvTarget').checked = false; if (aimMode) aimToggle();
   document.body.classList.add('gyro'); $('gFov').value = fvs.fov;
   addEventListener('deviceorientation', onOrient);
-  gMsg('Bougez la tablette · ● Rec puis ▶ pour enregistrer le suivi');
-  setTimeout(() => { if (gyroOn && !gSeen) gMsg('Aucun signal du capteur de mouvement : testez la page capteurs.html'); }, 1500);
+  gMsg('Bougez l’appareil · ● Rec puis ▶ pour enregistrer le suivi');
+  setTimeout(() => { if (gyroOn && !gSeen) gMsg('Aucun signal du capteur de mouvement : testez la page capteurs.html'); }, 2500);
   draw();
 }
 function gyroStop() {
@@ -1021,6 +1067,8 @@ function gyroStop() {
   document.body.classList.remove('gyro'); gyroFlush(); draw();
 }
 $('gyroB').onclick = gyroStart; $('gExit').onclick = gyroStop;
+$('gSmooth').onclick = () => { gSmI = (gSmI + 1) % G_SMOOTH.length; $('gSmooth').textContent = '〰 ' + G_SMOOTH[gSmI][0]; try { localStorage.setItem('gsmooth', gSmI); } catch {} };
+try { gSmI = +(localStorage.getItem('gsmooth') ?? 1) % G_SMOOTH.length; $('gSmooth').textContent = '〰 ' + G_SMOOTH[gSmI][0]; } catch {}
 $('gZero').onclick = () => { gRef = null; gSm = null; };
 $('gKey').onclick = () => { aim = null; fvAddKey(); };
 $('gRec').onclick = () => { gyroRec = !gyroRec; $('gRec').setAttribute('aria-pressed', gyroRec); gLastF = -1; if (!gyroRec) gyroFlush(); gMsg(gyroRec ? '● enregistrement : lancez ▶' : 'Suivi enregistré'); };
@@ -1120,13 +1168,14 @@ function setTab(on, keep) {
   if (keep) try { localStorage.setItem('tab', on ? '1' : '0'); } catch {}
   draw();
 }
+$('vidB').onclick = () => { const o = document.body.classList.toggle('showv'); $('vidB').setAttribute('aria-pressed', o); draw(); };
 $('tabB').onclick = () => setTab(!document.body.classList.contains('tab'), true);
 let last = -1;
 function draw() {
   if (!D) return;
   const f = frame();
   $('tc').innerHTML = `${fmt(f)} · img ${f}<span class="lb"> / ${N - 1}</span>`;
-  drawPane('shot'); drawPane('orig'); drawTL(); g1(f); g2(f); g3(f); g4(f); fvFollow(f); fvTargetFollow(f); fvDraw();
+  drawPane('shot'); drawPane('orig'); drawTL(); for (const [id, g] of [['g1', g1], ['g2', g2], ['g3', g3], ['g4', g4]]) if ($(id).getClientRects().length && $(id).clientWidth > 40) g(f); /* gauges hidden on a phone */ fvFollow(f); fvTargetFollow(f); fvDraw();
   last = f;
 }
 function loop(now) {
@@ -1141,8 +1190,11 @@ function loop(now) {
 vs.addEventListener('seeked', draw); vo.addEventListener('seeked', () => { drawPane('orig'); fvDraw(); });
 for (const v of [vs, vo]) v.addEventListener('loadeddata', () => draw());
 { let t = null; try { t = localStorage.getItem('tab'); } catch {} // the viewer's choice, else on for touch screens larger than a phone
-  setTab(t ? t === '1' : matchMedia('(pointer:coarse)').matches && Math.max(innerWidth, innerHeight) >= 760 && Math.min(innerWidth, innerHeight) >= 440); }
+  const phone = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 500;
+  document.body.classList.toggle('phone', phone);
+  setTab(phone || (t ? t === '1' : matchMedia('(pointer:coarse)').matches && Math.max(innerWidth, innerHeight) >= 760 && Math.min(innerWidth, innerHeight) >= 440)); }
 const ro = new ResizeObserver(() => draw()); ro.observe(document.body);
+const roFree = new ResizeObserver(() => { fvFit(); fvDraw(); }); roFree.observe(document.querySelector('.free'));
 
 function start(j, orientQ, shotURL, origURL) {
   D = j; F = j.f; fps = j.meta.fps; N = j.meta.frames; CLIP = `${j.meta.clip.slice(-3)}_s${String(j.meta.seg).padStart(2, '0')}`;
@@ -1167,8 +1219,7 @@ $('openB').onclick = () => { $('lmsg').textContent = ''; $('loader').classList.a
 $('expB').onclick = exportJSON; $('impF').onchange = e => e.target.files[0] && importJSON(e.target.files[0]);
 // served next to its files (a local server)? open them directly, else ask for them
 Promise.all([fetch('data.json').then(r => r.ok ? r.json() : Promise.reject()), fetch('orient.json').then(r => r.ok ? r.json() : Promise.reject())])
-  .then(([j, o]) => start(j, o.q, 'shot.mp4', 'orig.mp4'))
-  .catch(() => $('loader').classList.add('open'));
+  .then(([j, o]) => start(j, o.q, 'shot.mp4', 'orig.mp4'), () => $('loader').classList.add('open'));
 }
 </script>
 </body>
