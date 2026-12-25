@@ -41,6 +41,13 @@ tient ; sortir du cercle fait tourner plus vite. Rester appuyé sur l'image sans
 reste posé. Safari demande l'accès « Mouvement et
 orientation » au premier appui sur 📱 Gyroscope (sinon : Réglages › Apps › Safari › Mouvement et orientation).
 
+## Deux écrans
+
+Bouton **🖥 2ᵉ écran** (ou Maj+F) : la vue libre s'ouvre seule dans une fenêtre, sur l'autre écran si Chrome le permet
+(il le demande une fois), sinon glissez-la. Cliquez dedans (ou F) pour le plein écran. Elle suit la fenêtre des outils :
+image, temps, lecture, cadrage, cercle, cible, lignes des skis, gros messages (REC, mode des flèches). Les touches
+et le HOTAS pilotent les outils même quand la fenêtre de la vue a le focus.
+
 ## Copie sur le Mac (versions)
 
 Quand l'éditeur ouvre les fichiers du serveur local (`scripts/serve_atelier.py`), chaque modification est aussi copiée

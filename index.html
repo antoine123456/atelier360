@@ -71,6 +71,9 @@ body.tab:not(.gyro) #joy{width:84px;height:84px;right:8px;bottom:8px}
 @keyframes recBlink{50%{opacity:.35}}
 #bigHud{display:none;position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);padding:12px 26px;border-radius:14px;background:#000b;color:#fff;text-align:center;pointer-events:none;z-index:4}
 #bigHud b{display:block;font-size:clamp(26px,5vw,56px)}
+body.viewer #fvHud,body.viewer #joy,body.viewer #gpS{display:none!important}
+#viewHint{position:fixed;z-index:11;left:50%;bottom:6%;transform:translateX(-50%);padding:10px 18px;border-radius:12px;background:#000c;color:#fff;font:15px system-ui;pointer-events:none}
+body.viewfs #viewHint{display:none}
 #bigHud small{display:block;font-size:15px;margin-top:6px;opacity:.85}
 .fvctl{display:flex;flex-direction:column;gap:0;font-size:13px}
 .fvctl .chk{display:flex;gap:6px;color:var(--ink)}
@@ -341,6 +344,7 @@ body.tab.phone .fvctl label{flex:1 1 100%;min-height:38px}
       <button id="skiB" aria-pressed="false" title="Lignes parallèles sur la neige dans l’axe des skis (G)">⫽ Lignes des skis</button>
       <button id="replayB" title="Lire la vidéo avec le suivi enregistré (clés + gyroscope / Rec HOTAS)">▶ Lire le suivi</button>
       <button id="fvFullB" title="Vue libre en plein écran (F) ; H : avec ou sans informations">⛶ Plein écran</button>
+      <button id="fv2B" title="Ouvrir la vue libre dans une fenêtre à part, sur le 2ᵉ écran ; les outils restent ici (Maj+F)">🖥 2ᵉ écran</button>
       <button class="tr" id="fvKey" title="Enregistrer cette vue comme clé de caméra à cette image (C)">＋ Clé ici</button>
     </div>
   </section>
@@ -437,6 +441,10 @@ body.tab.phone .fvctl label{flex:1 1 100%;min-height:38px}
 {
 const $ = id => document.getElementById(id);
 const vs = $('vshot'), vo = $('vorig');
+/* second screen: index.html?ecran=vue shows only the free view, driven by the main window (BroadcastChannel) */
+const VIEW = new URLSearchParams(location.search).get('ecran') === 'vue';
+const bc = 'BroadcastChannel' in window ? new BroadcastChannel('atelier360-vue') : null;
+let viewAim = null, viewDia = null, viewAimMode = false;
 let D = null, F = [], fps = 29.97, N = 1, CLIP = '';
 let V = null, ver = 'v1', sel = null, drag = null, tlHits = [];
 let keys = [], Q = null;
@@ -505,6 +513,7 @@ $('itDlg').addEventListener('close', () => {
   connect(true); status(how === 'keep' ? `Nouvelle itération ${n}, copiée de la précédente` : `Nouvelle itération ${n}, vide`);
 });
 function persist() {
+  if (VIEW) return; // the view window never writes: the main window owns the notes
   try { localStorage.setItem(skey(), JSON.stringify(local)); status(`Enregistré dans ce navigateur · ${new Date().toLocaleTimeString()}`); }
   catch (e) { status('Échec de l’enregistrement local : ' + e.name + ' — exportez le fichier'); }
   clearTimeout(srvT); srvT = setTimeout(() => srvSave(CLIP, IT, local), 1500);
@@ -878,6 +887,7 @@ function help() { const o = $('help').classList.toggle('open'); $('helpB').setAt
 $('helpB').onclick = help;
 
 addEventListener('keydown', e => {
+  if (VIEW) return viewKey(e);
   if (e.target.matches('input,select,textarea')) return;
   const k = e.key;
   const go = n => { e.preventDefault(); seek(n); };
@@ -942,7 +952,7 @@ function rotM(y, p, r) { // same as shots.rot: Rz(yaw) Ry(pitch) Rx(roll), degre
 }
 /* aim setpoint: a direction in the levelled scene, drawn as a black circle on the free view */
 let aim = null, aimMode = false; // null: not set yet, the circle sits where the shot looks
-const aimNow = () => (hoRec && viewToAim(0, 0)) || (aimMode && aim) || // Rec HOTAS: the target is the centre, whatever the keys say
+const aimNow = () => (VIEW && viewAim) || (hoRec && viewToAim(0, 0)) || (aimMode && aim) || // Rec HOTAS: the target is the centre, whatever the keys say
    recAim($('fvTarget').checked && fvTgtF >= 0 ? fvTgtF : frame()) || manualAt(frame())?.aim || aim || { hdg: val(frame(), 'view_hdg'), pitch: val(frame(), 'view_pitch') };
 const fvFocal = () => { const hh = rad(Math.min(fvs.fov, 359) / 2); return (fvs.d + Math.cos(hh)) / Math.sin(hh); };
 let fvTgtF = -1; // the frame whose recorded view is on screen (following the track): the circle uses the same one
@@ -1026,8 +1036,9 @@ function skiToggle(on = !skiLn) {
 function aimDraw() {
   const [x, w, h] = fit($('fvo')); x.clearRect(0, 0, w, h);
   if (skiLn && D) skiLines(x, w, h);
-  if (trk) { // the tracked point: a green diamond
-    const t = aimToView(trkTarget(frame()) || trkBase || { hdg: 0, pitch: 0 });
+  const dia = VIEW ? viewDia : trk ? trkTarget(frame()) || trkBase || { hdg: 0, pitch: 0 } : null;
+  if (dia) { // the tracked point: a green diamond
+    const t = aimToView(dia);
     if (aimSeen(t)) { const px = (1 + t[0]) * w / 2, py = h / 2 - t[1] * w / 2, R = Math.max(8, w * .018);
       x.beginPath(); x.moveTo(px, py - R); x.lineTo(px + R, py); x.lineTo(px, py + R); x.lineTo(px - R, py); x.closePath();
       x.strokeStyle = '#000a'; x.lineWidth = 5; x.stroke(); x.strokeStyle = '#3dff8a'; x.lineWidth = 2.5; x.stroke(); }
@@ -1035,7 +1046,8 @@ function aimDraw() {
   const p = aimToView(aimNow()); if (!aimSeen(p)) return;
   const px = (1 + p[0]) * w / 2, py = h / 2 - p[1] * w / 2, R = Math.max(12, w * .03);
   x.beginPath(); x.arc(px, py, R, 0, 7);
-  x.strokeStyle = aimMode ? css('--acc') : '#ffffffb0'; x.lineWidth = aimMode ? 9 : 6; x.stroke(); // thin rim: keeps the black readable on dark images
+  const am = VIEW ? viewAimMode : aimMode;
+  x.strokeStyle = am ? css('--acc') : '#ffffffb0'; x.lineWidth = am ? 9 : 6; x.stroke(); // thin rim: keeps the black readable on dark images
   x.strokeStyle = '#000'; x.lineWidth = 4; x.stroke();
 }
 function fvSet(v, follow) {
@@ -1159,6 +1171,7 @@ function joyTick(now) {
   viewNudge(joyV[0] * w, -joyV[1] * w);
 }
 function fvFull(on = !document.body.classList.contains('fvfull')) {
+  if (VIEW) { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); } catch {} return; }
   document.body.classList.toggle('fvfull', on);
   try { if (on && !gyroOn) document.documentElement.requestFullscreen?.()?.catch?.(() => {}); else if (!on && document.fullscreenElement && !gyroOn) document.exitFullscreen(); } catch {}
   fvFit(); fvDraw();
@@ -1166,7 +1179,7 @@ function fvFull(on = !document.body.classList.contains('fvfull')) {
 function fvHud(on = document.body.classList.contains('nohud')) { document.body.classList.toggle('nohud', !on); $('hudB').setAttribute('aria-pressed', on); try { localStorage.setItem('fvhud', on ? '1' : '0'); } catch {} fvDraw(); }
 $('fvFullB').onclick = () => fvFull(true); $('fvExitB').onclick = () => fvFull(false); $('hudB').onclick = () => fvHud();
 try { if (localStorage.getItem('fvhud') === '0') fvHud(false); } catch {}
-document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('fvfull') && !gyroOn) fvFull(false); });
+document.addEventListener('fullscreenchange', () => { if (!VIEW && !document.fullscreenElement && document.body.classList.contains('fvfull') && !gyroOn) fvFull(false); });
 { let t = 0; addEventListener('pointermove', () => { if (!document.body.classList.contains('nohud')) return; document.body.classList.add('hudpeek'); clearTimeout(t); t = setTimeout(() => document.body.classList.remove('hudpeek'), 1800); }); } // HUD off: the two buttons show again when the pointer moves
 function fvAddKey() {
   if (!D) return;
@@ -1776,14 +1789,15 @@ function draw() {
   const f = frame();
   $('tc').innerHTML = `${fmt(f)} · img ${f}<span class="lb"> / ${N - 1}</span>`; $('fvTc').textContent = `${fmt(f)} · img ${f}` + (trk ? ` · 🎯 ${TRKN[trk]}` : '');
   if (gyroOn) { last = f; if (!gRaw) fvDraw(); return; } // gyro mode: only the free view shows, and gyroTick draws it
-  drawPane('shot'); drawPane('orig'); drawTL(); for (const [id, g] of [['g1', g1], ['g2', g2], ['g3', g3], ['g4', g4]]) if ($(id).getClientRects().length && $(id).clientWidth > 40) g(f); /* gauges hidden on a phone */ fvFollow(f); fvTargetFollow(f); fvDraw();
+  drawPane('shot'); drawPane('orig'); drawTL(); for (const [id, g] of [['g1', g1], ['g2', g2], ['g3', g3], ['g4', g4]]) if ($(id).getClientRects().length && $(id).clientWidth > 40) g(f); /* gauges hidden on a phone */ if (!VIEW) { fvFollow(f); fvTargetFollow(f); } fvDraw();
   last = f;
 }
 for (const ev of ['gesturestart', 'gesturechange']) document.addEventListener(ev, e => e.preventDefault(), { passive: false }); // iOS: no pinch zoom of the whole page
 function loop(now) {
   requestAnimationFrame(loop); // first: an error below must not stop the app
   try {
-    if (D) { gpPoll(now); hotasPoll(now); joyTick(now); trkTick(); }
+    if (D && !VIEW) { gpPoll(now); hotasPoll(now); joyTick(now); trkTick(); }
+    if (D) viewTick(now);
     if (D && gyroOn) gyroTick(now); else if (D && voNew) fvDraw(); // a new 360 frame: show it with its own rotation
     if (D && !vs.paused) {
       if (Math.abs(vo.currentTime - vs.currentTime) > .08) vo.currentTime = vs.currentTime;
@@ -1831,7 +1845,7 @@ function restoreState() {
 addEventListener('pagehide', saveState); document.addEventListener('visibilitychange', () => { if (document.hidden) saveState(); else checkUpdate(); });
 $('gResume').onclick = () => { $('gResume').hidden = true; gyroStart(); };
 /* new version published? reload by itself (keeps files, time and view), never in the middle of playing or recording */
-const BUILD = '20261225195810';
+const BUILD = '20261225200433';
 let updWait = null;
 function checkUpdate() {
   if (location.protocol === 'file:') return;
@@ -1857,13 +1871,71 @@ $('openB').onclick = () => { $('lmsg').textContent = ''; $('loader').classList.a
 $('expB').onclick = exportJSON; $('impF').onchange = e => e.target.files[0] && importJSON(e.target.files[0]);
 // served next to its files (a local server)? open them directly, else ask for them
 // order: files next to the page · the Mac's local server (scripts/serve_atelier.py, http://localhost:8360) · the last files kept on this device · ask
+/* ---------- second screen ---------- */
+let viewLast = '', viewSeen = 0, viewHello = 0, fwdPad = null;
+const realGP = navigator.getGamepads ? navigator.getGamepads.bind(navigator) : () => [];
+const padCopy = p => ({ id: p.id, index: 0, connected: true, mapping: p.mapping, timestamp: p.timestamp, axes: [...p.axes], buttons: [...p.buttons].map(b => ({ pressed: b.pressed, touched: b.touched, value: b.value })) });
+if (!VIEW && navigator.getGamepads) // the HOTAS while the view window has the focus: it sends the stick here
+  navigator.getGamepads = () => fwdPad && performance.now() - fwdPad.at < 250 && !document.hasFocus() ? [fwdPad.p] : realGP();
+function viewTick(now) {
+  if (!bc) return;
+  if (VIEW) {
+    if (now - viewHello > 1000) { viewHello = now; bc.postMessage({ k: 'hello' }); }
+    if (document.hasFocus()) { let p = null; try { p = [...(realGP() || [])].find(p => p && p.connected); } catch {} if (p) bc.postMessage({ k: 'pad', p: padCopy(p) }); }
+    return;
+  }
+  if (now - viewSeen > 3000) return; // no view window open
+  const a = aimNow(), r = v => Math.round(v * 100) / 100, dia = trk ? trkTarget(frame()) || trkBase : null;
+  const m = { k: 'state', clip: CLIP, t: Math.round(vs.currentTime * 1000) / 1000, play: !vs.paused, rate: vs.playbackRate, fvs: { ...fvs },
+    aim: a && { hdg: r(a.hdg), pitch: r(a.pitch) }, dia: dia && { hdg: r(dia.hdg), pitch: r(dia.pitch) }, am: aimMode, ski: skiLn, tc: $('fvTc').textContent,
+    hud: ['recBig', 'bigHud', 'fvmsg'].map(id => { const e = $(id); return [e.innerHTML, e.style.display, e.className]; }) };
+  const s = JSON.stringify(m); if (s !== viewLast) { viewLast = s; bc.postMessage(m); }
+}
+function viewApply(m) {
+  if (!D) return;
+  if (m.clip !== CLIP) { if (!viewApply.r) { viewApply.r = 1; $('fvmsg').textContent = 'Changement de clip…'; setTimeout(() => location.reload(), 800); } return; }
+  Object.assign(fvs, m.fvs); viewAim = m.aim; viewDia = m.dia; viewAimMode = m.am; skiLn = m.ski; $('fvTc').textContent = m.tc;
+  ['recBig', 'bigHud', 'fvmsg'].forEach((id, i) => { const e = $(id), [h, d, c] = m.hud[i]; if (e.innerHTML !== h) e.innerHTML = h; e.style.display = d; e.className = c; });
+  for (const v of [vs, vo]) {
+    if (v.playbackRate !== m.rate) v.playbackRate = m.rate;
+    if (m.play) { if (v.paused) v.play().catch(() => {}); if (Math.abs(v.currentTime - m.t) > .15) v.currentTime = m.t; }
+    else { if (!v.paused) v.pause(); if (Math.abs(v.currentTime - m.t) > .004) v.currentTime = m.t; }
+  }
+  fvDraw();
+}
+function viewKey(e) { // keys pressed on the view window: F and H stay here, the rest goes to the tools
+  if (e.key === 'f' || e.key === 'F') { e.preventDefault(); return fvFull(); }
+  if (e.key === 'h' || e.key === 'H') return fvHud();
+  e.preventDefault(); bc?.postMessage({ k: 'key', key: e.key, code: e.code, shift: e.shiftKey, alt: e.altKey, ctrl: e.ctrlKey, meta: e.metaKey });
+}
+if (bc) bc.onmessage = ({ data: m }) => {
+  if (VIEW) { if (m.k === 'state') viewApply(m); return; }
+  if (m.k === 'hello') { if (performance.now() - viewSeen > 3000) viewLast = ''; viewSeen = performance.now(); }
+  else if (m.k === 'pad') fwdPad = { p: m.p, at: performance.now() };
+  else if (m.k === 'key') document.body.dispatchEvent(new KeyboardEvent('keydown', { key: m.key, code: m.code, shiftKey: m.shift, altKey: m.alt, ctrlKey: m.ctrl, metaKey: m.meta, bubbles: true, cancelable: true }));
+};
+async function viewOpen() { // on the other screen when the browser can tell where it is (Chrome asks once)
+  let feat = 'popup,width=1280,height=760';
+  try { if ('getScreenDetails' in window) { const sd = await getScreenDetails(), o = sd.screens.find(x => x !== sd.currentScreen);
+    if (o) feat = `popup,left=${o.availLeft},top=${o.availTop},width=${o.availWidth},height=${o.availHeight}`; } } catch {}
+  const w = open(location.pathname + '?ecran=vue', 'atelier360vue', feat);
+  if (!w) status('Fenêtre bloquée : autorisez les fenêtres pop-up pour ce site'); else viewLast = '';
+}
+$('fv2B').onclick = viewOpen;
+addEventListener('keydown', e => { if (!VIEW && e.key === 'F' && e.shiftKey && !e.target.matches('input,select,textarea')) { e.stopImmediatePropagation(); e.preventDefault(); viewOpen(); } }, true);
+if (VIEW) {
+  document.body.classList.add('viewer', 'fvfull'); vs.muted = vo.muted = true; document.title = 'Atelier 360 · vue';
+  const h = document.createElement('div'); h.id = 'viewHint'; h.textContent = 'Cliquez ici (ou F) : plein écran · les touches et le HOTAS pilotent la fenêtre des outils'; document.body.append(h);
+  addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); if (!document.fullscreenElement) fvFull(); }, true); // no local drag: the tools window drives the view
+  document.addEventListener('fullscreenchange', () => document.body.classList.toggle('viewfs', !!document.fullscreenElement));
+}
 const LOCAL = 'http://localhost:8360/';
 const getJ = (u, ms) => { const c = new AbortController(); const t = ms && setTimeout(() => c.abort(), ms); return fetch(u, { signal: c.signal, cache: 'no-store' }).then(r => { clearTimeout(t); return r.ok ? r.json() : Promise.reject(); }); };
 try { navigator.storage?.persist?.(); } catch {} // ask the browser not to evict the kept files
 Promise.all([getJ('data.json'), getJ('orient.json')]).then(r => [...r, ''])
   .catch(() => Promise.all([getJ(LOCAL + 'data.json', 1500), getJ(LOCAL + 'orient.json', 4000)]).then(r => [...r, LOCAL]))
   .then(([j, o, base]) => { start(j, o.q, base + 'shot.mp4', base + 'orig.mp4'); restoreState(); getJ(base + 'targets.json', 4000).then(trkLoad, () => trkLoad(null));
-          if (base === LOCAL) { srvOn = true; setTimeout(() => srvSyncAll().then(n => n && status(`Notes de ${n} clip(s) copiées sur le Mac`)), 1500); } },
+          if (base === LOCAL && !VIEW) { srvOn = true; setTimeout(() => srvSyncAll().then(n => n && status(`Notes de ${n} clip(s) copiées sur le Mac`)), 1500); } },
         () => IDB.get('last').then(c => {
           if (!c) throw 0;
           start(JSON.parse(c.d), JSON.parse(c.o).q, URL.createObjectURL(c.sh), URL.createObjectURL(c.or)); restoreState(); trkLoad(c.tg ? JSON.parse(c.tg) : null);
