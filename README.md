@@ -79,7 +79,8 @@ donc lu directement par l'éditeur). Correspondance actuelle :
 | 3 / 4 (tête) | ● Rec du suivi, la cible reste au centre / mode viser (le manche déplace la cible) |
 | Chapeau, mode temps | ↑ ↓ : +1 s / −1 s · ← → : clé précédente / suivante |
 | Chapeau, mode mouvement | ← → : tourner · ↑ ↓ : regarder plus haut / plus bas |
-| Gaz 7 / 8 | 🎯 suivi suivant (tête → mouvement → skis → pente → regard → personne) / retour au suivi libre |
+| Gaz 7 | 🎯 suivi suivant (tête → mouvement → skis → pente → regard → personne) ; le cycle repasse par « libre » |
+| Gaz 8 | lecture / pause |
 | Gaz 5 | projection suivante : plat → fisheye → planète → tunnel (touche P) |
 | *suggéré* gaz 6 | recentrer (en suivi : revenir pile sur le point) |
 | *suggéré* socle SE / ST / 11 / 12 | Échap / note / début de scène / fin de scène |
@@ -104,7 +105,7 @@ Un second appui arrête et sauvegarde.
 Bouton **🎯 Suivi** (vue libre et mode gyroscope), touche **S** (Maj+S en arrière), bouton 7 des gaz :
 libre → **tête** → **mouvement** → **skis** → **pente** → **regard** → **personne**. La vue se centre sur le point (losange vert) et le suit ;
 toutes les rotations (manche, chapeau, joystick, doigt, curseurs, gyroscope) deviennent un décalage autour de ce point,
-gardé quand il bouge. « Recentrer » (gaz 6, ⟲ en gyroscope) revient pile sur le point ; gaz 8 rend la vue libre.
+gardé quand il bouge. « Recentrer » (gaz 6, ⟲ en gyroscope) revient pile sur le point .
 Rec et Lire le suivi fonctionnent pareil : c'est la vue obtenue qui est enregistrée.
 
 Les points viennent de `targets.json`, produit par `scripts/track_targets.py output/atelier_<clip>` (détection de
