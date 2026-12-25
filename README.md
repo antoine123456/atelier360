@@ -45,6 +45,7 @@ orientation » au premier appui sur 📱 Gyroscope (sinon : Réglages › Apps �
 
 `?` dans la page. Espace lecture · ← → image · Maj+← → seconde · A flèche · T note · C clé · I / O début / fin de scène ·
 Échap outil clic.
+Sur la timeline, un commentaire se déplace en le cliquant-glissant (un simple clic y va, un double-clic le modifie).
 
 ## Fichiers locaux ouverts d'office (Mac)
 

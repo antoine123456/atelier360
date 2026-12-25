@@ -707,19 +707,26 @@ tl.addEventListener('pointerdown', e => {
   if (tool === 'text') { e.preventDefault(); tlNote(e); return; }
   tl.setPointerCapture(e.pointerId);
   const h = tlHit(e);
-  if (h?.kind === 'note') { sel = { col: 'notes', id: h.n.id }; tlDrag = null; tl.onpointermove = null; seek(h.n.frame); return; }
+  if (h?.kind === 'note') { sel = { col: 'notes', id: h.n.id }; tlDrag = { note: h.n, off: tlFrame(e) - h.n.frame, x0: e.clientX, moved: false }; tl.onpointermove = null; seek(h.n.frame); return; } // click: go there; drag: move the comment
   if (h?.kind === 'key') { sel = { col: 'keys', id: h.k.id }; tlDrag = null; tl.onpointermove = null; seek(h.k.frame); fvSet(h.k, false); return; }
   if (h?.kind === 'edge') { sel = { col: 'scenes', id: h.s.id }; tlDrag = { id: h.s.id, edge: h.edge, moved: false }; tl.onpointermove = null; seek(h.s[h.edge]); return; }
   sel = null; tlDrag = null; tlSeek(e); tl.onpointermove = tlSeek;
 });
 tl.addEventListener('pointermove', e => {
+  if (tlDrag?.note) {
+    if (!tlDrag.moved && Math.abs(e.clientX - tlDrag.x0) < 4) return; // a click, not yet a drag
+    const n = tlDrag.note, f = Math.max(0, Math.min(N - 1, tlFrame(e) - tlDrag.off));
+    tlDrag.moved = true; tl.style.cursor = 'grabbing';
+    if (f !== n.frame) { n.frame = f; seek(f); draw(); }
+    return;
+  }
   if (tlDrag) {
     const s = scenes.find(x => x.id === tlDrag.id); if (!s) return;
     const f = tlFrame(e);
     if (tlDrag.edge === 'in') s.in = Math.min(f, s.out - 1); else s.out = Math.max(f, s.in + 1);
     tlDrag.moved = true; seek(s[tlDrag.edge]); return;
   }
-  if (!tl.onpointermove && !tool) { const h = tlHit(e); tl.style.cursor = h ? (h.kind === 'edge' ? 'ew-resize' : 'pointer') : ''; }
+  if (!tl.onpointermove && !tool) { const h = tlHit(e); tl.style.cursor = h ? (h.kind === 'edge' ? 'ew-resize' : h.kind === 'note' ? 'grab' : 'pointer') : ''; }
 });
 tl.addEventListener('dblclick', e => {
   tl.onpointermove = null;
@@ -733,7 +740,7 @@ tl.addEventListener('wheel', e => {
   wheel += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
   const n = Math.trunc(wheel / 6); if (n) { wheel -= n * 6; seek(frame() + n); }
 }, { passive: false });
-tl.addEventListener('pointerup', () => { tl.onpointermove = null; if (tlDrag) { const d = tlDrag; tlDrag = null; const s = scenes.find(x => x.id === d.id); if (d.moved && s) { save('scenes', s); renderLists(); } } });
+tl.addEventListener('pointerup', () => { tl.onpointermove = null; if (tlDrag?.note) { const d = tlDrag; tlDrag = null; tl.style.cursor = ''; if (d.moved) { save('notes', { ...d.note }); renderLists(); } return; } if (tlDrag) { const d = tlDrag; tlDrag = null; const s = scenes.find(x => x.id === d.id); if (d.moved && s) { save('scenes', s); renderLists(); } } });
 
 /* ---------- gimbals ---------- */
 const rad = d => d * Math.PI / 180;
@@ -1738,7 +1745,7 @@ function restoreState() {
 addEventListener('pagehide', saveState); document.addEventListener('visibilitychange', () => { if (document.hidden) saveState(); else checkUpdate(); });
 $('gResume').onclick = () => { $('gResume').hidden = true; gyroStart(); };
 /* new version published? reload by itself (keeps files, time and view), never in the middle of playing or recording */
-const BUILD = '20261225181629';
+const BUILD = '20261225183212';
 let updWait = null;
 function checkUpdate() {
   if (location.protocol === 'file:') return;
