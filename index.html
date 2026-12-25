@@ -954,7 +954,8 @@ function skiLines(x, w, h) {
   const t = trkTarget(frame(), 'skis'); if (!t) return;
   const hd = rad(t.hdg), sp = rad(Math.max(-30, Math.min(5, t.pitch)));
   const d = [Math.cos(sp) * Math.cos(hd), Math.cos(sp) * Math.sin(hd), Math.sin(sp)], l = [-Math.sin(hd), Math.cos(hd), 0];
-  const P = (o, k) => { const v = [o * l[0] + k * d[0], o * l[1] + k * d[1], -CAM_H + o * l[2] + k * d[2]], n = Math.hypot(...v);
+  const at = TG?.skipos?.[Math.max(0, Math.min(N - 1, frame()))], ch = TG?.cam_h || CAM_H, o0 = at ? [at[0], at[1]] : [0, 0]; // through the skis found in the image (track_targets.py), else under the camera
+  const P = (o, k) => { const v = [o0[0] + o * l[0] + k * d[0], o0[1] + o * l[1] + k * d[1], -ch + o * l[2] + k * d[2]], n = Math.hypot(...v);
     const a = aimToView({ hdg: Math.atan2(v[1], v[0]) * 180 / Math.PI, pitch: Math.asin(v[2] / n) * 180 / Math.PI });
     return a && Math.abs(a[0]) < 4 && Math.abs(a[1]) < 4 ? [(1 + a[0]) * w / 2, h / 2 - a[1] * w / 2] : null; };
   const line = (o, col, lw) => {
@@ -1722,7 +1723,7 @@ function restoreState() {
 addEventListener('pagehide', saveState); document.addEventListener('visibilitychange', () => { if (document.hidden) saveState(); else checkUpdate(); });
 $('gResume').onclick = () => { $('gResume').hidden = true; gyroStart(); };
 /* new version published? reload by itself (keeps files, time and view), never in the middle of playing or recording */
-const BUILD = '20261225171633';
+const BUILD = '20261225172406';
 let updWait = null;
 function checkUpdate() {
   if (location.protocol === 'file:') return;

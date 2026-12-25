@@ -110,10 +110,12 @@ Rec et Lire le suivi fonctionnent pareil : c'est la vue obtenue qui est enregist
 
 Les points viennent de `targets.json`, produit par `scripts/track_targets.py output/atelier_<clip>` (détection de
 personnes YOLOX et de visages YuNet sur la vidéo 360) ; sans ce fichier, seuls skis et pente sont disponibles (calculés
-depuis data.json). Tête = visage, sinon haut de la personne la plus proche ; mouvement = direction du déplacement (3D, réactive) ; skis = même cap lissé 0,6 s, couché le long de la pente ; pente =
+depuis data.json). Tête = visage, sinon haut de la personne la plus proche ; mouvement = direction du déplacement (3D, réactive) ; skis = axe de vos skis repérés vue de dessus (sinon le déplacement), couché le long de la pente ; pente =
 déplacement moyenné sur ~6 s ; regard = orientation du visage quand il est visible, sinon direction du déplacement
 (estimation) ; personne = la personne la plus proche après le skieur, gardée 1 s quand elle disparaît.
 
 **⫽ Lignes des skis** (bouton de la vue libre, touche G, action HOTAS « Lignes des skis ») : deux lignes jaunes sur la
-neige dans l'axe des skis (direction « skis » du suivi) et des parallèles tous les mètres, sur un sol supposé 1,4 m
-sous la caméra et incliné comme la pente.
+neige sur vos skis et dans leur axe, et des parallèles tous les mètres. Les skis sont repérés dans l'image par
+`track_targets.py` : le 360 est projeté sur la neige (vue de dessus), YOLOX trouve les skis, les segments de droite
+donnent leur axe et leur position ; là où ils ne sont pas vus, la direction du déplacement prend le relais.
+Le sol est supposé 1,4 m sous la caméra et incliné comme la pente.
