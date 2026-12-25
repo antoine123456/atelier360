@@ -162,16 +162,23 @@ body.tab .fvbox{align-self:center;aspect-ratio:auto}
 #gyroUI{display:none}
 body.gyro .free{container-type:normal!important;contain:none!important}
 body.gyro #gyroUI{display:block;position:fixed;inset:0;z-index:8;pointer-events:none}
-body.gyro .free .fvbox{position:fixed;z-index:7;inset:0;margin:auto;width:min(100vw,calc(100dvh*16/9));height:auto;max-width:none;aspect-ratio:16/9;border-radius:0}
+body.gyro .free .fvbox{position:fixed;z-index:7;inset:0 calc(var(--rail) + env(safe-area-inset-right)) 0 env(safe-area-inset-left);margin:auto;width:min(calc(100vw - var(--rail) - env(safe-area-inset-right) - env(safe-area-inset-left)),calc(100dvh*16/9));height:auto;max-width:none;aspect-ratio:16/9;border-radius:0}
+body{--rail:150px}
 body.gyro::before{content:'';position:fixed;inset:0;background:#000;z-index:6}
-#gyroUI button{pointer-events:auto;min-width:52px;min-height:52px;border-radius:14px;background:#000a;border:1px solid #fff4;color:#fff;font-size:20px;padding:0 10px}
+#gyroUI .grail{position:absolute;top:calc(8px + env(safe-area-inset-top));bottom:calc(8px + env(safe-area-inset-bottom));right:calc(6px + env(safe-area-inset-right));display:flex;gap:8px;pointer-events:auto}
+#gyroUI .gcol{display:flex;flex-direction:column;gap:6px;width:74px}
+#gyroUI .gcol button{flex:1 1 0;min-height:0;width:100%;border-radius:12px;background:#000b;border:1px solid #fff4;color:#fff;font-size:18px;padding:0 4px;line-height:1.05;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+#gyroUI .gcol button:active{background:#fff3}
 #gyroUI button[aria-pressed=true]{background:#d22;border-color:#f66}
-#gyroUI .gtop{position:absolute;top:10px;right:10px;display:flex;gap:8px}
-#gyroUI .gside{position:absolute;right:12px;bottom:14px;top:76px;display:flex;flex-direction:column;align-items:center;gap:10px;pointer-events:auto}
-#gyroUI .gz{color:#fff;font-size:12px;text-shadow:0 1px 2px #000}
-#gFov{flex:1;writing-mode:vertical-lr;direction:rtl;width:44px;accent-color:var(--acc);touch-action:none}
-#gPlay{min-width:72px!important;min-height:72px!important;border-radius:50%!important;background:var(--acc)!important;color:#111!important;font-size:28px!important}
-#gStep{font-size:14px!important;min-height:36px!important}
+#gyroUI #gPlay{flex-grow:1.8;background:var(--acc);border-color:var(--acc);color:#111;font-size:26px}
+#gyroUI #gSmooth,#gyroUI #gStep{font-size:13px}
+#gyroUI #gZero,#gyroUI #gKey{font-size:24px}
+#gFov{position:relative;width:60px;border-radius:14px;background:#000b;border:1px solid #fff4;touch-action:none;overflow:hidden;-webkit-user-select:none;user-select:none}
+#gFov .fill{position:absolute;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--acc) 55%,transparent)}
+#gFov .thumb{position:absolute;left:6px;right:6px;height:8px;margin-top:-4px;border-radius:4px;background:#fff;box-shadow:0 0 0 2px #0008}
+#gFov .lab{position:absolute;left:0;right:0;text-align:center;color:#fff;font-size:22px;text-shadow:0 1px 2px #000;pointer-events:none}
+#gFov .val{top:50%;margin-top:-9px;font-size:13px}
+#gFov.drag{border-color:var(--acc)}
 #gMsg{position:absolute;left:12px;top:12px;color:#fff;font-size:14px;text-shadow:0 1px 3px #000}
 /* ---------- phone (iPhone…) ---------- */
 #vidB{display:none}
@@ -202,10 +209,7 @@ body.tab.phone .free{container-type:normal;display:grid;grid-template-columns:mi
 body.tab.phone .fvctl{max-height:100%;overflow-y:auto;align-self:stretch;align-content:flex-start}
 body.tab.phone .fvctl label{flex:1 1 100%;min-height:38px}
 }
-#gyroUI .gtop{top:calc(10px + env(safe-area-inset-top))!important;right:calc(10px + env(safe-area-inset-right))!important}
-#gyroUI .gside{right:calc(12px + env(safe-area-inset-right))!important;bottom:calc(14px + env(safe-area-inset-bottom))!important;top:calc(76px + env(safe-area-inset-top))!important}
 #gMsg{left:calc(12px + env(safe-area-inset-left))!important;top:calc(12px + env(safe-area-inset-top))!important;max-width:55vw}
-#gSmooth{font-size:14px!important}
 @media(orientation:portrait){body.gyro.phone #gyroUI::after{content:'↻ Tournez le téléphone en paysage';position:absolute;left:0;right:0;top:40%;text-align:center;color:#fff;font-size:20px;text-shadow:0 1px 3px #000}}
 #help{position:fixed;z-index:6;right:16px;top:56px;display:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 16px;box-shadow:0 10px 30px #0007;max-width:min(420px,calc(100vw - 32px))}
 #help table{border-collapse:collapse;font-size:14px}#help td{padding:3px 8px 3px 0;vertical-align:top}
@@ -344,14 +348,19 @@ body.tab.phone .fvctl label{flex:1 1 100%;min-height:38px}
   </div>
 </div>
 <div id="gyroUI" aria-label="Commandes du mode gyroscope">
-  <div class="gtop"><button id="gRec" aria-pressed="false" title="Enregistrer le suivi pendant la lecture">● Rec</button><button id="gSmooth" title="Lissage du mouvement">〰 moyen</button><button id="gZero" title="Recentrer : la vue actuelle devient la direction de la tablette">⟲</button><button id="gKey" title="Poser une clé manuelle ici">◆</button><button id="gExit" title="Quitter le mode gyroscope">✕</button></div>
-  <div class="gside">
-    <span class="gz">zoom</span>
-    <input type="range" id="gFov" min="20" max="170" step="1" aria-label="Zoom (champ)">
-    <button id="gStep" title="Pas : une image ou une seconde">img</button>
-    <button id="gPrev" aria-label="Reculer">◀</button>
-    <button id="gNext" aria-label="Avancer">▶</button>
-    <button id="gPlay" aria-label="Lecture / pause">▶</button>
+  <div class="grail">
+    <div class="gcol">
+      <button id="gExit" title="Quitter le mode gyroscope">✕</button>
+      <button id="gRec" aria-pressed="false" title="Enregistrer le suivi pendant la lecture">● Rec</button>
+      <button id="gSmooth" title="Lissage du mouvement">〰<br>léger</button>
+      <button id="gZero" title="Recentrer : la vue actuelle devient la direction de l’appareil">⟲</button>
+      <button id="gKey" title="Poser une clé manuelle ici">◆</button>
+      <button id="gStep" title="Pas : une image ou une seconde">pas<br>img</button>
+      <button id="gPrev" aria-label="Reculer">◀</button>
+      <button id="gNext" aria-label="Avancer">▶</button>
+      <button id="gPlay" aria-label="Lecture / pause">▶</button>
+    </div>
+    <div id="gFov" role="slider" aria-label="Zoom : glisser vers le haut pour zoomer" aria-valuemin="20" aria-valuemax="170"><div class="fill"></div><div class="thumb"></div><span class="lab" style="top:6px">＋</span><span class="lab val"></span><span class="lab" style="bottom:6px">－</span></div>
   </div>
   <span id="gMsg"></span>
 </div>
@@ -1008,8 +1017,8 @@ function gyroFill(a, b) { // fill frames skipped while recording (slow display),
 function gyroClear() { for (let c = 0; c * GCH < N; c++) if (gyroDocs[c]) remove('gyro', `${CLIP}_${c}`); G = []; gyroDocs = {}; draw(); }
 
 /* gyro mode: the tablet's orientation steers the free view */
-const G_SMOOTH = [['léger', .06], ['moyen', .15], ['fort', .35], ['très fort', .7]]; let gSmI = 1;
-let gyroOn = false, gyroRec = false, gRef = null, gRaw = null, gSm = null, gLastT = 0, gLastF = -1, gStep1s = false, gSeen = false;
+const G_SMOOTH = [['aucun', 0], ['léger', .05], ['moyen', .12], ['fort', .3], ['très fort', .6]]; let gSmI = 1;
+let gyroOn = false, gyroRec = false, gRef = null, gRaw = null, gSm = null, gLastT = 0, gLastF = -1, gStep1s = false, gSeen = false, gPrevT = null, gVel = 0, gUiDirty = false;
 function devLook(e) { // deviceorientation -> {hdg (compass, turning right = +), pitch, roll} of the back camera, screen-aware
   const a = rad(e.alpha || 0), b = rad(e.beta || 0), g = rad(e.gamma || 0);
   const ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), cg = Math.cos(g), sg = Math.sin(g);
@@ -1028,13 +1037,21 @@ function onOrient(e) {
   gSeen = true; gRaw = devLook(e);
   if (!gRef) gRef = { dev: gRaw.hdg, view: fvs.hdg };
 }
-function gyroTick(now) { // called every animation frame while gyro mode is on
+function gyroTick(now) { // every animation frame (and every sensor event) while gyro mode is on
   if (!gyroOn || !gRaw) return;
-  const k = 1 - Math.exp(-(now - (gLastT || now)) / 1000 / G_SMOOTH[gSmI][1]); gLastT = now; // smoothing time constant
+  const dt = Math.max(0, now - (gLastT || now)) / 1000; gLastT = now;
   const tgt = { hdg: wrap(gRef.view + gRaw.hdg - gRef.dev), pitch: gRaw.pitch, roll: Math.max(-60, Math.min(60, gRaw.roll)) };
+  if (gPrevT && dt > 0) { // angular speed of the device, lightly filtered (deg/s)
+    const v = Math.hypot(wrap(tgt.hdg - gPrevT.hdg), tgt.pitch - gPrevT.pitch) / dt;
+    gVel += (Math.min(v, 720) - gVel) * (1 - Math.exp(-dt / .05));
+  }
+  gPrevT = tgt;
+  // adaptive smoothing (one-euro style): steady when the device is still, almost none when it turns fast -> no lag on pans
+  const tau = G_SMOOTH[gSmI][1] / (1 + gVel / 15);
+  const k = tau > 0 ? 1 - Math.exp(-dt / tau) : 1;
   if (!gSm) gSm = { ...tgt };
   gSm = { hdg: wrap(gSm.hdg + wrap(tgt.hdg - gSm.hdg) * k), pitch: gSm.pitch + (tgt.pitch - gSm.pitch) * k, roll: gSm.roll + (tgt.roll - gSm.roll) * k };
-  fvSet({ ...fvs, ...gSm }, false);
+  Object.assign(fvs, gSm); gUiDirty = true; fvDraw(); // no slider/DOM updates here: they cost a layout every frame
   if (gyroRec) {
     const f = frame();
     if (f !== gLastF) {
@@ -1052,9 +1069,9 @@ function gyroStart() { // not async: iOS only asks for motion inside the tap its
      .catch(e => gMsg('Mouvement refusé : ' + (e.message || e.name)));
   try { document.documentElement.requestFullscreen?.()?.catch?.(() => {}); } catch {}
   try { screen.orientation?.lock?.('landscape')?.catch?.(() => {}); } catch {}
-  gyroOn = true; gRef = null; gSm = null; gRaw = null; gSeen = false; gLastT = 0;
+  gyroOn = true; gRef = null; gSm = null; gRaw = null; gSeen = false; gLastT = 0; gPrevT = null; gVel = 0;
   $('fvFollow').checked = false; $('fvTarget').checked = false; if (aimMode) aimToggle();
-  document.body.classList.add('gyro'); $('gFov').value = fvs.fov;
+  document.body.classList.add('gyro'); gFovShow();
   addEventListener('deviceorientation', onOrient);
   gMsg('Bougez l’appareil · ● Rec puis ▶ pour enregistrer le suivi');
   setTimeout(() => { if (gyroOn && !gSeen) gMsg('Aucun signal du capteur de mouvement : testez la page capteurs.html'); }, 2500);
@@ -1064,16 +1081,32 @@ function gyroStop() {
   try { if (document.fullscreenElement) document.exitFullscreen(); } catch {}
   gyroOn = false; gyroRec = false; $('gRec').setAttribute('aria-pressed', false);
   removeEventListener('deviceorientation', onOrient);
-  document.body.classList.remove('gyro'); gyroFlush(); draw();
+  document.body.classList.remove('gyro'); gyroFlush(); if (gUiDirty) { gUiDirty = false; fvSet({ ...fvs }); } draw();
 }
 $('gyroB').onclick = gyroStart; $('gExit').onclick = gyroStop;
-$('gSmooth').onclick = () => { gSmI = (gSmI + 1) % G_SMOOTH.length; $('gSmooth').textContent = '〰 ' + G_SMOOTH[gSmI][0]; try { localStorage.setItem('gsmooth', gSmI); } catch {} };
-try { gSmI = +(localStorage.getItem('gsmooth') ?? 1) % G_SMOOTH.length; $('gSmooth').textContent = '〰 ' + G_SMOOTH[gSmI][0]; } catch {}
+const gSmShow = () => { $('gSmooth').innerHTML = '〰<br>' + G_SMOOTH[gSmI][0]; };
+$('gSmooth').onclick = () => { gSmI = (gSmI + 1) % G_SMOOTH.length; gSmShow(); try { localStorage.setItem('gsmooth2', gSmI); } catch {} };
+try { gSmI = +(localStorage.getItem('gsmooth2') ?? 1) % G_SMOOTH.length; } catch {} gSmShow();
 $('gZero').onclick = () => { gRef = null; gSm = null; };
 $('gKey').onclick = () => { aim = null; fvAddKey(); };
 $('gRec').onclick = () => { gyroRec = !gyroRec; $('gRec').setAttribute('aria-pressed', gyroRec); gLastF = -1; if (!gyroRec) gyroFlush(); gMsg(gyroRec ? '● enregistrement : lancez ▶' : 'Suivi enregistré'); };
-$('gFov').addEventListener('input', e => fvSet({ ...fvs, fov: +e.target.value }, false));
-$('gStep').onclick = () => { gStep1s = !gStep1s; $('gStep').textContent = gStep1s ? '1 s' : 'img'; };
+// zoom rail: the whole right edge; drag up = zoom in. Relative drag, so touching it never makes the view jump
+const GF0 = 20, GF1 = 170;
+function gFovShow() {
+  const el = $('gFov'), t = Math.max(0, Math.min(1, (fvs.fov - GF0) / (GF1 - GF0)));
+  el.querySelector('.thumb').style.top = (t * 100) + '%'; el.querySelector('.fill').style.height = ((1 - t) * 100) + '%';
+  el.querySelector('.val').textContent = Math.round(fvs.fov) + '°'; el.setAttribute('aria-valuenow', Math.round(fvs.fov));
+}
+{ const el = $('gFov'); let y0 = 0, f0 = 0, id = null;
+  el.addEventListener('pointerdown', e => { id = e.pointerId; el.setPointerCapture(id); y0 = e.clientY; f0 = Math.max(GF0, Math.min(GF1, fvs.fov)); el.classList.add('drag'); e.preventDefault(); });
+  el.addEventListener('pointermove', e => {
+    if (e.pointerId !== id) return;
+    fvs.fov = Math.max(GF0, Math.min(GF1, f0 + (e.clientY - y0) / el.clientHeight * (GF1 - GF0)));
+    gUiDirty = true; gFovShow(); fvDraw();
+  });
+  const up = e => { if (e.pointerId === id) { id = null; el.classList.remove('drag'); } };
+  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); }
+$('gStep').onclick = () => { gStep1s = !gStep1s; $('gStep').innerHTML = 'pas<br>' + (gStep1s ? '1 s' : 'img'); };
 $('gPrev').onclick = () => seek(frame() - (gStep1s ? Math.round(fps) : 1));
 $('gNext').onclick = () => seek(frame() + (gStep1s ? Math.round(fps) : 1));
 $('gPlay').onclick = () => { $('play').click(); };
@@ -1175,6 +1208,7 @@ function draw() {
   if (!D) return;
   const f = frame();
   $('tc').innerHTML = `${fmt(f)} · img ${f}<span class="lb"> / ${N - 1}</span>`;
+  if (gyroOn) { last = f; if (!gRaw) fvDraw(); return; } // gyro mode: only the free view shows, and gyroTick draws it
   drawPane('shot'); drawPane('orig'); drawTL(); for (const [id, g] of [['g1', g1], ['g2', g2], ['g3', g3], ['g4', g4]]) if ($(id).getClientRects().length && $(id).clientWidth > 40) g(f); /* gauges hidden on a phone */ fvFollow(f); fvTargetFollow(f); fvDraw();
   last = f;
 }

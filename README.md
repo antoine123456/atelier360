@@ -31,7 +31,9 @@ Les capteurs ne marchent qu'en https, dans le navigateur (pas dans une vue inté
 
 Sur un téléphone, la page passe en mise en page « téléphone » : la vue libre en grand, les commandes en dessous
 (debout) ou à droite (couché), la timeline en bas ; 🎞 affiche le plan monté et le 360. En mode gyroscope, tenez le
-téléphone couché ; 〰 règle le lissage du mouvement (léger → très fort). Safari demande l'accès « Mouvement et
+téléphone couché : tout le bord droit est le zoom (glisser vers le haut = zoomer), les boutons sont dans une colonne
+de même hauteur juste à sa gauche. 〰 règle le lissage (aucun → très fort) ; il est adaptatif : fort quand
+l'appareil est immobile, presque nul quand il tourne vite, pour suivre sans retard. Safari demande l'accès « Mouvement et
 orientation » au premier appui sur 📱 Gyroscope (sinon : Réglages › Apps › Safari › Mouvement et orientation).
 
 ## Raccourcis
