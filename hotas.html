@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Atelier 360 · HOTAS</title>
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#eef1f5,#0c0f14);--panel:light-dark(#ffffff,#151a22);--line:light-dark(#d7dde6,#262e3a);
+--ink:light-dark(#10141a,#e9edf3);--mute:light-dark(#5b6676,#8d98a8);--acc:#ff7a2f;--ok:#29c46b;--body:light-dark(#c9d0da,#2a313c);--body2:light-dark(#aeb7c4,#3a4350)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;padding:12px 18px;max-width:1500px;margin:auto}
+h1{font:800 28px/1.05 Archivo,sans-serif;margin:0}
+h2{font:600 13px/1.3 Inter,sans-serif;color:var(--mute);margin:0 0 8px;text-transform:uppercase;letter-spacing:.04em}
+#st{padding:4px 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-size:14px}
+#st.ok{border-color:var(--ok);color:var(--ok)}
+button,select,input,textarea{font:inherit;color:inherit}
+button{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:5px 12px;cursor:pointer}
+button:hover{border-color:var(--acc)}button.pri{background:var(--acc);border-color:var(--acc);color:#111;font-weight:600}
+main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:14px;padding:0 18px 18px;max-width:1500px;margin:auto}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+svg{width:100%;height:auto;display:block;user-select:none}
+.shell{fill:var(--body);stroke:var(--body2);stroke-width:2}
+.c{cursor:pointer}
+.c .p{fill:var(--body2);stroke:var(--ink);stroke-opacity:.35;stroke-width:1.5;transition:fill .06s}
+.c.on .p{fill:var(--acc)}
+.c.sel .p{stroke:var(--acc);stroke-width:4;stroke-opacity:1}
+.c .n{font:700 15px Inter,sans-serif;fill:var(--ink);pointer-events:none}
+.c .a{font:600 19px Inter,sans-serif;fill:var(--acc)}
+.c .a.none{fill:var(--mute);font-weight:400;font-style:italic}
+.c .lk{stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3}
+.arr{fill:none;stroke:var(--mute);stroke-width:2;marker-end:url(#ah);marker-start:url(#ah)}
+.c.on .arr{stroke:var(--acc)}
+.side{display:flex;flex-direction:column;gap:14px}
+#ed label{display:block;font-size:13px;color:var(--mute);margin-top:10px}
+#ed select,#ed textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+#ed textarea{min-height:70px;resize:vertical}
+#ed .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+#edT{font:700 18px Inter,sans-serif;margin:0}
+#bind{font-family:ui-monospace,monospace;font-size:13px}
+#learn.wait{background:var(--acc);color:#111;animation:bl 1s infinite}@keyframes bl{50%{opacity:.6}}
+#raw{display:grid;grid-template-columns:auto 1fr auto;gap:3px 8px;font:12px ui-monospace,monospace;align-items:center}
+#raw .bar{height:8px;background:var(--bg);border-radius:4px;position:relative;overflow:hidden}
+#raw .bar i{position:absolute;top:0;bottom:0;background:var(--acc)}
+#btns{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+#btns span{min-width:30px;text-align:center;padding:2px 4px;border-radius:6px;border:1px solid var(--line);font:12px ui-monospace,monospace}
+#btns span.on{background:var(--acc);color:#111;border-color:var(--acc)}
+.hint{font-size:13px;color:var(--mute)}
+#out{width:100%;min-height:90px;font:12px ui-monospace,monospace;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px;margin-top:8px}
+@media(max-width:1000px){main{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1>HOTAS → Atelier 360</h1>
+  <span id="st">Aucune manette : appuyez sur un bouton du HOTAS</span>
+  <span class="hint">Cliquez une commande sur le dessin, choisissez son action et ajoutez une note. Tout est enregistré dans ce navigateur.</span>
+</header>
+<main>
+  <section class="card">
+    <h2>Thrustmaster T.Flight Hotas X (schéma)</h2>
+    <svg id="draw" viewBox="-150 10 1750 615" role="img" aria-label="Schéma du HOTAS : manette des gaz à gauche, manche à droite">
+      <defs><marker id="ah" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor" style="fill:var(--mute)"/></marker></defs>
+      <!-- throttle unit -->
+      <g transform="translate(200,0)"><rect class="shell" x="40" y="420" width="330" height="120" rx="26"/>
+      <path class="shell" d="M150 430 L120 250 Q115 190 170 180 L260 175 Q300 175 300 220 L290 430 Z"/></g>
+      <!-- stick unit -->
+      <g transform="translate(330,0)"><rect class="shell" x="470" y="420" width="470" height="130" rx="30"/>
+      <rect class="shell" x="680" y="230" width="56" height="200" rx="14"/>
+      <path class="shell" d="M640 240 Q620 120 680 80 Q720 58 770 80 Q815 110 790 240 Z"/></g>
+      <g id="ctl"></g>
+    </svg>
+    <p class="hint">Les flèches sont les axes (manche, rotation, gaz, bascule). Les numéros correspondent aux boutons du HOTAS. Si un numéro ne tombe pas sur le bon bouton physique, utilisez « Associer » puis appuyez sur le vrai bouton.</p>
+  </section>
+  <div class="side">
+    <section class="card" id="ed">
+      <h2>Commande choisie</h2>
+      <p id="edT">— cliquez sur le dessin —</p>
+      <div class="row"><span id="bind" class="hint"></span><button id="learn" disabled>Associer</button></div>
+      <label for="act">Action dans l’éditeur</label>
+      <select id="act" disabled></select>
+      <div class="row" id="axo" hidden>
+        <label style="margin:0"><input type="checkbox" id="inv"> inverser</label>
+        <label style="margin:0"><input type="radio" name="mode" value="rate" checked> vitesse</label>
+        <label style="margin:0"><input type="radio" name="mode" value="pos"> position</label>
+      </div>
+      <label for="note">Note pour Claude</label>
+      <textarea id="note" disabled placeholder="ex. : maintenu = modificateur, double appui = …"></textarea>
+    </section>
+    <section class="card">
+      <h2>Signal brut (test de connexion)</h2>
+      <div id="raw"><span class="hint">en attente…</span></div>
+      <div id="btns"></div>
+    </section>
+    <section class="card">
+      <h2>Transmettre</h2>
+      <div class="row" style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="pri" id="copy">Copier pour Claude</button><button id="dl">Télécharger</button><button id="reset">Tout effacer</button>
+      </div>
+      <textarea id="out" readonly aria-label="Correspondance HOTAS (JSON)"></textarea>
+    </section>
+  </div>
+</main>
+<script>
+{
+const $ = id => document.getElementById(id), SVGNS = 'http://www.w3.org/2000/svg';
+const KEY = 'atelier360:hotas';
+/* controls of the T.Flight Hotas X. b: default guess (Gamepad API index); fixed with « Associer » if wrong */
+const C = [
+  { id: 'trig', u: 330, name: 'Gâchette (1)', kind: 'btn', b: { t: 'b', i: 0 }, shape: ['path', 'M640 250 Q612 262 620 300 Q630 318 648 300 Z'], tx: 548, ty: 300, lab: '1', lx: 625, ly: 285, ax: 900, ay: 300 },
+  { id: 'b2', u: 330, name: 'Bouton 2 (pouce)', kind: 'btn', b: { t: 'b', i: 1 }, shape: ['circle', 660, 120, 16], lab: '2', ax: 900, ay: 120 },
+  { id: 'b3', u: 330, name: 'Bouton 3 (tête)', kind: 'btn', b: { t: 'b', i: 2 }, shape: ['circle', 760, 125, 14], lab: '3', ax: 1190, ay: 125 },
+  { id: 'b4', u: 330, name: 'Bouton 4 (tête)', kind: 'btn', b: { t: 'b', i: 3 }, shape: ['circle', 725, 190, 14], lab: '4', ax: 1190, ay: 195 },
+  { id: 'hatU', u: 330, name: 'Chapeau ↑', kind: 'btn', b: { t: 'h', i: 9, v: -1 }, shape: ['path', 'M712 84 l12 -16 l12 16 z'], lab: '', ax: 1190, ay: 40 },
+  { id: 'hatD', u: 330, name: 'Chapeau ↓', kind: 'btn', b: { t: 'h', i: 9, v: .14286 }, shape: ['path', 'M712 104 l12 16 l12 -16 z'], lab: '', ax: 1190, ay: 160 },
+  { id: 'hatL', u: 330, name: 'Chapeau ←', kind: 'btn', b: { t: 'h', i: 9, v: .71429 }, shape: ['path', 'M714 94 l-16 -12 l0 24 z'], lab: '', ax: 900, ay: 70 },
+  { id: 'hatR', u: 330, name: 'Chapeau →', kind: 'btn', b: { t: 'h', i: 9, v: -.42857 }, shape: ['path', 'M734 94 l16 -12 l0 24 z'], lab: '', ax: 1190, ay: 75 },
+  { id: 'sx', u: 330, name: 'Manche gauche / droite', kind: 'axis', b: { t: 'a', i: 0 }, shape: ['line', 610, 400, 810, 400], lab: '', ax: 1240, ay: 405 },
+  { id: 'sy', u: 330, name: 'Manche avant / arrière', kind: 'axis', b: { t: 'a', i: 1 }, shape: ['line', 860, 250, 860, 370], lab: '', ax: 1240, ay: 310 },
+  { id: 'tw', u: 330, name: 'Rotation du manche (palonnier)', kind: 'axis', b: { t: 'a', i: 5 }, shape: ['path', 'M672 220 Q708 200 744 220'], lab: '', ax: 1190, ay: 235 },
+  { id: 'se', u: 330, name: 'Socle SE (9)', kind: 'btn', b: { t: 'b', i: 8 }, shape: ['rect', 520, 470, 46, 30], lab: 'SE', ax: 873, ay: 600 },
+  { id: 'st', u: 330, name: 'Socle ST (10)', kind: 'btn', b: { t: 'b', i: 9 }, shape: ['rect', 580, 470, 46, 30], lab: 'ST', ax: 960, ay: 622 },
+  { id: 'b11', u: 330, name: 'Socle 11', kind: 'btn', b: { t: 'b', i: 10 }, shape: ['rect', 800, 470, 46, 30], lab: '11', ax: 1153, ay: 600 },
+  { id: 'b12', u: 330, name: 'Socle 12', kind: 'btn', b: { t: 'b', i: 11 }, shape: ['rect', 860, 470, 46, 30], lab: '12', ax: 1240, ay: 622 },
+  { id: 'thr', u: 200, name: 'Manette des gaz', kind: 'axis', b: { t: 'a', i: 2 }, shape: ['line', 330, 260, 330, 400], lab: '', ax: 545, ay: 425 },
+  { id: 'rk', u: 200, name: 'Bascule (palonnier, gaz)', kind: 'axis', b: { t: 'a', i: 6 }, shape: ['rect', 180, 186, 70, 16], lab: '', ax: 415, ay: 150 },
+  { id: 'b5', u: 200, name: 'Gaz bouton 5', kind: 'btn', b: { t: 'b', i: 4 }, shape: ['circle', 165, 240, 14], lab: '5', ax: 250, ay: 230 },
+  { id: 'b6', u: 200, name: 'Gaz bouton 6', kind: 'btn', b: { t: 'b', i: 5 }, shape: ['circle', 172, 285, 14], lab: '6', ax: 250, ay: 290 },
+  { id: 'b7', u: 200, name: 'Gaz bouton 7', kind: 'btn', b: { t: 'b', i: 6 }, shape: ['circle', 235, 240, 14], lab: '7', ax: 250, ay: 180 },
+  { id: 'b8', u: 200, name: 'Gaz bouton 8', kind: 'btn', b: { t: 'b', i: 7 }, shape: ['circle', 240, 290, 14], lab: '8', ax: 250, ay: 340 },
+];
+const ACT_AX = [['', '— rien —'], ['hdg', 'Cap (tourner gauche / droite)'], ['pitch', 'Assiette (haut / bas)'], ['roll', 'Roulis'], ['fov', 'Zoom (champ)'], ['proj', 'Projection plat → planète'], ['speed', 'Vitesse de lecture (avance / recul)'], ['scrub', 'Position dans le temps'], ['aimX', 'Cible : gauche / droite'], ['aimY', 'Cible : haut / bas'], ['other', 'Autre (voir note)']];
+const ACT_BT = [['', '— rien —'], ['play', 'Lecture / pause'], ['next', 'Image suivante'], ['prev', 'Image précédente'], ['fwd1', '+1 s'], ['back1', '−1 s'], ['key', 'Poser une clé'], ['keyDel', 'Supprimer la clé'], ['keyNext', 'Clé suivante'], ['keyPrev', 'Clé précédente'],
+  ['aim', 'Mode viser (cible)'], ['follow', 'Suivre la cible on/off'], ['plan', 'Suivre le plan on/off'], ['level', 'Remettre l’horizon à plat'], ['center', 'Recentrer la vue'],
+  ['pFlat', 'Projection : plat'], ['pFish', 'Projection : fisheye'], ['pPlanet', 'Projection : planète'], ['pTunnel', 'Projection : tunnel'],
+  ['sIn', 'Début de scène'], ['sOut', 'Fin de scène'], ['note', 'Note'], ['esc', 'Échap / outil clic'], ['shift', 'Modificateur (change les autres)'], ['other', 'Autre (voir note)']];
+const AXN = Object.fromEntries(ACT_AX), BTN = Object.fromEntries(ACT_BT);
+
+let M = {}; try { M = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch {}
+const cfg = c => (M[c.id] ||= { bind: c.b, act: '', note: '', inv: false, mode: 'rate' });
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(M)); } catch {} out(); };
+
+/* drawing */
+const g = $('ctl'), el = (n, a, p = g) => { const e = document.createElementNS(SVGNS, n); for (const k in a) e.setAttribute(k, a[k]); p.append(e); return e; };
+const center = c => { const s = c.shape; return s[0] === 'circle' ? [s[1], s[2]] : s[0] === 'rect' ? [s[1] + s[3] / 2, s[2] + s[4] / 2] : s[0] === 'line' ? [(s[1] + s[3]) / 2, (s[2] + s[4]) / 2] : [c.lx || 724, c.ly || 94]; };
+const G = {};
+for (const c of C) {
+  let k = el('g', { class: 'c', 'data-id': c.id, tabindex: 0, role: 'button', 'aria-label': c.name });
+  const [lx, ly] = center(c), cx = lx + c.u, cy = ly, mid = Math.abs(c.ax - cx) < 40, right = c.ax > cx;
+  el('line', { class: 'lk', x1: cx, y1: cy, x2: mid ? c.ax : c.ax + (right ? -4 : 4), y2: c.ay - (mid && c.ay > cy ? 14 : 4) }, k);
+  const s = c.shape, k0 = k; k = el('g', { transform: `translate(${c.u},0)` }, k0);
+  if (s[0] === 'circle') el('circle', { class: 'p', cx: s[1], cy: s[2], r: s[3] }, k);
+  else if (s[0] === 'rect') el('rect', { class: 'p', x: s[1], y: s[2], width: s[3], height: s[4], rx: 6 }, k);
+  else if (s[0] === 'line') { el('line', { class: 'arr', x1: s[1], y1: s[2], x2: s[3], y2: s[4] }, k); el('line', { class: 'p', x1: s[1], y1: s[2], x2: s[3], y2: s[4], 'stroke-width': 18, opacity: .001 }, k); }
+  else if (c.id === 'tw') { el('path', { class: 'arr', d: s[1] }, k); el('path', { class: 'p', d: s[1], 'stroke-width': 18, fill: 'none', opacity: .001 }, k); }
+  else el('path', { class: 'p', d: s[1] }, k);
+  if (c.lab) el('text', { class: 'n', x: lx, y: ly + 4, 'text-anchor': 'middle' }, k).textContent = c.lab;
+  k = k0;
+  const t = el('text', { class: 'a', x: c.ax, y: c.ay, 'text-anchor': mid ? 'middle' : right ? 'start' : 'end' }, k);
+  G[c.id] = { k, t };
+  k.addEventListener('click', () => pick(c.id)); k.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(c.id); } });
+}
+function label(c) {
+  const m = cfg(c), t = G[c.id].t, txt = (c.kind === 'axis' ? AXN : BTN)[m.act];
+  t.textContent = (m.act ? txt : c.name) + (m.note ? ' ✎' : '');
+  t.classList.toggle('none', !m.act);
+}
+C.forEach(label);
+
+/* editor panel */
+let cur = null;
+function pick(id) {
+  cur = C.find(c => c.id === id); const m = cfg(cur);
+  for (const c of C) G[c.id].k.classList.toggle('sel', c.id === id);
+  $('edT').textContent = cur.name;
+  $('act').innerHTML = (cur.kind === 'axis' ? ACT_AX : ACT_BT).map(([v, n]) => `<option value="${v}">${n}</option>`).join('');
+  $('act').value = m.act; $('note').value = m.note; $('inv').checked = !!m.inv;
+  document.querySelector(`input[name=mode][value=${m.mode || 'rate'}]`).checked = true;
+  $('axo').hidden = cur.kind !== 'axis';
+  for (const i of ['act', 'note', 'learn']) $(i).disabled = false;
+  showBind();
+}
+const bindTxt = b => b.t === 'b' ? `bouton ${b.i}` : b.t === 'a' ? `axe ${b.i}` : `axe ${b.i} = ${(+b.v).toFixed(2)} (chapeau)`;
+function showBind() { $('bind').textContent = 'signal : ' + bindTxt(cfg(cur).bind); }
+$('act').onchange = () => { cfg(cur).act = $('act').value; label(cur); save(); };
+$('note').oninput = () => { cfg(cur).note = $('note').value; label(cur); save(); };
+$('inv').onchange = () => { cfg(cur).inv = $('inv').checked; save(); };
+for (const r of document.querySelectorAll('input[name=mode]')) r.onchange = () => { cfg(cur).mode = r.value; save(); };
+
+/* learn: the next control that moves is bound to the chosen drawing element */
+let learn = null;
+$('learn').onclick = () => {
+  const p = pad(); if (!p) { $('bind').textContent = 'Appuyez d’abord sur un bouton du HOTAS'; return; }
+  learn = { axes: [...p.axes], btn: p.buttons.map(b => b.pressed) }; $('learn').classList.add('wait'); $('learn').textContent = 'Bougez / appuyez…';
+};
+function learnTick(p) {
+  if (!learn || !cur) return;
+  let hit = null;
+  p.buttons.forEach((b, i) => { if (b.pressed && !learn.btn[i]) hit = { t: 'b', i }; });
+  if (!hit) {
+    let best = -1, bi = -1; p.axes.forEach((v, i) => { const d = Math.abs(v - learn.axes[i]); if (d > best) { best = d; bi = i; } });
+    if (best > .5) {
+      const v = p.axes[bi], hatLike = Math.abs(learn.axes[bi]) > 1.05; // a hat at rest reads beyond ±1 in Chrome
+      hit = cur.kind === 'btn' || hatLike ? { t: 'h', i: bi, v: +v.toFixed(5) } : { t: 'a', i: bi };
+    }
+  }
+  if (!hit) return;
+  cfg(cur).bind = hit; learn = null; $('learn').classList.remove('wait'); $('learn').textContent = 'Associer'; showBind(); save();
+}
+
+/* live state */
+const pad = () => { try { return [...(navigator.getGamepads?.() || [])].filter(Boolean).sort((a, b) => (/hotas|044f/i.test(b.id)) - (/hotas|044f/i.test(a.id)))[0] || null; } catch { return null; } };
+function active(c, p) {
+  const b = cfg(c).bind;
+  if (b.t === 'b') return !!p.buttons[b.i]?.pressed;
+  const v = p.axes[b.i]; if (v === undefined) return false;
+  if (b.t === 'h') return Math.abs(v - b.v) < .08;
+  return Math.abs(v) > .25 && Math.abs(v) <= 1.0001 && !(c.id === 'thr' && false);
+}
+let rawN = -1;
+function tick() {
+  requestAnimationFrame(tick);
+  const p = pad();
+  if (!p) { $('st').className = ''; $('st').textContent = 'Aucune manette : appuyez sur un bouton du HOTAS'; return; }
+  $('st').className = 'ok'; $('st').textContent = `Connecté : ${p.id.replace(/\s*\(.*$/, '')} · ${p.axes.length} axes · ${p.buttons.length} boutons${p.mapping ? ' · ' + p.mapping : ''}`;
+  learnTick(p);
+  for (const c of C) G[c.id].k.classList.toggle('on', active(c, p));
+  if (rawN !== p.axes.length + p.buttons.length * 100) {
+    rawN = p.axes.length + p.buttons.length * 100;
+    $('raw').innerHTML = p.axes.map((_, i) => `<span>axe ${i}</span><span class="bar"><i id="ax${i}"></i></span><span id="av${i}"></span>`).join('');
+    $('btns').innerHTML = p.buttons.map((_, i) => `<span id="bt${i}">${i}</span>`).join('');
+  }
+  p.axes.forEach((v, i) => { const x = Math.max(-1, Math.min(1, v)), a = $('ax' + i); a.style.left = (50 + Math.min(0, x) * 50) + '%'; a.style.width = Math.abs(x) * 50 + '%'; $('av' + i).textContent = v.toFixed(2); });
+  p.buttons.forEach((b, i) => $('bt' + i).classList.toggle('on', b.pressed));
+}
+addEventListener('gamepadconnected', () => { rawN = -1; });
+requestAnimationFrame(tick);
+
+/* export */
+function data() {
+  const p = pad();
+  return { app: 'atelier360-hotas', device: p?.id || 'T.Flight Hotas X', controls: C.map(c => ({ id: c.id, name: c.name, kind: c.kind, ...cfg(c) })) };
+}
+function out() { $('out').value = JSON.stringify(data(), null, 1); }
+out();
+$('copy').onclick = async () => { out(); try { await navigator.clipboard.writeText($('out').value); $('copy').textContent = 'Copié ✓'; } catch { $('out').select(); document.execCommand('copy'); $('copy').textContent = 'Copié ✓'; } setTimeout(() => $('copy').textContent = 'Copier pour Claude', 1500); };
+$('dl').onclick = () => { out(); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([$('out').value], { type: 'application/json' })); a.download = 'hotas_atelier360.json'; a.click(); };
+$('reset').onclick = () => { if (confirm('Effacer toutes les actions et notes ?')) { M = {}; save(); C.forEach(label); if (cur) pick(cur.id); } };
+}
+</script>
+</body>
+</html>
