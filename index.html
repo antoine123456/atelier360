@@ -14,6 +14,7 @@
 --acc:#ff7a2f;--trv:#ff3b3b;--view:#3d9bff;--up:#29c46b;--cam:light-dark(#10141a,#ffffff)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+html,body,button{touch-action:manipulation} /* no double-tap zoom of the page */
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 header{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:10px 16px 8px;max-width:1500px;margin:auto}
 .ttl{display:flex;flex-direction:column;line-height:1.15}.ttl .sub{font-size:12px}
@@ -941,7 +942,7 @@ fvc.addEventListener('pointermove', e => {
     fvTap = null; const k = 2 / fvc.getBoundingClientRect().width;
     aimMove((e.clientX - fvDrag[0]) * k, (fvDrag[1] - e.clientY) * k); fvDrag[0] = e.clientX; fvDrag[1] = e.clientY; return;
   }
-  if (fvTap && Math.hypot(e.clientX - fvTap[0], e.clientY - fvTap[1]) > 10) { clearTimeout(fvHold); fvTap = null; } // a drag, not a long press
+  if (fvTap && Math.hypot(e.clientX - fvTap[0], e.clientY - fvTap[1]) > 16) { clearTimeout(fvHold); fvTap = null; } // a drag, not a long press
   const r = fvc.getBoundingClientRect(), s = Math.min(fvs.fov, 180) / r.width * (e.pointerType === 'touch' ? gGain() : 1); // finger: same gain as the phone
   if (gyroOn) { // gyro mode: the finger shifts the view on top of the device motion
     const dh = -(e.clientX - fvDrag[0]) * s, dp = (e.clientY - fvDrag[1]) * s; fvDrag[0] = e.clientX; fvDrag[1] = e.clientY;
@@ -1092,6 +1093,7 @@ function gyroTick(now) { // every animation frame (and every sensor event) while
   if (!gyroOn || !gRaw) return;
   if (!gRef) gRef = { dev: gRaw.hdg, view: fvs.hdg }; // just recentred (⟲, gain): restart from the current view
   const dt = Math.max(0, now - (gLastT || now)) / 1000; gLastT = now;
+  { const pr = gGain() * gRaw.pitch + gPOff; if (pr > 90) gPOff -= pr - 90; else if (pr < -90) gPOff += -90 - pr; } // past straight up / down: the excess is dropped, so a nudge back acts at once
   const tgt = { hdg: wrap(gRef.view + gGain() * wrap(gRaw.hdg - gRef.dev)), pitch: Math.max(-90, Math.min(90, gGain() * gRaw.pitch + gPOff)), roll: Math.max(-60, Math.min(60, -gRaw.roll)) }; // roll: the horizon stays level with the world; gain: the view turns N times the phone (heading, pitch)
   if (gPrevT && dt > 0) { // angular speed of the device, lightly filtered (deg/s)
     const v = Math.hypot(wrap(tgt.hdg - gPrevT.hdg), tgt.pitch - gPrevT.pitch) / dt;
@@ -1382,6 +1384,7 @@ function draw() {
   drawPane('shot'); drawPane('orig'); drawTL(); for (const [id, g] of [['g1', g1], ['g2', g2], ['g3', g3], ['g4', g4]]) if ($(id).getClientRects().length && $(id).clientWidth > 40) g(f); /* gauges hidden on a phone */ fvFollow(f); fvTargetFollow(f); fvDraw();
   last = f;
 }
+for (const ev of ['gesturestart', 'gesturechange']) document.addEventListener(ev, e => e.preventDefault(), { passive: false }); // iOS: no pinch zoom of the whole page
 function loop(now) {
   requestAnimationFrame(loop); // first: an error below must not stop the app
   try {
@@ -1433,7 +1436,7 @@ function restoreState() {
 addEventListener('pagehide', saveState); document.addEventListener('visibilitychange', () => { if (document.hidden) saveState(); else checkUpdate(); });
 $('gResume').onclick = () => { $('gResume').hidden = true; gyroStart(); };
 /* new version published? reload by itself (keeps files, time and view), never in the middle of playing or recording */
-const BUILD = '20261225122851';
+const BUILD = '20261225123043';
 let updWait = null;
 function checkUpdate() {
   if (location.protocol === 'file:') return;
