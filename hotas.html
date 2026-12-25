@@ -153,7 +153,10 @@ try { if (!localStorage.getItem(KEY + ':m2')) { for (const c of Object.values(M)
 try { if (!localStorage.getItem('atelier360:hotas:m3')) { // 25/12 (3): button 0 = next frame, button 1 = aim mode, zoom axis inverted, button 2 = Rec
     for (const c of Object.values(M)) { if (c.bind?.t === 'b' && c.bind.i === 0) c.act = 'next'; else if (c.bind?.t === 'b' && c.bind.i === 1) c.act = 'aim'; else if (c.bind?.t === 'b' && c.bind.i === 2 && !c.act) c.act = 'rec'; if (c.act === 'fov') c.inv = !c.inv; }
     localStorage.setItem('atelier360:hotas', JSON.stringify(M)); localStorage.setItem('atelier360:hotas:m3', '1'); } } catch {}
-const USER_INV = { tw: true };
+  try { if (!localStorage.getItem('atelier360:hotas:m4')) { // 25/12 (4): axis 1 inverted
+    for (const c of Object.values(M)) if (c.bind?.t === 'a' && c.bind.i === 1) c.inv = !c.inv;
+    localStorage.setItem('atelier360:hotas', JSON.stringify(M)); localStorage.setItem('atelier360:hotas:m4', '1'); } } catch {}
+const USER_INV = { tw: true, sy: true };
 const USER = { trig: 'next', b2: 'aim', sx: 'hdg', sy: 'pitch', tw: 'fov', thr: 'speed', rk: 'proj' }; // the user's first mapping (25/12)
 const cfg = c => (M[c.id] ||= { bind: c.b, act: USER[c.id] || '', note: '', inv: !!USER_INV[c.id], mode: 'rate' });
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(M)); } catch {} out(); rawN = -1; };

@@ -1330,7 +1330,7 @@ function gpPoll(now) {
 // the user's mapping (hotas.html, same site) wins; empty controls get these suggestions
 const HOTAS_BIND = { trig: ['b', 0], b2: ['b', 1], b3: ['b', 2], b4: ['b', 3], hatU: ['h', 9, -1], hatD: ['h', 9, .14286], hatL: ['h', 9, .71429], hatR: ['h', 9, -.42857],
   sx: ['a', 0], sy: ['a', 1], tw: ['a', 5], se: ['b', 8], st: ['b', 9], b11: ['b', 10], b12: ['b', 11], thr: ['a', 2], rk: ['a', 6], b5: ['b', 4], b6: ['b', 5], b7: ['b', 6], b8: ['b', 7] };
-const HOTAS_INV = { tw: true }; // zoom: twist the other way (25/12)
+const HOTAS_INV = { tw: true, sy: true }; // zoom: twist the other way (25/12)
 const HOTAS_USER = { trig: 'next', b2: 'aim', sx: 'hdg', sy: 'pitch', tw: 'fov', thr: 'speed', rk: 'proj' }; // from the user's hotas.json (25/12)
 const HOTAS_SUGG = { b3: 'rec', b4: 'key', hatL: 'hdgL', hatR: 'hdgR', hatU: 'fwd1', hatD: 'back1', b5: 'play', b6: 'center', b7: 'keyPrev', b8: 'keyNext', se: 'esc', st: 'note', b11: 'sIn', b12: 'sOut' };
 function hotasMigrate(M) { // 25/12: the user asked to swap pitch and roll on the stick
@@ -1341,6 +1341,9 @@ function hotasMigrate(M) { // 25/12: the user asked to swap pitch and roll on th
   try { if (!localStorage.getItem('atelier360:hotas:m3')) { // 25/12 (3): button 0 = next frame, button 1 = aim mode, zoom axis inverted, button 2 = Rec
     for (const c of Object.values(M)) { if (c.bind?.t === 'b' && c.bind.i === 0) c.act = 'next'; else if (c.bind?.t === 'b' && c.bind.i === 1) c.act = 'aim'; else if (c.bind?.t === 'b' && c.bind.i === 2 && !c.act) c.act = 'rec'; if (c.act === 'fov') c.inv = !c.inv; }
     localStorage.setItem('atelier360:hotas', JSON.stringify(M)); localStorage.setItem('atelier360:hotas:m3', '1'); } } catch {}
+  try { if (!localStorage.getItem('atelier360:hotas:m4')) { // 25/12 (4): axis 1 inverted
+    for (const c of Object.values(M)) if (c.bind?.t === 'a' && c.bind.i === 1) c.inv = !c.inv;
+    localStorage.setItem('atelier360:hotas', JSON.stringify(M)); localStorage.setItem('atelier360:hotas:m4', '1'); } } catch {}
   return M;
 }
 function hotasMap() {
@@ -1534,7 +1537,7 @@ function restoreState() {
 addEventListener('pagehide', saveState); document.addEventListener('visibilitychange', () => { if (document.hidden) saveState(); else checkUpdate(); });
 $('gResume').onclick = () => { $('gResume').hidden = true; gyroStart(); };
 /* new version published? reload by itself (keeps files, time and view), never in the middle of playing or recording */
-const BUILD = '20261225130823';
+const BUILD = '20261225131026';
 let updWait = null;
 function checkUpdate() {
   if (location.protocol === 'file:') return;

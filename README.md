@@ -70,7 +70,7 @@ donc lu directement par l'éditeur). Correspondance actuelle :
 | Commande | Action |
 |---|---|
 | Manche gauche/droite (axe 0) | cap : négatif = tourner à gauche |
-| Manche avant/arrière (axe 1) | assiette : positif = regarder vers le haut |
+| Manche avant/arrière (axe 1) | assiette : positif = regarder vers le bas (inversé le 25/12) |
 | Rotation du manche | zoom (sens inversé) |
 | Manette des gaz | vitesse de défilement : en avant = avance, en arrière = recule, au milieu = arrêt (inactive tant qu'elle n'a pas bougé) |
 | Bascule | projection plat → planète |
