@@ -54,3 +54,24 @@ recharge d'elle-même dès que la lecture est en pause, en gardant fichiers, ins
 gyroscope était actif, un bouton « Reprendre le gyroscope » apparaît (iOS exige un appui pour rendre les capteurs).
 Le numéro `BUILD` de index.html est mis à jour à chaque commit par le hook `.git/hooks/pre-commit`.
 
+
+## HOTAS (Thrustmaster T.Flight Hotas X)
+
+Branché en USB, Chrome le voit comme une manette non standard ; l'éditeur le pilote d'après
+[hotas.html](https://antoine123456.github.io/atelier360/hotas.html) (schéma, test en direct, action par commande, même site
+donc lu directement par l'éditeur). Correspondance actuelle :
+
+| Commande | Action |
+|---|---|
+| Manche gauche/droite | roulis |
+| Manche avant/arrière | assiette (avant = regarder plus bas) |
+| Rotation du manche | zoom |
+| Manette des gaz | vitesse de défilement : en avant = avance, en arrière = recule, au milieu = arrêt (inactive tant qu'elle n'a pas bougé) |
+| Bascule | projection plat → planète |
+| Gâchette | mode viser (le manche déplace alors la cible) |
+| *suggéré* 2 (pouce) | poser une clé |
+| *suggéré* 3 / 4 (tête) | suivre la cible / horizon à plat |
+| *suggéré* chapeau ← → | cap (tourne tant qu'on tient) |
+| *suggéré* chapeau ↑ ↓ | image suivante / précédente (répété si maintenu) |
+| *suggéré* gaz 5 / 6 / 7 / 8 | lecture-pause / recentrer / clé précédente / clé suivante |
+| *suggéré* socle SE / ST / 11 / 12 | Échap / note / début de scène / fin de scène |

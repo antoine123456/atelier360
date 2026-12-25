@@ -71,7 +71,7 @@ svg{width:100%;height:auto;display:block;user-select:none}
       <path class="shell" d="M640 240 Q620 120 680 80 Q720 58 770 80 Q815 110 790 240 Z"/></g>
       <g id="ctl"></g>
     </svg>
-    <p class="hint">Les flèches sont les axes (manche, rotation, gaz, bascule). Les numéros correspondent aux boutons du HOTAS. Si un numéro ne tombe pas sur le bon bouton physique, utilisez « Associer » puis appuyez sur le vrai bouton.</p>
+    <p class="hint">En gris « (suggéré) » : ce que l’éditeur fait si vous ne choisissez rien (« désactivé » pour l’empêcher). Les flèches sont les axes (manche, rotation, gaz, bascule). Les numéros correspondent aux boutons du HOTAS. Si un numéro ne tombe pas sur le bon bouton physique, utilisez « Associer » puis appuyez sur le vrai bouton.</p>
   </section>
   <div class="side">
     <section class="card" id="ed">
@@ -85,6 +85,7 @@ svg{width:100%;height:auto;display:block;user-select:none}
         <label style="margin:0"><input type="radio" name="mode" value="rate" checked> vitesse</label>
         <label style="margin:0"><input type="radio" name="mode" value="pos"> position</label>
       </div>
+      <p id="sug" class="hint" style="margin:6px 0 0"></p>
       <label for="note">Note pour Claude</label>
       <textarea id="note" disabled placeholder="ex. : maintenu = modificateur, double appui = …"></textarea>
     </section>
@@ -96,7 +97,7 @@ svg{width:100%;height:auto;display:block;user-select:none}
     <section class="card">
       <h2>Transmettre</h2>
       <div class="row" style="display:flex;gap:8px;flex-wrap:wrap">
-        <button class="pri" id="copy">Copier pour Claude</button><button id="dl">Télécharger</button><button id="reset">Tout effacer</button>
+        <button class="pri" id="copy">Copier pour Claude</button><button id="dl">Télécharger</button><button id="acc">Accepter les suggestions</button><button id="reset">Tout effacer</button>
       </div>
       <textarea id="out" readonly aria-label="Correspondance HOTAS (JSON)"></textarea>
     </section>
@@ -130,15 +131,25 @@ const C = [
   { id: 'b7', u: 200, name: 'Gaz bouton 7', kind: 'btn', b: { t: 'b', i: 6 }, shape: ['circle', 235, 240, 14], lab: '7', ax: 250, ay: 180 },
   { id: 'b8', u: 200, name: 'Gaz bouton 8', kind: 'btn', b: { t: 'b', i: 7 }, shape: ['circle', 240, 290, 14], lab: '8', ax: 250, ay: 340 },
 ];
-const ACT_AX = [['', '— rien —'], ['hdg', 'Cap (tourner gauche / droite)'], ['pitch', 'Assiette (haut / bas)'], ['roll', 'Roulis'], ['fov', 'Zoom (champ)'], ['proj', 'Projection plat → planète'], ['speed', 'Vitesse de lecture (avance / recul)'], ['scrub', 'Position dans le temps'], ['aimX', 'Cible : gauche / droite'], ['aimY', 'Cible : haut / bas'], ['other', 'Autre (voir note)']];
-const ACT_BT = [['', '— rien —'], ['play', 'Lecture / pause'], ['next', 'Image suivante'], ['prev', 'Image précédente'], ['fwd1', '+1 s'], ['back1', '−1 s'], ['key', 'Poser une clé'], ['keyDel', 'Supprimer la clé'], ['keyNext', 'Clé suivante'], ['keyPrev', 'Clé précédente'],
+const ACT_AX = [['', '— suggestion / rien —'], ['off', 'désactivé'], ['hdg', 'Cap (tourner gauche / droite)'], ['pitch', 'Assiette (haut / bas)'], ['roll', 'Roulis'], ['fov', 'Zoom (champ)'], ['proj', 'Projection plat → planète'], ['speed', 'Vitesse de lecture (avance / recul)'], ['scrub', 'Position dans le temps'], ['aimX', 'Cible : gauche / droite'], ['aimY', 'Cible : haut / bas'], ['other', 'Autre (voir note)']];
+const ACT_BT = [['', '— suggestion / rien —'], ['off', 'désactivé'], ['play', 'Lecture / pause'], ['next', 'Image suivante'], ['prev', 'Image précédente'], ['fwd1', '+1 s'], ['back1', '−1 s'], ['key', 'Poser une clé'], ['keyDel', 'Supprimer la clé'], ['keyNext', 'Clé suivante'], ['keyPrev', 'Clé précédente'],
   ['aim', 'Mode viser (cible)'], ['follow', 'Suivre la cible on/off'], ['plan', 'Suivre le plan on/off'], ['level', 'Remettre l’horizon à plat'], ['center', 'Recentrer la vue'],
+  ['hdgL', 'Tourner à gauche (maintenu)'], ['hdgR', 'Tourner à droite (maintenu)'], ['pitchU', 'Regarder plus haut (maintenu)'], ['pitchD', 'Regarder plus bas (maintenu)'], ['zoomIn', 'Zoomer (maintenu)'], ['zoomOut', 'Dézoomer (maintenu)'],
   ['pFlat', 'Projection : plat'], ['pFish', 'Projection : fisheye'], ['pPlanet', 'Projection : planète'], ['pTunnel', 'Projection : tunnel'],
   ['sIn', 'Début de scène'], ['sOut', 'Fin de scène'], ['note', 'Note'], ['esc', 'Échap / outil clic'], ['shift', 'Modificateur (change les autres)'], ['other', 'Autre (voir note)']];
 const AXN = Object.fromEntries(ACT_AX), BTN = Object.fromEntries(ACT_BT);
+/* suggestions (by where each control sits on the HOTAS X): used by the editor when a control has no action */
+const SUGG = {
+  b2: ['key', 'pouce, sous la main au repos : l’action la plus fréquente'],
+  b3: ['follow', 'tête, à droite du pouce'], b4: ['level', 'tête, à l’arrière : horizon à plat'],
+  hatL: ['hdgL', 'le cap n’a pas d’axe : chapeau ← → le tourne en continu'], hatR: ['hdgR', ''],
+  hatU: ['next', 'chapeau ↑ ↓ : image par image, répété si maintenu'], hatD: ['prev', ''],
+  b5: ['play', 'main gauche, pouce sur la manette des gaz'], b6: ['center', ''], b7: ['keyPrev', 'naviguer de clé en clé'], b8: ['keyNext', ''],
+  se: ['esc', 'socle : actions rares'], st: ['note', ''], b11: ['sIn', 'début / fin de scène'], b12: ['sOut', ''] };
 
 let M = {}; try { M = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch {}
-const cfg = c => (M[c.id] ||= { bind: c.b, act: '', note: '', inv: false, mode: 'rate' });
+const USER = { trig: 'aim', sx: 'roll', sy: 'pitch', tw: 'fov', thr: 'speed', rk: 'proj' }; // the user's first mapping (25/12)
+const cfg = c => (M[c.id] ||= { bind: c.b, act: USER[c.id] || '', note: '', inv: false, mode: 'rate' });
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(M)); } catch {} out(); };
 
 /* drawing */
@@ -163,7 +174,8 @@ for (const c of C) {
 }
 function label(c) {
   const m = cfg(c), t = G[c.id].t, txt = (c.kind === 'axis' ? AXN : BTN)[m.act];
-  t.textContent = (m.act ? txt : c.name) + (m.note ? ' ✎' : '');
+  const sg = !m.act && SUGG[c.id];
+  t.textContent = (m.act ? txt : sg ? '(suggéré) ' + BTN[sg[0]] : c.name) + (m.note ? ' ✎' : '');
   t.classList.toggle('none', !m.act);
 }
 C.forEach(label);
@@ -175,7 +187,8 @@ function pick(id) {
   for (const c of C) G[c.id].k.classList.toggle('sel', c.id === id);
   $('edT').textContent = cur.name;
   $('act').innerHTML = (cur.kind === 'axis' ? ACT_AX : ACT_BT).map(([v, n]) => `<option value="${v}">${n}</option>`).join('');
-  $('act').value = m.act; $('note').value = m.note; $('inv').checked = !!m.inv;
+  $('act').value = m.act; $('note').value = m.note;
+  $('sug').textContent = SUGG[id] ? `Suggestion : ${BTN[SUGG[id][0]]}${SUGG[id][1] ? ' — ' + SUGG[id][1] : ''}` : ''; $('inv').checked = !!m.inv;
   document.querySelector(`input[name=mode][value=${m.mode || 'rate'}]`).checked = true;
   $('axo').hidden = cur.kind !== 'axis';
   for (const i of ['act', 'note', 'learn']) $(i).disabled = false;
@@ -246,6 +259,7 @@ function out() { $('out').value = JSON.stringify(data(), null, 1); }
 out();
 $('copy').onclick = async () => { out(); try { await navigator.clipboard.writeText($('out').value); $('copy').textContent = 'Copié ✓'; } catch { $('out').select(); document.execCommand('copy'); $('copy').textContent = 'Copié ✓'; } setTimeout(() => $('copy').textContent = 'Copier pour Claude', 1500); };
 $('dl').onclick = () => { out(); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([$('out').value], { type: 'application/json' })); a.download = 'hotas_atelier360.json'; a.click(); };
+$('acc').onclick = () => { for (const c of C) { const m = cfg(c); if (!m.act && SUGG[c.id]) m.act = SUGG[c.id][0]; } save(); C.forEach(label); if (cur) pick(cur.id); };
 $('reset').onclick = () => { if (confirm('Effacer toutes les actions et notes ?')) { M = {}; save(); C.forEach(label); if (cur) pick(cur.id); } };
 }
 </script>

@@ -1209,7 +1209,7 @@ function gpPoll(now) {
   let pads;
   try { pads = [...(navigator.getGamepads?.() || [])].filter(p => p && p.connected); } catch { gpStatus('· manette bloquée par le navigateur'); return; }
   const p = pads.filter(p => p.mapping === 'standard').sort((a, b) => b.timestamp - a.timestamp)[0];
-  if (!p) { gpStatus(pads.length ? '· manette non reconnue' : aimMode ? '⌖ glissez ou touchez pour placer la cible' : ''); gpPos = null; gpPrev = {}; return; }
+  if (!p) { if (hotasPad(pads)) { gpPrev = {}; return; } gpStatus(pads.length ? '· manette non reconnue' : aimMode ? '⌖ glissez ou touchez pour placer la cible' : ''); gpPos = null; gpPrev = {}; return; }
   gpStatus(aimMode ? '· déplacement du cercle' : '· manette connectée');
   const down = n => !!p.buttons[GP[n]]?.pressed, was = gpPrev, cur = {};
   for (const n in GP) cur[n] = down(n);
@@ -1247,6 +1247,104 @@ function gpPoll(now) {
   if (hit('tri')) gpComment();
 }
 
+/* ---------- HOTAS (non-standard joystick, e.g. Thrustmaster T.Flight Hotas X), mapped in hotas.html ---------- */
+// the user's mapping (hotas.html, same site) wins; empty controls get these suggestions
+const HOTAS_BIND = { trig: ['b', 0], b2: ['b', 1], b3: ['b', 2], b4: ['b', 3], hatU: ['h', 9, -1], hatD: ['h', 9, .14286], hatL: ['h', 9, .71429], hatR: ['h', 9, -.42857],
+  sx: ['a', 0], sy: ['a', 1], tw: ['a', 5], se: ['b', 8], st: ['b', 9], b11: ['b', 10], b12: ['b', 11], thr: ['a', 2], rk: ['a', 6], b5: ['b', 4], b6: ['b', 5], b7: ['b', 6], b8: ['b', 7] };
+const HOTAS_USER = { trig: 'aim', sx: 'roll', sy: 'pitch', tw: 'fov', thr: 'speed', rk: 'proj' }; // from the user's hotas.json (25/12)
+const HOTAS_SUGG = { b2: 'key', b3: 'follow', b4: 'level', hatL: 'hdgL', hatR: 'hdgR', hatU: 'next', hatD: 'prev', b5: 'play', b6: 'center', b7: 'keyPrev', b8: 'keyNext', se: 'esc', st: 'note', b11: 'sIn', b12: 'sOut' };
+function hotasMap() {
+  let M = {}; try { M = JSON.parse(localStorage.getItem('atelier360:hotas') || '{}'); } catch {}
+  return Object.entries(HOTAS_BIND).map(([id, [t, i, v]]) => {
+    const m = M[id] || {}, kind = HOTAS_BIND[id][0] === 'a' ? 'axis' : 'btn';
+    return { id, kind, bind: m.bind || { t, i, v }, act: m.act || (M[id] ? '' : HOTAS_USER[id]) || HOTAS_SUGG[id] || '', inv: !!m.inv, mode: m.mode || 'rate' };
+  });
+}
+let HM = hotasMap(); addEventListener('storage', e => { if (e.key === 'atelier360:hotas') HM = hotasMap(); });
+let hoPrev = {}, hoT = 0, hoRep = {}, hoThr0 = null, hoThrOn = false, hoPos = null;
+const hotasPad = pads => pads.find(p => p.mapping !== 'standard' && /hotas|thrustmaster|044f/i.test(p.id)) || null;
+function hotasPoll(now) {
+  const dt = Math.min(.05, (now - hoT) / 1000 || 0); hoT = now;
+  let pads; try { pads = [...(navigator.getGamepads?.() || [])].filter(p => p && p.connected); } catch { return; }
+  const p = hotasPad(pads); if (!p) { hoPrev = {}; return; }
+  gpStatus(aimMode ? '· HOTAS : le manche déplace la cible' : '· HOTAS connecté');
+  const raw = c => { const b = c.bind; if (b.t === 'b') return p.buttons[b.i]?.pressed ? 1 : 0; const v = p.axes[b.i] ?? 0; if (b.t === 'h') return Math.abs(v - b.v) < .08 ? 1 : 0; return v; };
+  const ax = c => { let v = raw(c); if (Math.abs(v) > 1.01) return 0; v = Math.abs(v) < .06 ? 0 : Math.sign(v) * (Math.abs(v) - .06) / .94; return c.inv ? -v : v; };
+  const cur = {}; for (const c of HM) if (c.kind === 'btn') cur[c.id] = raw(c);
+  const was = hoPrev; hoPrev = cur;
+  const pop = $('pop').style.display === 'block';
+  const span = Math.min(fvs.fov, 180) * .9 * dt; // full deflection: about one field of view per second
+  let aimDx = 0, aimDy = 0;
+  // axes
+  for (const c of HM) {
+    if (c.kind !== 'axis' || !c.act || pop) continue;
+    if (c.act === 'speed') { // throttle: forward plays forward, back plays backward, the middle stops; waits until it is moved once
+      const v = -raw(c) * (c.inv ? -1 : 1);
+      if (hoThr0 == null) hoThr0 = v; if (!hoThrOn && Math.abs(v - hoThr0) > .05) hoThrOn = true;
+      if (!hoThrOn) continue;
+      const dz = .12, r = Math.abs(v) < dz ? 0 : Math.sign(v) * ((Math.abs(v) - dz) / (1 - dz)) ** 2 * GP_SCRUB;
+      if (r) {
+        if (hoPos == null) hoPos = frame() + .5;
+        hoPos = gpClamp(hoPos + r * fps * dt, 0, N - .01);
+        const f = Math.floor(hoPos); if (f !== frame() && !vs.seeking && !vo.seeking) seek(f);
+      } else if (hoPos != null) { const f = Math.floor(hoPos); hoPos = null; if (f !== frame()) seek(f); }
+      continue;
+    }
+    if (c.act === 'scrub') { const f = Math.round((ax(c) + 1) / 2 * (N - 1)); if (f !== frame() && !vs.seeking) seek(f); continue; }
+    const v = ax(c); if (!v && c.mode !== 'pos') continue;
+    if (aimMode && (c.act === 'roll' || c.act === 'hdg' || c.act === 'aimX')) { aimDx += v; continue; }
+    if (aimMode && (c.act === 'pitch' || c.act === 'aimY')) { aimDy += -v; continue; }
+    if (c.mode === 'pos') {
+      const P = { hdg: { hdg: v * 180 }, pitch: { pitch: v * 90 }, roll: { roll: v * 60 }, fov: { fov: 20 + (v + 1) / 2 * 150 }, proj: { d: (v + 1) / 2 } }[c.act];
+      if (P) fvSet({ ...fvs, ...P }, false); continue;
+    }
+    if (c.act === 'hdg') viewNudge(v * span, 0);
+    else if (c.act === 'pitch') viewNudge(0, v * span); // flight style: stick forward = look down
+    else if (c.act === 'roll') fvSet({ ...fvs, roll: gpClamp(fvs.roll + v * GP_ROLL * dt, -60, 60) }, false);
+    else if (c.act === 'fov') { fvSet({ ...fvs, fov: gpClamp(fvs.fov * Math.exp(v * GP_ZOOM * dt), 20, 300) }, false); if (gyroOn) gFovShow(); }
+    else if (c.act === 'proj') fvSet({ ...fvs, d: gpClamp(fvs.d + v * .8 * dt, 0, 1) }, false);
+    else if (c.act === 'aimX') aimDx += v; else if (c.act === 'aimY') aimDy -= v;
+  }
+  if (aimMode) { if (aimDx || aimDy) aimMove(aimDx * 1.2 * dt, aimDy * 1.2 * dt); else if (aimMoved && !fvPts.size) aimSave(); }
+  // buttons
+  for (const c of HM) {
+    if (c.kind !== 'btn' || !c.act) continue;
+    const on = cur[c.id], hit = on && !was[c.id];
+    if (pop) { if (hit && c.act === 'esc') $('popIn').onkeydown?.({ key: 'Escape', stopPropagation() {} }); else if (hit && (c.act === 'note' || c.act === 'key' || c.act === 'aim')) $('popIn').onkeydown?.({ key: 'Enter', stopPropagation() {} }); continue; }
+    // held: continuous
+    if (on) {
+      if (c.act === 'hdgL') viewNudge(-span, 0); else if (c.act === 'hdgR') viewNudge(span, 0);
+      else if (c.act === 'pitchU') viewNudge(0, span); else if (c.act === 'pitchD') viewNudge(0, -span);
+      else if (c.act === 'zoomIn' || c.act === 'zoomOut') fvSet({ ...fvs, fov: gpClamp(fvs.fov * Math.exp((c.act === 'zoomIn' ? -1 : 1) * GP_ZOOM * dt), 20, 300) }, false);
+    }
+    // repeat while held (frame / second steps)
+    const rep = { next: 1, prev: -1, fwd1: Math.round(fps), back1: -Math.round(fps) }[c.act];
+    if (rep) {
+      if (hit) { seek(frame() + rep); hoRep[c.id] = now + 350; }
+      else if (on && now > (hoRep[c.id] || Infinity) && !vs.seeking) { seek(frame() + rep); hoRep[c.id] = now + 1000 / 15; }
+      continue;
+    }
+    if (!hit) continue;
+    switch (c.act) {
+      case 'play': $('play').click(); break;
+      case 'key': fvAddKey(); break;
+      case 'keyDel': { const k = keyAt(frame()); if (k) { remove('keys', k.id); draw(); } break; }
+      case 'keyNext': gpJump(1, true); break;
+      case 'keyPrev': gpJump(-1, true); break;
+      case 'aim': aimToggle(); break;
+      case 'follow': { const t = $('fvTarget'); t.checked = !t.checked; t.onchange({ target: t }); break; }
+      case 'plan': { const t = $('fvFollow'); t.checked = !t.checked; if (t.checked) $('fvTarget').checked = false; fvFollow(frame()); break; }
+      case 'level': fvSet({ ...fvs, roll: 0 }, false); break;
+      case 'center': if (gyroOn) $('gZero').click(); else fvSet({ ...fvs, pitch: 0, roll: 0 }, false); break;
+      case 'pFlat': case 'pFish': case 'pPlanet': case 'pTunnel': fvSet({ ...fvs, ...PRE[{ pFlat: 'flat', pFish: 'fish', pPlanet: 'planet', pTunnel: 'tunnel' }[c.act]], roll: 0 }, false); break;
+      case 'sIn': markIn(); break;
+      case 'sOut': markOut(); break;
+      case 'note': gpComment(); break;
+      case 'esc': document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); break;
+    }
+  }
+}
+
 /* ---------- loop ---------- */
 function setTab(on, keep) {
   document.body.classList.toggle('tab', on); $('tabB').setAttribute('aria-pressed', on);
@@ -1273,7 +1371,7 @@ function draw() {
 function loop(now) {
   requestAnimationFrame(loop); // first: an error below must not stop the app
   try {
-    if (D) { gpPoll(now); joyTick(now); }
+    if (D) { gpPoll(now); hotasPoll(now); joyTick(now); }
     if (D && gyroOn) gyroTick(now); else if (D && voNew) fvDraw(); // a new 360 frame: show it with its own rotation
     if (D && !vs.paused) {
       if (Math.abs(vo.currentTime - vs.currentTime) > .08) vo.currentTime = vs.currentTime;
@@ -1321,7 +1419,7 @@ function restoreState() {
 addEventListener('pagehide', saveState); document.addEventListener('visibilitychange', () => { if (document.hidden) saveState(); else checkUpdate(); });
 $('gResume').onclick = () => { $('gResume').hidden = true; gyroStart(); };
 /* new version published? reload by itself (keeps files, time and view), never in the middle of playing or recording */
-const BUILD = '20261225115140';
+const BUILD = '20261225121628';
 let updWait = null;
 function checkUpdate() {
   if (location.protocol === 'file:') return;
