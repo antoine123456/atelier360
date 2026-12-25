@@ -892,7 +892,8 @@ function rotM(y, p, r) { // same as shots.rot: Rz(yaw) Ry(pitch) Rx(roll), degre
 }
 /* aim setpoint: a direction in the levelled scene, drawn as a black circle on the free view */
 let aim = null, aimMode = false; // null: not set yet, the circle sits where the shot looks
-const aimNow = () => (aimMode && aim) || manualAt(frame())?.aim || aim || { hdg: val(frame(), 'view_hdg'), pitch: val(frame(), 'view_pitch') };
+const aimNow = () => (hoRec && viewToAim(0, 0)) || (aimMode && aim) || // Rec HOTAS: the target is the centre, whatever the keys say
+   manualAt(frame())?.aim || aim || { hdg: val(frame(), 'view_hdg'), pitch: val(frame(), 'view_pitch') };
 const fvFocal = () => { const hh = rad(Math.min(fvs.fov, 359) / 2); return (fvs.d + Math.cos(hh)) / Math.sin(hh); };
 function aimToView(a) { // -> [x, y] in half-widths from the centre, y up; null when it cannot be seen
   const M = rotM(fvs.hdg, fvs.pitch, fvs.roll), h = rad(a.hdg), p = rad(a.pitch), v = [Math.cos(p) * Math.cos(h), Math.cos(p) * Math.sin(h), Math.sin(p)];
@@ -1355,12 +1356,13 @@ function hotasMap() {
   });
 }
 let HM = hotasMap(); addEventListener('storage', e => { if (e.key === 'atelier360:hotas') HM = hotasMap(); });
-let hoRec = false, hoRecF = -1, hoAx = null, hoMsgT = 0, hoPrev = {}, hoT = 0, hoRep = {}, hoThr0 = null, hoThrOn = false, hoPos = null;
+var hoRec = false, hoRecF = -1; let hoAx = null, hoMsgT = 0, hoPrev = {}, hoT = 0, hoRep = {}, hoThr0 = null, hoThrOn = false, hoPos = null;
 const hotasPad = pads => pads.find(p => p.mapping !== 'standard' && /hotas|thrustmaster|044f/i.test(p.id)) || null;
 function hotasRec(on) {
   hoRec = on; hoRecF = -1;
   if (on) { if (aimMode) aimToggle(); $('fvFollow').checked = false; $('fvTarget').checked = false; $('fvmsg').textContent = '● REC : pilotez, la cible reste au centre ; lancez la lecture ou les gaz'; }
-  else { gyroFlush(); $('fvmsg').textContent = 'Suivi HOTAS enregistré'; draw(); }
+  else { gyroFlush(); $('fvmsg').textContent = 'Suivi HOTAS enregistré'; }
+  fvDraw(); drawPane('orig');
   setTimeout(() => $('fvmsg').textContent = '', 2500);
 }
 function hotasPoll(now) {
@@ -1537,7 +1539,7 @@ function restoreState() {
 addEventListener('pagehide', saveState); document.addEventListener('visibilitychange', () => { if (document.hidden) saveState(); else checkUpdate(); });
 $('gResume').onclick = () => { $('gResume').hidden = true; gyroStart(); };
 /* new version published? reload by itself (keeps files, time and view), never in the middle of playing or recording */
-const BUILD = '20261225131026';
+const BUILD = '20261225132442';
 let updWait = null;
 function checkUpdate() {
   if (location.protocol === 'file:') return;
