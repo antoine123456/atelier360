@@ -169,8 +169,11 @@ try { if (!localStorage.getItem('atelier360:hotas:m3')) { // 25/12 (3): button 0
   try { if (!localStorage.getItem('atelier360:hotas:m9')) { // 25/12 (9): base 11 = Rec on/off, 12 = delete the recording, SE = play the recording; head 3, 4 and throttle 6 cleared
     for (const c of Object.values(M)) { if (c.bind?.t !== 'b') continue; const a = { 10: 'rec', 11: 'recDel', 8: 'replay', 2: '', 3: '', 5: '' }[c.bind.i]; if (a !== undefined) c.act = a; }
     localStorage.setItem('atelier360:hotas', JSON.stringify(M)); localStorage.setItem('atelier360:hotas:m9', '1'); } } catch {}
+  try { if (!localStorage.getItem('atelier360:hotas:m10')) { // 25/12 (10): throttle 6 = next tracking mode (was 7), throttle 7 = add a key
+    for (const c of Object.values(M)) { if (c.bind?.t !== 'b') continue; if (c.bind.i === 5) c.act = 'trk'; else if (c.bind.i === 6) c.act = 'key'; }
+    localStorage.setItem('atelier360:hotas', JSON.stringify(M)); localStorage.setItem('atelier360:hotas:m10', '1'); } } catch {}
 const USER_INV = { tw: true, sy: true };
-const USER = { trig: 'next', b2: 'hatMode', b5: 'projCycle', b7: 'trk', b8: 'play', se: 'replay', b11: 'rec', b12: 'recDel', sx: 'hdg', sy: 'pitch', tw: 'fov', thr: 'speed', rk: 'proj' }; // the user's first mapping (25/12)
+const USER = { trig: 'next', b2: 'hatMode', b5: 'projCycle', b6: 'trk', b7: 'key', b8: 'play', se: 'replay', b11: 'rec', b12: 'recDel', sx: 'hdg', sy: 'pitch', tw: 'fov', thr: 'speed', rk: 'proj' }; // the user's first mapping (25/12)
 const cfg = c => (M[c.id] ||= { bind: c.b, act: USER[c.id] || '', note: '', inv: !!USER_INV[c.id], mode: 'rate' });
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(M)); } catch {} out(); rawN = -1; };
 

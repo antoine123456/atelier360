@@ -79,7 +79,8 @@ donc lu directement par l'éditeur). Correspondance actuelle :
 | Pouce (« 2 » du schéma) | flèches : mode temps ↔ mouvement (affiché dans le HUD : ✛ temps / ✛ mouvement) |
 | Chapeau, mode temps | ↑ ↓ : +1 s / −1 s · ← → : clé précédente / suivante |
 | Chapeau, mode mouvement | ← → : tourner · ↑ ↓ : regarder plus haut / plus bas |
-| Gaz 7 | 🎯 suivi suivant (tête → mouvement → skis → pente → regard → personne) ; le cycle repasse par « libre » |
+| Gaz 6 | 🎯 suivi suivant (tête → mouvement → skis → pente → regard → personne) ; le cycle repasse par « libre » |
+| Gaz 7 | ◆ poser une clé à l'image courante (vue libre actuelle) |
 | Gaz 8 | lecture / pause |
 | Gaz 5 | projection suivante : plat → fisheye → planète → tunnel (touche P) |
 | Socle 11 | ● Rec : lancer / arrêter l'enregistrement du suivi (la cible, rond noir, reste au centre ; « ● REC » en gros sur la vue) |
@@ -104,7 +105,7 @@ Un second appui arrête et sauvegarde.
 
 ## Suivi d'un point d'intérêt (🎯)
 
-Bouton **🎯 Suivi** (vue libre et mode gyroscope), touche **S** (Maj+S en arrière), bouton 7 des gaz :
+Bouton **🎯 Suivi** (vue libre et mode gyroscope), touche **S** (Maj+S en arrière), bouton 6 des gaz :
 libre → **tête** → **mouvement** → **skis** → **pente** → **regard** → **personne**. La vue se centre sur le point (losange vert) et le suit ;
 toutes les rotations (manche, chapeau, joystick, doigt, curseurs, gyroscope) deviennent un décalage autour de ce point,
 gardé quand il bouge. Exception : le **manche du HOTAS** fait regarder autour du point comme un ressort
