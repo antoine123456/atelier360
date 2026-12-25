@@ -64,6 +64,11 @@ body.tab:not(.gyro) #joy{width:84px;height:84px;right:8px;bottom:8px}
 #joy.on{border-color:var(--acc)}
 #gpS{position:absolute;left:8px;top:6px;color:#fff;font-size:12px;text-shadow:0 1px 2px #000;pointer-events:none}
 #fvmsg{position:absolute;inset:auto 8px 8px;color:#fff;font-size:12px;text-shadow:0 1px 2px #000}
+#recBig{display:none;position:absolute;left:50%;top:10%;transform:translateX(-50%);padding:10px 22px;border-radius:12px;background:#000a;color:#ff3b3b;text-align:center;pointer-events:none;z-index:3}
+#recBig b{display:block;font-size:clamp(28px,6vw,64px);letter-spacing:.05em;animation:recBlink 1.2s steps(2) infinite}
+#recBig small{display:block;color:#fff;font-size:14px;margin-top:4px}
+#recBig.warn b{color:#ffd23d;font-size:clamp(18px,3vw,30px);animation:none}
+@keyframes recBlink{50%{opacity:.35}}
 .fvctl{display:flex;flex-direction:column;gap:0;font-size:13px}
 .fvctl .chk{display:flex;gap:6px;color:var(--ink)}
 .fvctl label{display:grid;grid-template-columns:62px minmax(0,1fr) 44px;align-items:center;gap:4px;color:var(--mute);min-height:24px}
@@ -316,7 +321,7 @@ body.tab.phone .fvctl label{flex:1 1 100%;min-height:38px}
   </section>
 
   <section class="pane free" aria-label="Vue libre">
-    <div class="fvbox"><canvas id="fv" aria-label="Vue libre du 360 : glisser pour orienter, molette pour zoomer"></canvas><canvas id="fvo"></canvas><span id="gpS"></span><span id="fvmsg"></span><div id="joy" role="application" aria-label="Joystick : tourner la vue (le doigt hors du cercle continue de tourner)"><i></i></div></div>
+    <div class="fvbox"><canvas id="fv" aria-label="Vue libre du 360 : glisser pour orienter, molette pour zoomer"></canvas><canvas id="fvo"></canvas><span id="gpS"></span><span id="fvmsg"></span><div id="recBig" aria-live="polite"></div><div id="joy" role="application" aria-label="Joystick : tourner la vue (le doigt hors du cercle continue de tourner)"><i></i></div></div>
     <div class="fvctl">
       <h2 title="Glisser pour orienter, molette pour le champ">Vue libre</h2>
       <label class="chk"><input type="checkbox" id="fvFollow" checked> suivre le plan</label>
@@ -1498,8 +1503,8 @@ function gpPoll(now) {
 const HOTAS_BIND = { trig: ['b', 0], b2: ['b', 1], b3: ['b', 2], b4: ['b', 3], hatU: ['h', 9, -1], hatD: ['h', 9, .14286], hatL: ['h', 9, .71429], hatR: ['h', 9, -.42857],
   sx: ['a', 0], sy: ['a', 1], tw: ['a', 5], se: ['b', 8], st: ['b', 9], b11: ['b', 10], b12: ['b', 11], thr: ['a', 2], rk: ['a', 6], b5: ['b', 4], b6: ['b', 5], b7: ['b', 6], b8: ['b', 7] };
 const HOTAS_INV = { tw: true, sy: true }; // zoom: twist the other way (25/12)
-const HOTAS_USER = { trig: 'next', b2: 'hatMode', b4: 'aim', b5: 'projCycle', b7: 'trk', b8: 'play', sx: 'hdg', sy: 'pitch', tw: 'fov', thr: 'speed', rk: 'proj' }; // from the user's hotas.json (25/12)
-const HOTAS_SUGG = { b3: 'rec', hatL: 'hdgL', hatR: 'hdgR', hatU: 'fwd1', hatD: 'back1', b6: 'center', se: 'esc', st: 'note', b11: 'sIn', b12: 'sOut' };
+const HOTAS_USER = { trig: 'next', b2: 'hatMode', b5: 'projCycle', b7: 'trk', b8: 'play', se: 'replay', b11: 'rec', b12: 'recDel', sx: 'hdg', sy: 'pitch', tw: 'fov', thr: 'speed', rk: 'proj' }; // from the user's hotas.json (25/12)
+const HOTAS_SUGG = { hatL: 'hdgL', hatR: 'hdgR', hatU: 'fwd1', hatD: 'back1', st: 'note' };
 function hotasMigrate(M) { // 25/12: the user asked to swap pitch and roll on the stick
   try { if (!localStorage.getItem('atelier360:hotas:m1')) { if (M.sx?.act === 'roll' && M.sy?.act === 'pitch') { M.sx.act = 'pitch'; M.sy.act = 'roll'; localStorage.setItem('atelier360:hotas', JSON.stringify(M)); } localStorage.setItem('atelier360:hotas:m1', '1'); } } catch {}
   try { if (!localStorage.getItem('atelier360:hotas:m2')) { // 25/12 (2): axis 0 = heading, negative turns left; axis 1 = pitch, positive looks up
@@ -1523,6 +1528,9 @@ function hotasMigrate(M) { // 25/12: the user asked to swap pitch and roll on th
   try { if (!localStorage.getItem('atelier360:hotas:m8')) { // 25/12 (8): throttle button 8 = play / pause
     for (const c of Object.values(M)) if (c.bind?.t === 'b' && c.bind.i === 7) c.act = 'play';
     localStorage.setItem('atelier360:hotas', JSON.stringify(M)); localStorage.setItem('atelier360:hotas:m8', '1'); } } catch {}
+  try { if (!localStorage.getItem('atelier360:hotas:m9')) { // 25/12 (9): base 11 = Rec on/off, 12 = delete the recording, SE = play the recording; head 3, 4 and throttle 6 cleared
+    for (const c of Object.values(M)) { if (c.bind?.t !== 'b') continue; const a = { 10: 'rec', 11: 'recDel', 8: 'replay', 2: '', 3: '', 5: '' }[c.bind.i]; if (a !== undefined) c.act = a; }
+    localStorage.setItem('atelier360:hotas', JSON.stringify(M)); localStorage.setItem('atelier360:hotas:m9', '1'); } } catch {}
   return M;
 }
 function hotasMap() {
@@ -1549,11 +1557,26 @@ function hatToggle() {
   $('fvmsg').textContent = hoHat === 'move' ? '✛ Flèches : mouvement (← → tourner, ↑ ↓ haut / bas)' : '✛ Flèches : temps (↑ ↓ ±1 s, ← → clé à clé)';
   clearTimeout(hoMsgT); hoMsgT = setTimeout(() => $('fvmsg').textContent = '', 2000);
 }
+let recDelT = 0;
+function recDel() { // delete the recorded track: press twice within 3 s
+  const n = Object.keys(G).length;
+  if (!n) { recHud(); $('fvmsg').textContent = 'Aucun enregistrement à supprimer'; clearTimeout(hoMsgT); hoMsgT = setTimeout(() => $('fvmsg').textContent = '', 2000); return; }
+  if (performance.now() - recDelT > 3000) { recDelT = performance.now(); recHud(`Supprimer l'enregistrement (${n} images) ? Appuyez encore sur 12`); setTimeout(() => { if (performance.now() - recDelT >= 2990) { recDelT = 0; recHud(); } }, 3000); return; }
+  recDelT = 0; if (hoRec) hoRecF = -1; gyroClear(); recHud('Enregistrement supprimé'); setTimeout(() => recHud(), 1500);
+}
+function recHud(msg) { // big REC banner over the free view while recording (and the delete confirmation)
+  const e = $('recBig'); if (!e) return;
+  const on = hoRec || !!msg;
+  e.style.display = on ? 'block' : 'none';
+  e.innerHTML = msg ? `<b>${msg}</b>` : '<b>● REC</b><small>11 : arrêter · 12 : supprimer l’enregistrement</small>';
+  e.classList.toggle('warn', !!msg);
+}
 function hotasRec(on) {
   hoRec = on; hoRecF = -1;
   if (on) { if (aimMode) aimToggle(); $('fvFollow').checked = false; $('fvTarget').checked = false; $('fvmsg').textContent = '● REC : pilotez, la cible reste au centre ; lancez la lecture ou les gaz'; }
   else { gyroFlush(); $('fvmsg').textContent = 'Suivi HOTAS enregistré'; }
   fvDraw(); drawPane('orig');
+  recHud();
   setTimeout(() => $('fvmsg').textContent = '', 2500);
 }
 function hotasPoll(now) {
@@ -1650,6 +1673,7 @@ function hotasPoll(now) {
       case 'keyPrev': gpJump(-1, true); break;
       case 'aim': aimToggle(); break;
       case 'rec': hotasRec(!hoRec); break;
+      case 'recDel': recDel(); break;
       case 'hatMode': hatToggle(); break;
       case 'replay': replay(); break;
       case 'trk': trkCycle(1); break;
@@ -1745,7 +1769,7 @@ function restoreState() {
 addEventListener('pagehide', saveState); document.addEventListener('visibilitychange', () => { if (document.hidden) saveState(); else checkUpdate(); });
 $('gResume').onclick = () => { $('gResume').hidden = true; gyroStart(); };
 /* new version published? reload by itself (keeps files, time and view), never in the middle of playing or recording */
-const BUILD = '20261225183212';
+const BUILD = '20261225184859';
 let updWait = null;
 function checkUpdate() {
   if (location.protocol === 'file:') return;

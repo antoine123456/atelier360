@@ -77,16 +77,17 @@ donc lu directement par l'éditeur). Correspondance actuelle :
 | Bascule | projection plat → planète |
 | Gâchette (bouton 0) | image suivante (répété si maintenu) |
 | Pouce (« 2 » du schéma) | flèches : mode temps ↔ mouvement (affiché dans le HUD : ✛ temps / ✛ mouvement) |
-| 3 / 4 (tête) | ● Rec du suivi, la cible reste au centre / mode viser (le manche déplace la cible) |
 | Chapeau, mode temps | ↑ ↓ : +1 s / −1 s · ← → : clé précédente / suivante |
 | Chapeau, mode mouvement | ← → : tourner · ↑ ↓ : regarder plus haut / plus bas |
 | Gaz 7 | 🎯 suivi suivant (tête → mouvement → skis → pente → regard → personne) ; le cycle repasse par « libre » |
 | Gaz 8 | lecture / pause |
 | Gaz 5 | projection suivante : plat → fisheye → planète → tunnel (touche P) |
-| *suggéré* gaz 6 | recentrer (en suivi : revenir pile sur le point) |
-| *suggéré* socle SE / ST / 11 / 12 | Échap / note / début de scène / fin de scène |
+| Socle 11 | ● Rec : lancer / arrêter l'enregistrement du suivi (la cible, rond noir, reste au centre ; « ● REC » en gros sur la vue) |
+| Socle 12 | supprimer l'enregistrement (appuyer deux fois en 3 s) |
+| Socle SE | lire le suivi enregistré |
+| *suggéré* socle ST | note |
 
-**Rec HOTAS** : le bouton Rec (3 par défaut) fixe la cible au centre de l'image et enregistre la vue à chaque image
+**Rec HOTAS** : le bouton Rec (socle 11) fixe la cible au centre de l'image et enregistre la vue à chaque image
 (lecture ou gaz) dans la piste « faible », comme le mode gyroscope ; les clés manuelles restent prioritaires.
 Un second appui arrête et sauvegarde.
 
@@ -108,7 +109,7 @@ libre → **tête** → **mouvement** → **skis** → **pente** → **regard** 
 toutes les rotations (manche, chapeau, joystick, doigt, curseurs, gyroscope) deviennent un décalage autour de ce point,
 gardé quand il bouge. Exception : le **manche du HOTAS** fait regarder autour du point comme un ressort
 (plein débattement ≈ 100° de côté, 60° en haut / bas) et la vue revient sur le point quand on le lâche.
-« Recentrer » (gaz 6, ⟲ en gyroscope) revient pile sur le point.
+« Recentrer » (action HOTAS à assigner dans hotas.html, ⟲ en gyroscope) revient pile sur le point.
 Rec et Lire le suivi fonctionnent pareil : c'est la vue obtenue qui est enregistrée.
 
 Les points viennent de `targets.json`, produit par `scripts/track_targets.py output/atelier_<clip>` (détection de

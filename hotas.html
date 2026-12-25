@@ -134,18 +134,16 @@ const C = [
 ];
 const ACT_AX = [['', '— suggestion / rien —'], ['off', 'désactivé'], ['hdg', 'Cap (tourner gauche / droite)'], ['pitch', 'Assiette (haut / bas)'], ['roll', 'Roulis'], ['fov', 'Zoom (champ)'], ['proj', 'Projection plat → planète'], ['speed', 'Vitesse de lecture (avance / recul)'], ['scrub', 'Position dans le temps'], ['aimX', 'Cible : gauche / droite'], ['aimY', 'Cible : haut / bas'], ['other', 'Autre (voir note)']];
 const ACT_BT = [['', '— suggestion / rien —'], ['off', 'désactivé'], ['play', 'Lecture / pause'], ['next', 'Image suivante'], ['prev', 'Image précédente'], ['fwd1', '+1 s'], ['back1', '−1 s'], ['key', 'Poser une clé'], ['keyDel', 'Supprimer la clé'], ['keyNext', 'Clé suivante'], ['keyPrev', 'Clé précédente'],
-  ['aim', 'Mode viser (cible)'], ['rec', 'Rec : enregistrer le suivi, cible au centre'], ['replay', 'Lire le suivi enregistré'], ['trk', 'Suivi suivant (tête → mouvement → skis → pente → regard → personne)'], ['trkPrev', 'Suivi précédent'], ['trkFree', 'Suivi libre'], ['hatMode', 'Flèches : mode temps ↔ mouvement'], ['follow', 'Suivre la cible on/off'], ['plan', 'Suivre le plan on/off'], ['level', 'Remettre l’horizon à plat'], ['center', 'Recentrer la vue'],
+  ['aim', 'Mode viser (cible)'], ['rec', 'Rec : enregistrer le suivi, cible au centre'], ['replay', 'Lire le suivi enregistré'], ['recDel', 'Supprimer l’enregistrement (2 appuis)'], ['trk', 'Suivi suivant (tête → mouvement → skis → pente → regard → personne)'], ['trkPrev', 'Suivi précédent'], ['trkFree', 'Suivi libre'], ['hatMode', 'Flèches : mode temps ↔ mouvement'], ['follow', 'Suivre la cible on/off'], ['plan', 'Suivre le plan on/off'], ['level', 'Remettre l’horizon à plat'], ['center', 'Recentrer la vue'],
   ['hdgL', 'Tourner à gauche (maintenu)'], ['hdgR', 'Tourner à droite (maintenu)'], ['pitchU', 'Regarder plus haut (maintenu)'], ['pitchD', 'Regarder plus bas (maintenu)'], ['zoomIn', 'Zoomer (maintenu)'], ['zoomOut', 'Dézoomer (maintenu)'],
   ['skiLines', 'Lignes des skis on/off'], ['projCycle', 'Projection suivante (plat → fisheye → planète → tunnel)'], ['pFlat', 'Projection : plat'], ['pFish', 'Projection : fisheye'], ['pPlanet', 'Projection : planète'], ['pTunnel', 'Projection : tunnel'],
   ['sIn', 'Début de scène'], ['sOut', 'Fin de scène'], ['note', 'Note'], ['esc', 'Échap / outil clic'], ['shift', 'Modificateur (change les autres)'], ['other', 'Autre (voir note)']];
 const AXN = Object.fromEntries(ACT_AX), BTN = Object.fromEntries(ACT_BT);
 /* suggestions (by where each control sits on the HOTAS X): used by the editor when a control has no action */
 const SUGG = {
-  b3: ['rec', 'tête, à droite du pouce : Rec du suivi, la cible reste au centre'], 
   hatL: ['hdgL', 'le cap n’a pas d’axe : chapeau ← → le tourne en continu'], hatR: ['hdgR', ''],
   hatU: ['fwd1', 'chapeau ↑ ↓ : +1 s / −1 s, répété si maintenu (la gâchette fait l’image suivante)'], hatD: ['back1', ''],
-  b6: ['center', ''], 
-  se: ['esc', 'socle : actions rares'], st: ['note', ''], b11: ['sIn', 'début / fin de scène'], b12: ['sOut', ''] };
+  st: ['note', 'socle'] };
 
 let M = {}; try { M = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch {}
 try { if (!localStorage.getItem(KEY + ':m1')) { if (M.sx?.act === 'roll' && M.sy?.act === 'pitch') { M.sx.act = 'pitch'; M.sy.act = 'roll'; localStorage.setItem(KEY, JSON.stringify(M)); } localStorage.setItem(KEY + ':m1', '1'); } } catch {} // 25/12: pitch <-> roll on the stick
@@ -168,8 +166,11 @@ try { if (!localStorage.getItem('atelier360:hotas:m3')) { // 25/12 (3): button 0
   try { if (!localStorage.getItem('atelier360:hotas:m8')) { // 25/12 (8): throttle button 8 = play / pause
     for (const c of Object.values(M)) if (c.bind?.t === 'b' && c.bind.i === 7) c.act = 'play';
     localStorage.setItem('atelier360:hotas', JSON.stringify(M)); localStorage.setItem('atelier360:hotas:m8', '1'); } } catch {}
+  try { if (!localStorage.getItem('atelier360:hotas:m9')) { // 25/12 (9): base 11 = Rec on/off, 12 = delete the recording, SE = play the recording; head 3, 4 and throttle 6 cleared
+    for (const c of Object.values(M)) { if (c.bind?.t !== 'b') continue; const a = { 10: 'rec', 11: 'recDel', 8: 'replay', 2: '', 3: '', 5: '' }[c.bind.i]; if (a !== undefined) c.act = a; }
+    localStorage.setItem('atelier360:hotas', JSON.stringify(M)); localStorage.setItem('atelier360:hotas:m9', '1'); } } catch {}
 const USER_INV = { tw: true, sy: true };
-const USER = { trig: 'next', b2: 'hatMode', b4: 'aim', b5: 'projCycle', b7: 'trk', b8: 'play', sx: 'hdg', sy: 'pitch', tw: 'fov', thr: 'speed', rk: 'proj' }; // the user's first mapping (25/12)
+const USER = { trig: 'next', b2: 'hatMode', b5: 'projCycle', b7: 'trk', b8: 'play', se: 'replay', b11: 'rec', b12: 'recDel', sx: 'hdg', sy: 'pitch', tw: 'fov', thr: 'speed', rk: 'proj' }; // the user's first mapping (25/12)
 const cfg = c => (M[c.id] ||= { bind: c.b, act: USER[c.id] || '', note: '', inv: !!USER_INV[c.id], mode: 'rate' });
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(M)); } catch {} out(); rawN = -1; };
 
