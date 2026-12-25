@@ -330,6 +330,7 @@ body.tab.phone .fvctl label{flex:1 1 100%;min-height:38px}
       <span id="fvPlay"></span>
       <div class="pre"><button data-p="flat">Plat</button><button data-p="fish">Fisheye</button><button data-p="planet">Planète</button><button data-p="tunnel">Tunnel</button></div>
       <button id="trkB" title="Suivi d’un point d’intérêt (S) : libre → tête → mouvement → skis → pente → regard → personne. Les rotations se font autour de ce point">🎯 Suivi : libre</button>
+      <button id="skiB" aria-pressed="false" title="Lignes parallèles sur la neige dans l’axe des skis (G)">⫽ Lignes des skis</button>
       <button id="replayB" title="Lire la vidéo avec le suivi enregistré (clés + gyroscope / Rec HOTAS)">▶ Lire le suivi</button>
       <button id="fvFullB" title="Vue libre en plein écran (F) ; H : avec ou sans informations">⛶ Plein écran</button>
       <button class="tr" id="fvKey" title="Enregistrer cette vue comme clé de caméra à cette image (C)">＋ Clé ici</button>
@@ -353,6 +354,7 @@ body.tab.phone .fvctl label{flex:1 1 100%;min-height:38px}
 <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>image précédente / suivante</td></tr>
 <tr><td><kbd>Maj</kbd>+<kbd>←</kbd> <kbd>→</kbd> · <kbd>J</kbd> <kbd>L</kbd></td><td>−1 s / +1 s</td></tr>
 <tr><td><kbd>↑</kbd> <kbd>↓</kbd></td><td>note précédente / suivante</td></tr>
+<tr><td><kbd>G</kbd></td><td>lignes parallèles sur la neige dans l’axe des skis</td></tr>
 <tr><td><kbd>P</kbd></td><td>projection suivante : plat → fisheye → planète → tunnel (Maj+P en arrière)</td></tr>
 <tr><td><kbd>S</kbd></td><td>suivi : libre → tête → mouvement → skis → pente → regard → personne (les rotations restent autour du point)</td></tr>
 <tr><td><kbd>F</kbd> · <kbd>H</kbd></td><td>vue libre en plein écran · informations à l’écran ou non</td></tr>
@@ -856,6 +858,7 @@ addEventListener('keydown', e => {
   else if (k === 'f' || k === 'F') fvFull();
   else if (k === 's' || k === 'S') trkCycle(e.shiftKey ? -1 : 1);
   else if (k === 'p' || k === 'P') projCycle(e.shiftKey ? -1 : 1);
+  else if (k === 'g' || k === 'G') skiToggle();
   else if ((k === 'h' || k === 'H') && document.body.classList.contains('fvfull')) fvHud();
   else if (k === 'v' || k === 'V') setTool(null);
   else if (k === 'c' || k === 'C') fvAddKey();
@@ -943,8 +946,33 @@ function aimMove(dx, dy) {
   const p = aimToView(aim) || [0, 0], cl = (v, m) => Math.max(-m, Math.min(m, v));
   aim = viewToAim(cl(p[0] + dx, .96), cl(p[1] + dy, .52)); aimMoved = true; fvDraw(); drawPane('orig');
 }
+/* parallel lines on the snow along the skis (G): two over the skis, fainter ones every metre either side.
+   Ground: a plane CAM_H below the camera, tilted down the slope; the direction is the 'skis' target */
+let skiLn = false; try { skiLn = localStorage.getItem('skiLines') === '1'; } catch {}
+const CAM_H = 1.4; // camera height above the snow (m), a stick held at shoulder height
+function skiLines(x, w, h) {
+  const t = trkTarget(frame(), 'skis'); if (!t) return;
+  const hd = rad(t.hdg), sp = rad(Math.max(-30, Math.min(5, t.pitch)));
+  const d = [Math.cos(sp) * Math.cos(hd), Math.cos(sp) * Math.sin(hd), Math.sin(sp)], l = [-Math.sin(hd), Math.cos(hd), 0];
+  const P = (o, k) => { const v = [o * l[0] + k * d[0], o * l[1] + k * d[1], -CAM_H + o * l[2] + k * d[2]], n = Math.hypot(...v);
+    const a = aimToView({ hdg: Math.atan2(v[1], v[0]) * 180 / Math.PI, pitch: Math.asin(v[2] / n) * 180 / Math.PI });
+    return a && Math.abs(a[0]) < 4 && Math.abs(a[1]) < 4 ? [(1 + a[0]) * w / 2, h / 2 - a[1] * w / 2] : null; };
+  const line = (o, col, lw) => {
+    x.beginPath(); let on = false;
+    for (let k = -3; k < 80; k = k < 2 ? k + .25 : k * 1.12) { const q = P(o, k); if (!q) { on = false; continue; } on ? x.lineTo(...q) : x.moveTo(...q); on = true; }
+    x.strokeStyle = '#000a'; x.lineWidth = lw + 3; x.stroke(); x.strokeStyle = col; x.lineWidth = lw; x.stroke();
+  };
+  for (let o = -4; o <= 4; o++) if (o) line(o, '#ffffff70', 1.5);
+  line(-.12, '#ffd23d', 3); line(.12, '#ffd23d', 3);
+}
+function skiToggle(on = !skiLn) {
+  skiLn = on; try { localStorage.setItem('skiLines', on ? '1' : '0'); } catch {}
+  $('skiB').setAttribute('aria-pressed', on); fvDraw();
+  $('fvmsg').textContent = on ? '⫽ Lignes des skis' : 'Lignes des skis masquées'; clearTimeout(skiToggle.t); skiToggle.t = setTimeout(() => $('fvmsg').textContent = '', 1500);
+}
 function aimDraw() {
   const [x, w, h] = fit($('fvo')); x.clearRect(0, 0, w, h);
+  if (skiLn && D) skiLines(x, w, h);
   if (trk) { // the tracked point: a green diamond
     const t = aimToView(trkTarget(frame()) || trkBase || { hdg: 0, pitch: 0 });
     if (aimSeen(t)) { const px = (1 + t[0]) * w / 2, py = h / 2 - t[1] * w / 2, R = Math.max(8, w * .018);
@@ -1231,7 +1259,7 @@ function trkTick() { // not in gyro mode (gyroTick adds the point itself): move 
   trkBase = b;
   fvSet({ ...fvs, hdg: wrap(b.hdg + dh), pitch: Math.max(-90, Math.min(90, b.pitch + dp)) }, false);
 }
-$('trkB').onclick = () => trkCycle(1); $('gTrk').onclick = () => trkCycle(1);
+$('trkB').onclick = () => trkCycle(1); $('skiB').onclick = () => skiToggle(); $('skiB').setAttribute('aria-pressed', skiLn); $('gTrk').onclick = () => trkCycle(1);
 
 /* gyro track storage: one db doc per 300 frames */
 const GCH = 300;
@@ -1600,6 +1628,7 @@ function hotasPoll(now) {
       case 'replay': replay(); break;
       case 'trk': trkCycle(1); break;
       case 'projCycle': projCycle(1); break;
+      case 'skiLines': skiToggle(); break;
       case 'trkPrev': trkCycle(-1); break;
       case 'trkFree': trkSet(null); break;
       case 'follow': { const t = $('fvTarget'); t.checked = !t.checked; t.onchange({ target: t }); break; }
@@ -1690,7 +1719,7 @@ function restoreState() {
 addEventListener('pagehide', saveState); document.addEventListener('visibilitychange', () => { if (document.hidden) saveState(); else checkUpdate(); });
 $('gResume').onclick = () => { $('gResume').hidden = true; gyroStart(); };
 /* new version published? reload by itself (keeps files, time and view), never in the middle of playing or recording */
-const BUILD = '20261225153604';
+const BUILD = '20261225171424';
 let updWait = null;
 function checkUpdate() {
   if (location.protocol === 'file:') return;

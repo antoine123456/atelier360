@@ -112,3 +112,7 @@ personnes YOLOX et de visages YuNet sur la vidéo 360) ; sans ce fichier, seuls 
 depuis data.json). Tête = visage, sinon haut de la personne la plus proche ; mouvement = direction du déplacement (3D, réactive) ; skis = même cap lissé 0,6 s, couché le long de la pente ; pente =
 déplacement moyenné sur ~6 s ; regard = orientation du visage quand il est visible, sinon direction du déplacement
 (estimation) ; personne = la personne la plus proche après le skieur, gardée 1 s quand elle disparaît.
+
+**⫽ Lignes des skis** (bouton de la vue libre, touche G, action HOTAS « Lignes des skis ») : deux lignes jaunes sur la
+neige dans l'axe des skis (direction « skis » du suivi) et des parallèles tous les mètres, sur un sol supposé 1,4 m
+sous la caméra et incliné comme la pente.
