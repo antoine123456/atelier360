@@ -1253,13 +1253,17 @@ function gpPoll(now) {
 // the user's mapping (hotas.html, same site) wins; empty controls get these suggestions
 const HOTAS_BIND = { trig: ['b', 0], b2: ['b', 1], b3: ['b', 2], b4: ['b', 3], hatU: ['h', 9, -1], hatD: ['h', 9, .14286], hatL: ['h', 9, .71429], hatR: ['h', 9, -.42857],
   sx: ['a', 0], sy: ['a', 1], tw: ['a', 5], se: ['b', 8], st: ['b', 9], b11: ['b', 10], b12: ['b', 11], thr: ['a', 2], rk: ['a', 6], b5: ['b', 4], b6: ['b', 5], b7: ['b', 6], b8: ['b', 7] };
-const HOTAS_USER = { trig: 'aim', sx: 'hdg', sy: 'pitch', tw: 'fov', thr: 'speed', rk: 'proj' }; // from the user's hotas.json (25/12)
-const HOTAS_SUGG = { b2: 'key', b3: 'follow', b4: 'level', hatL: 'hdgL', hatR: 'hdgR', hatU: 'next', hatD: 'prev', b5: 'play', b6: 'center', b7: 'keyPrev', b8: 'keyNext', se: 'esc', st: 'note', b11: 'sIn', b12: 'sOut' };
+const HOTAS_INV = { tw: true }; // zoom: twist the other way (25/12)
+const HOTAS_USER = { trig: 'next', b2: 'aim', sx: 'hdg', sy: 'pitch', tw: 'fov', thr: 'speed', rk: 'proj' }; // from the user's hotas.json (25/12)
+const HOTAS_SUGG = { b3: 'rec', b4: 'key', hatL: 'hdgL', hatR: 'hdgR', hatU: 'fwd1', hatD: 'back1', b5: 'play', b6: 'center', b7: 'keyPrev', b8: 'keyNext', se: 'esc', st: 'note', b11: 'sIn', b12: 'sOut' };
 function hotasMigrate(M) { // 25/12: the user asked to swap pitch and roll on the stick
   try { if (!localStorage.getItem('atelier360:hotas:m1')) { if (M.sx?.act === 'roll' && M.sy?.act === 'pitch') { M.sx.act = 'pitch'; M.sy.act = 'roll'; localStorage.setItem('atelier360:hotas', JSON.stringify(M)); } localStorage.setItem('atelier360:hotas:m1', '1'); } } catch {}
   try { if (!localStorage.getItem('atelier360:hotas:m2')) { // 25/12 (2): axis 0 = heading, negative turns left; axis 1 = pitch, positive looks up
     for (const c of Object.values(M)) if (c.bind?.t === 'a' && (c.bind.i === 0 || c.bind.i === 1)) { c.act = c.bind.i === 0 ? 'hdg' : 'pitch'; c.inv = false; c.mode = 'rate'; }
     localStorage.setItem('atelier360:hotas', JSON.stringify(M)); localStorage.setItem('atelier360:hotas:m2', '1'); } } catch {}
+  try { if (!localStorage.getItem('atelier360:hotas:m3')) { // 25/12 (3): button 0 = next frame, button 1 = aim mode, zoom axis inverted, button 2 = Rec
+    for (const c of Object.values(M)) { if (c.bind?.t === 'b' && c.bind.i === 0) c.act = 'next'; else if (c.bind?.t === 'b' && c.bind.i === 1) c.act = 'aim'; else if (c.bind?.t === 'b' && c.bind.i === 2 && !c.act) c.act = 'rec'; if (c.act === 'fov') c.inv = !c.inv; }
+    localStorage.setItem('atelier360:hotas', JSON.stringify(M)); localStorage.setItem('atelier360:hotas:m3', '1'); } } catch {}
   return M;
 }
 function hotasMap() {
@@ -1267,12 +1271,18 @@ function hotasMap() {
   M = hotasMigrate(M);
   return Object.entries(HOTAS_BIND).map(([id, [t, i, v]]) => {
     const m = M[id] || {}, kind = HOTAS_BIND[id][0] === 'a' ? 'axis' : 'btn';
-    return { id, kind, bind: m.bind || { t, i, v }, act: m.act || (M[id] ? '' : HOTAS_USER[id]) || HOTAS_SUGG[id] || '', inv: !!m.inv, mode: m.mode || 'rate' };
+    return { id, kind, bind: m.bind || { t, i, v }, act: m.act || (M[id] ? '' : HOTAS_USER[id]) || HOTAS_SUGG[id] || '', inv: M[id] ? !!m.inv : !!HOTAS_INV[id], mode: m.mode || 'rate' };
   });
 }
 let HM = hotasMap(); addEventListener('storage', e => { if (e.key === 'atelier360:hotas') HM = hotasMap(); });
-let hoAx = null, hoMsgT = 0, hoPrev = {}, hoT = 0, hoRep = {}, hoThr0 = null, hoThrOn = false, hoPos = null;
+let hoRec = false, hoRecF = -1, hoAx = null, hoMsgT = 0, hoPrev = {}, hoT = 0, hoRep = {}, hoThr0 = null, hoThrOn = false, hoPos = null;
 const hotasPad = pads => pads.find(p => p.mapping !== 'standard' && /hotas|thrustmaster|044f/i.test(p.id)) || null;
+function hotasRec(on) {
+  hoRec = on; hoRecF = -1;
+  if (on) { if (aimMode) aimToggle(); $('fvFollow').checked = false; $('fvTarget').checked = false; $('fvmsg').textContent = '● REC : pilotez, la cible reste au centre ; lancez la lecture ou les gaz'; }
+  else { gyroFlush(); $('fvmsg').textContent = 'Suivi HOTAS enregistré'; draw(); }
+  setTimeout(() => $('fvmsg').textContent = '', 2500);
+}
 function hotasPoll(now) {
   const dt = Math.min(.05, (now - hoT) / 1000 || 0); hoT = now;
   let pads; try { pads = [...(navigator.getGamepads?.() || [])].filter(p => p && p.connected); } catch { return; }
@@ -1324,7 +1334,14 @@ function hotasPoll(now) {
     else if (c.act === 'proj') fvSet({ ...fvs, d: gpClamp(fvs.d + v * .8 * dt, 0, 1) }, false);
     else if (c.act === 'aimX') aimDx += v; else if (c.act === 'aimY') aimDy -= v;
   }
-  if (aimMode) { if (aimDx || aimDy) aimMove(aimDx * 1.2 * dt, aimDy * 1.2 * dt); else if (aimMoved && !fvPts.size) aimSave(); }
+  if (aimMode && !hoRec) { if (aimDx || aimDy) aimMove(aimDx * 1.2 * dt, aimDy * 1.2 * dt); else if (aimMoved && !fvPts.size) aimSave(); }
+  if (hoRec) { // Rec: the target sits at the centre of the view, and the view is recorded frame by frame (weak track, like the gyro)
+    aim = viewToAim(0, 0);
+    const f = frame();
+    G[f] = [fvs.hdg, fvs.pitch, fvs.roll, fvs.fov, fvs.d]; gyroDirty.add(Math.floor(f / GCH)); // latest view wins on a still frame
+    if (f !== hoRecF) { if (hoRecF >= 0 && f > hoRecF) gyroFill(hoRecF, f); hoRecF = f; }
+    gpStatus(`· ● REC HOTAS (cible au centre) · img ${f}`);
+  }
   // buttons
   for (const c of HM) {
     if (c.kind !== 'btn' || !c.act) continue;
@@ -1351,6 +1368,7 @@ function hotasPoll(now) {
       case 'keyNext': gpJump(1, true); break;
       case 'keyPrev': gpJump(-1, true); break;
       case 'aim': aimToggle(); break;
+      case 'rec': hotasRec(!hoRec); break;
       case 'follow': { const t = $('fvTarget'); t.checked = !t.checked; t.onchange({ target: t }); break; }
       case 'plan': { const t = $('fvFollow'); t.checked = !t.checked; if (t.checked) $('fvTarget').checked = false; fvFollow(frame()); break; }
       case 'level': fvSet({ ...fvs, roll: 0 }, false); break;
@@ -1439,7 +1457,7 @@ function restoreState() {
 addEventListener('pagehide', saveState); document.addEventListener('visibilitychange', () => { if (document.hidden) saveState(); else checkUpdate(); });
 $('gResume').onclick = () => { $('gResume').hidden = true; gyroStart(); };
 /* new version published? reload by itself (keeps files, time and view), never in the middle of playing or recording */
-const BUILD = '20261225124036';
+const BUILD = '20261225125034';
 let updWait = null;
 function checkUpdate() {
   if (location.protocol === 'file:') return;

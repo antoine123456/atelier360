@@ -71,13 +71,17 @@ donc lu directement par l'éditeur). Correspondance actuelle :
 |---|---|
 | Manche gauche/droite (axe 0) | cap : négatif = tourner à gauche |
 | Manche avant/arrière (axe 1) | assiette : positif = regarder vers le haut |
-| Rotation du manche | zoom |
+| Rotation du manche | zoom (sens inversé) |
 | Manette des gaz | vitesse de défilement : en avant = avance, en arrière = recule, au milieu = arrêt (inactive tant qu'elle n'a pas bougé) |
 | Bascule | projection plat → planète |
-| Gâchette | mode viser (le manche déplace alors la cible) |
-| *suggéré* 2 (pouce) | poser une clé |
-| *suggéré* 3 / 4 (tête) | suivre la cible / horizon à plat |
+| Gâchette (bouton 0) | image suivante (répété si maintenu) |
+| Pouce (bouton 1) | mode viser (le manche déplace la cible) |
+| *suggéré* 3 / 4 (tête) | ● Rec du suivi, la cible reste au centre / poser une clé |
 | *suggéré* chapeau ← → | cap (tourne tant qu'on tient) |
-| *suggéré* chapeau ↑ ↓ | image suivante / précédente (répété si maintenu) |
+| *suggéré* chapeau ↑ ↓ | +1 s / −1 s (répété si maintenu) |
 | *suggéré* gaz 5 / 6 / 7 / 8 | lecture-pause / recentrer / clé précédente / clé suivante |
 | *suggéré* socle SE / ST / 11 / 12 | Échap / note / début de scène / fin de scène |
+
+**Rec HOTAS** : le bouton Rec (3 par défaut) fixe la cible au centre de l'image et enregistre la vue à chaque image
+(lecture ou gaz) dans la piste « faible », comme le mode gyroscope ; les clés manuelles restent prioritaires.
+Un second appui arrête et sauvegarde.

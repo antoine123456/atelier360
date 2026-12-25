@@ -134,25 +134,28 @@ const C = [
 ];
 const ACT_AX = [['', '— suggestion / rien —'], ['off', 'désactivé'], ['hdg', 'Cap (tourner gauche / droite)'], ['pitch', 'Assiette (haut / bas)'], ['roll', 'Roulis'], ['fov', 'Zoom (champ)'], ['proj', 'Projection plat → planète'], ['speed', 'Vitesse de lecture (avance / recul)'], ['scrub', 'Position dans le temps'], ['aimX', 'Cible : gauche / droite'], ['aimY', 'Cible : haut / bas'], ['other', 'Autre (voir note)']];
 const ACT_BT = [['', '— suggestion / rien —'], ['off', 'désactivé'], ['play', 'Lecture / pause'], ['next', 'Image suivante'], ['prev', 'Image précédente'], ['fwd1', '+1 s'], ['back1', '−1 s'], ['key', 'Poser une clé'], ['keyDel', 'Supprimer la clé'], ['keyNext', 'Clé suivante'], ['keyPrev', 'Clé précédente'],
-  ['aim', 'Mode viser (cible)'], ['follow', 'Suivre la cible on/off'], ['plan', 'Suivre le plan on/off'], ['level', 'Remettre l’horizon à plat'], ['center', 'Recentrer la vue'],
+  ['aim', 'Mode viser (cible)'], ['rec', 'Rec : enregistrer le suivi, cible au centre'], ['follow', 'Suivre la cible on/off'], ['plan', 'Suivre le plan on/off'], ['level', 'Remettre l’horizon à plat'], ['center', 'Recentrer la vue'],
   ['hdgL', 'Tourner à gauche (maintenu)'], ['hdgR', 'Tourner à droite (maintenu)'], ['pitchU', 'Regarder plus haut (maintenu)'], ['pitchD', 'Regarder plus bas (maintenu)'], ['zoomIn', 'Zoomer (maintenu)'], ['zoomOut', 'Dézoomer (maintenu)'],
   ['pFlat', 'Projection : plat'], ['pFish', 'Projection : fisheye'], ['pPlanet', 'Projection : planète'], ['pTunnel', 'Projection : tunnel'],
   ['sIn', 'Début de scène'], ['sOut', 'Fin de scène'], ['note', 'Note'], ['esc', 'Échap / outil clic'], ['shift', 'Modificateur (change les autres)'], ['other', 'Autre (voir note)']];
 const AXN = Object.fromEntries(ACT_AX), BTN = Object.fromEntries(ACT_BT);
 /* suggestions (by where each control sits on the HOTAS X): used by the editor when a control has no action */
 const SUGG = {
-  b2: ['key', 'pouce, sous la main au repos : l’action la plus fréquente'],
-  b3: ['follow', 'tête, à droite du pouce'], b4: ['level', 'tête, à l’arrière : horizon à plat'],
+  b3: ['rec', 'tête, à droite du pouce : Rec du suivi, la cible reste au centre'], b4: ['key', 'tête, à l’arrière : poser une clé'],
   hatL: ['hdgL', 'le cap n’a pas d’axe : chapeau ← → le tourne en continu'], hatR: ['hdgR', ''],
-  hatU: ['next', 'chapeau ↑ ↓ : image par image, répété si maintenu'], hatD: ['prev', ''],
+  hatU: ['fwd1', 'chapeau ↑ ↓ : +1 s / −1 s, répété si maintenu (la gâchette fait l’image suivante)'], hatD: ['back1', ''],
   b5: ['play', 'main gauche, pouce sur la manette des gaz'], b6: ['center', ''], b7: ['keyPrev', 'naviguer de clé en clé'], b8: ['keyNext', ''],
   se: ['esc', 'socle : actions rares'], st: ['note', ''], b11: ['sIn', 'début / fin de scène'], b12: ['sOut', ''] };
 
 let M = {}; try { M = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch {}
 try { if (!localStorage.getItem(KEY + ':m1')) { if (M.sx?.act === 'roll' && M.sy?.act === 'pitch') { M.sx.act = 'pitch'; M.sy.act = 'roll'; localStorage.setItem(KEY, JSON.stringify(M)); } localStorage.setItem(KEY + ':m1', '1'); } } catch {} // 25/12: pitch <-> roll on the stick
 try { if (!localStorage.getItem(KEY + ':m2')) { for (const c of Object.values(M)) if (c.bind?.t === 'a' && (c.bind.i === 0 || c.bind.i === 1)) { c.act = c.bind.i === 0 ? 'hdg' : 'pitch'; c.inv = false; c.mode = 'rate'; } localStorage.setItem(KEY, JSON.stringify(M)); localStorage.setItem(KEY + ':m2', '1'); } } catch {} // 25/12 (2): axis 0 = heading, axis 1 = pitch
-const USER = { trig: 'aim', sx: 'hdg', sy: 'pitch', tw: 'fov', thr: 'speed', rk: 'proj' }; // the user's first mapping (25/12)
-const cfg = c => (M[c.id] ||= { bind: c.b, act: USER[c.id] || '', note: '', inv: false, mode: 'rate' });
+try { if (!localStorage.getItem('atelier360:hotas:m3')) { // 25/12 (3): button 0 = next frame, button 1 = aim mode, zoom axis inverted, button 2 = Rec
+    for (const c of Object.values(M)) { if (c.bind?.t === 'b' && c.bind.i === 0) c.act = 'next'; else if (c.bind?.t === 'b' && c.bind.i === 1) c.act = 'aim'; else if (c.bind?.t === 'b' && c.bind.i === 2 && !c.act) c.act = 'rec'; if (c.act === 'fov') c.inv = !c.inv; }
+    localStorage.setItem('atelier360:hotas', JSON.stringify(M)); localStorage.setItem('atelier360:hotas:m3', '1'); } } catch {}
+const USER_INV = { tw: true };
+const USER = { trig: 'next', b2: 'aim', sx: 'hdg', sy: 'pitch', tw: 'fov', thr: 'speed', rk: 'proj' }; // the user's first mapping (25/12)
+const cfg = c => (M[c.id] ||= { bind: c.b, act: USER[c.id] || '', note: '', inv: !!USER_INV[c.id], mode: 'rate' });
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(M)); } catch {} out(); rawN = -1; };
 
 /* drawing */
