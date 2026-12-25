@@ -1332,8 +1332,8 @@ function gpPoll(now) {
 const HOTAS_BIND = { trig: ['b', 0], b2: ['b', 1], b3: ['b', 2], b4: ['b', 3], hatU: ['h', 9, -1], hatD: ['h', 9, .14286], hatL: ['h', 9, .71429], hatR: ['h', 9, -.42857],
   sx: ['a', 0], sy: ['a', 1], tw: ['a', 5], se: ['b', 8], st: ['b', 9], b11: ['b', 10], b12: ['b', 11], thr: ['a', 2], rk: ['a', 6], b5: ['b', 4], b6: ['b', 5], b7: ['b', 6], b8: ['b', 7] };
 const HOTAS_INV = { tw: true, sy: true }; // zoom: twist the other way (25/12)
-const HOTAS_USER = { trig: 'next', b2: 'aim', sx: 'hdg', sy: 'pitch', tw: 'fov', thr: 'speed', rk: 'proj' }; // from the user's hotas.json (25/12)
-const HOTAS_SUGG = { b3: 'rec', b4: 'key', hatL: 'hdgL', hatR: 'hdgR', hatU: 'fwd1', hatD: 'back1', b5: 'play', b6: 'center', b7: 'keyPrev', b8: 'keyNext', se: 'esc', st: 'note', b11: 'sIn', b12: 'sOut' };
+const HOTAS_USER = { trig: 'next', b2: 'hatMode', b4: 'aim', sx: 'hdg', sy: 'pitch', tw: 'fov', thr: 'speed', rk: 'proj' }; // from the user's hotas.json (25/12)
+const HOTAS_SUGG = { b3: 'rec', hatL: 'hdgL', hatR: 'hdgR', hatU: 'fwd1', hatD: 'back1', b5: 'play', b6: 'center', b7: 'keyPrev', b8: 'keyNext', se: 'esc', st: 'note', b11: 'sIn', b12: 'sOut' };
 function hotasMigrate(M) { // 25/12: the user asked to swap pitch and roll on the stick
   try { if (!localStorage.getItem('atelier360:hotas:m1')) { if (M.sx?.act === 'roll' && M.sy?.act === 'pitch') { M.sx.act = 'pitch'; M.sy.act = 'roll'; localStorage.setItem('atelier360:hotas', JSON.stringify(M)); } localStorage.setItem('atelier360:hotas:m1', '1'); } } catch {}
   try { if (!localStorage.getItem('atelier360:hotas:m2')) { // 25/12 (2): axis 0 = heading, negative turns left; axis 1 = pitch, positive looks up
@@ -1345,6 +1345,9 @@ function hotasMigrate(M) { // 25/12: the user asked to swap pitch and roll on th
   try { if (!localStorage.getItem('atelier360:hotas:m4')) { // 25/12 (4): axis 1 inverted
     for (const c of Object.values(M)) if (c.bind?.t === 'a' && c.bind.i === 1) c.inv = !c.inv;
     localStorage.setItem('atelier360:hotas', JSON.stringify(M)); localStorage.setItem('atelier360:hotas:m4', '1'); } } catch {}
+  try { if (!localStorage.getItem('atelier360:hotas:m5')) { // 25/12 (5): thumb button (raw 1) = hat mode, aim mode moves to the back of the head (raw 3)
+    for (const c of Object.values(M)) { if (c.bind?.t === 'b' && c.bind.i === 1) c.act = 'hatMode'; else if (c.bind?.t === 'b' && c.bind.i === 3) c.act = 'aim'; }
+    localStorage.setItem('atelier360:hotas', JSON.stringify(M)); localStorage.setItem('atelier360:hotas:m5', '1'); } } catch {}
   return M;
 }
 function hotasMap() {
@@ -1358,6 +1361,19 @@ function hotasMap() {
 let HM = hotasMap(); addEventListener('storage', e => { if (e.key === 'atelier360:hotas') HM = hotasMap(); });
 var hoRec = false, hoRecF = -1; let hoAx = null, hoMsgT = 0, hoPrev = {}, hoT = 0, hoRep = {}, hoThr0 = null, hoThrOn = false, hoPos = null;
 const hotasPad = pads => pads.find(p => p.mapping !== 'standard' && /hotas|thrustmaster|044f/i.test(p.id)) || null;
+/* the hat has two modes, switched by the 'hatMode' button:
+   time: ↑ ↓ keep their action, ← → go from key to key · move: ← → keep their action, ↑ ↓ tilt the view */
+var hoHat = 'time'; try { hoHat = localStorage.getItem('hotasHat') || 'time'; } catch {}
+function hatEff(c) {
+  if (hoHat === 'time' && (c.id === 'hatL' || c.id === 'hatR')) return { ...c, act: c.id === 'hatL' ? 'keyPrev' : 'keyNext' };
+  if (hoHat === 'move' && (c.id === 'hatU' || c.id === 'hatD')) return { ...c, act: c.id === 'hatU' ? 'pitchU' : 'pitchD' };
+  return c;
+}
+function hatToggle() {
+  hoHat = hoHat === 'time' ? 'move' : 'time'; try { localStorage.setItem('hotasHat', hoHat); } catch {}
+  $('fvmsg').textContent = hoHat === 'move' ? '✛ Flèches : mouvement (← → tourner, ↑ ↓ haut / bas)' : '✛ Flèches : temps (↑ ↓ ±1 s, ← → clé à clé)';
+  clearTimeout(hoMsgT); hoMsgT = setTimeout(() => $('fvmsg').textContent = '', 2000);
+}
 function hotasRec(on) {
   hoRec = on; hoRecF = -1;
   if (on) { if (aimMode) aimToggle(); $('fvFollow').checked = false; $('fvTarget').checked = false; $('fvmsg').textContent = '● REC : pilotez, la cible reste au centre ; lancez la lecture ou les gaz'; }
@@ -1369,7 +1385,7 @@ function hotasPoll(now) {
   const dt = Math.min(.05, (now - hoT) / 1000 || 0); hoT = now;
   let pads; try { pads = [...(navigator.getGamepads?.() || [])].filter(p => p && p.connected); } catch { return; }
   const p = hotasPad(pads); if (!p) { hoPrev = {}; return; }
-  gpStatus(aimMode ? '· HOTAS : le manche déplace la cible' : '· HOTAS connecté');
+  gpStatus((aimMode ? '· HOTAS : le manche déplace la cible' : '· HOTAS connecté') + (HM.some(c => c.act === 'hatMode') ? ` · ✛ ${hoHat === 'move' ? 'mouvement' : 'temps'}` : ''));
   const raw = c => { const b = c.bind; if (b.t === 'b') return p.buttons[b.i]?.pressed ? 1 : 0; const v = p.axes[b.i] ?? 0; if (b.t === 'h') return Math.abs(v - b.v) < .08 ? 1 : 0; return v; };
   const ax = c => { let v = raw(c); if (Math.abs(v) > 1.01) return 0; v = Math.abs(v) < .06 ? 0 : Math.sign(v) * (Math.abs(v) - .06) / .94; return c.inv ? -v : v; };
   const cur = {}; for (const c of HM) if (c.kind === 'btn') cur[c.id] = raw(c);
@@ -1425,7 +1441,8 @@ function hotasPoll(now) {
     gpStatus(`· ● REC HOTAS (cible au centre) · img ${f}`);
   }
   // buttons
-  for (const c of HM) {
+  for (const c0 of HM) {
+    const c = hatEff(c0);
     if (c.kind !== 'btn' || !c.act) continue;
     const on = cur[c.id], hit = on && !was[c.id];
     if (pop) { if (hit && c.act === 'esc') $('popIn').onkeydown?.({ key: 'Escape', stopPropagation() {} }); else if (hit && (c.act === 'note' || c.act === 'key' || c.act === 'aim')) $('popIn').onkeydown?.({ key: 'Enter', stopPropagation() {} }); continue; }
@@ -1451,6 +1468,7 @@ function hotasPoll(now) {
       case 'keyPrev': gpJump(-1, true); break;
       case 'aim': aimToggle(); break;
       case 'rec': hotasRec(!hoRec); break;
+      case 'hatMode': hatToggle(); break;
       case 'follow': { const t = $('fvTarget'); t.checked = !t.checked; t.onchange({ target: t }); break; }
       case 'plan': { const t = $('fvFollow'); t.checked = !t.checked; if (t.checked) $('fvTarget').checked = false; fvFollow(frame()); break; }
       case 'level': fvSet({ ...fvs, roll: 0 }, false); break;
@@ -1539,7 +1557,7 @@ function restoreState() {
 addEventListener('pagehide', saveState); document.addEventListener('visibilitychange', () => { if (document.hidden) saveState(); else checkUpdate(); });
 $('gResume').onclick = () => { $('gResume').hidden = true; gyroStart(); };
 /* new version published? reload by itself (keeps files, time and view), never in the middle of playing or recording */
-const BUILD = '20261225132442';
+const BUILD = '20261225133905';
 let updWait = null;
 function checkUpdate() {
   if (location.protocol === 'file:') return;

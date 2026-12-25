@@ -75,10 +75,10 @@ donc lu directement par l'éditeur). Correspondance actuelle :
 | Manette des gaz | vitesse de défilement : en avant = avance, en arrière = recule, au milieu = arrêt (inactive tant qu'elle n'a pas bougé) |
 | Bascule | projection plat → planète |
 | Gâchette (bouton 0) | image suivante (répété si maintenu) |
-| Pouce (bouton 1) | mode viser (le manche déplace la cible) |
-| *suggéré* 3 / 4 (tête) | ● Rec du suivi, la cible reste au centre / poser une clé |
-| *suggéré* chapeau ← → | cap (tourne tant qu'on tient) |
-| *suggéré* chapeau ↑ ↓ | +1 s / −1 s (répété si maintenu) |
+| Pouce (« 2 » du schéma) | flèches : mode temps ↔ mouvement (affiché dans le HUD : ✛ temps / ✛ mouvement) |
+| 3 / 4 (tête) | ● Rec du suivi, la cible reste au centre / mode viser (le manche déplace la cible) |
+| Chapeau, mode temps | ↑ ↓ : +1 s / −1 s · ← → : clé précédente / suivante |
+| Chapeau, mode mouvement | ← → : tourner · ↑ ↓ : regarder plus haut / plus bas |
 | *suggéré* gaz 5 / 6 / 7 / 8 | lecture-pause / recentrer / clé précédente / clé suivante |
 | *suggéré* socle SE / ST / 11 / 12 | Échap / note / début de scène / fin de scène |
 
