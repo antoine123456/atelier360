@@ -89,6 +89,7 @@ kbd{font:12px ui-monospace,Menlo,monospace;border:1px solid var(--line);border-r
 /* one-screen layout on large screens: videos as wide as possible, panels underneath */
 @media(min-width:1000px) and (min-height:620px){
 @media(max-width:1560px){.ttl .sub{display:none}}
+@media(max-width:1500px){header .bar .lb{display:none}header .bar button{padding:0 7px}} /* narrower screens: icons only, so the right-hand buttons stay in view */
 header .bar{gap:4px}header .bar .sep{margin:0 1px}#tc{font-size:13px;padding:0 4px}
 .ttl .sub{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 :root{--W:calc(100vw - 72px);--H:calc(100dvh - 480px)}
@@ -113,9 +114,15 @@ button,select{min-height:34px;padding:0 9px}
 .g canvas{grid-row:1/3;height:calc(100cqh - 2px);width:auto;aspect-ratio:1;max-height:none;max-width:55cqw}
 .g h2{margin:2px 0 4px}
 .g p{font-size:12px;line-height:1.35;min-height:0;margin:0;overflow:hidden}
-.free{grid-area:free;min-height:0;container-type:size;grid-template-columns:minmax(0,1fr) 250px}
-.fvbox{height:calc(100cqh - 2px);width:auto;max-width:100%;justify-self:center}
-.fvctl{overflow:auto;min-height:0;max-height:calc(100cqh - 2px)}
+.free{grid-area:free;min-height:0;container-type:size;grid-template-columns:minmax(0,1fr) auto}
+.fvbox{height:auto;width:min(100%,calc((100cqh - 2px)*16/9));max-width:100%;justify-self:center;align-self:center} /* stays 16:9 when the controls take the room */
+.fvctl{overflow:auto;min-height:0;max-height:calc(100cqh - 2px);width:250px}
+@container (max-height:380px){ /* short row: the controls go on two columns instead of falling out of view */
+ .fvctl{display:block;columns:2;column-gap:14px;width:470px;overflow:hidden}
+ .fvctl>*{break-inside:avoid}
+ .fvctl>button,.fvctl>.pre{width:100%}
+ .fvctl>button{margin:2px 0}
+}
 main>p.keys{display:none}
 }
 /* tablet mode: small buttons and gauges, free view large */
@@ -1527,7 +1534,7 @@ function restoreState() {
 addEventListener('pagehide', saveState); document.addEventListener('visibilitychange', () => { if (document.hidden) saveState(); else checkUpdate(); });
 $('gResume').onclick = () => { $('gResume').hidden = true; gyroStart(); };
 /* new version published? reload by itself (keeps files, time and view), never in the middle of playing or recording */
-const BUILD = '20261225130252';
+const BUILD = '20261225130823';
 let updWait = null;
 function checkUpdate() {
   if (location.protocol === 'file:') return;
