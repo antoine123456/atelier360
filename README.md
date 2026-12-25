@@ -85,3 +85,11 @@ donc lu directement par l'éditeur). Correspondance actuelle :
 **Rec HOTAS** : le bouton Rec (3 par défaut) fixe la cible au centre de l'image et enregistre la vue à chaque image
 (lecture ou gaz) dans la piste « faible », comme le mode gyroscope ; les clés manuelles restent prioritaires.
 Un second appui arrête et sauvegarde.
+
+## Itérations et plein écran
+
+- **Itérations** (menu dans l'en-tête, ＋ pour en créer une) : chaque itération a ses propres clés, notes, scènes et
+  suivis. Une nouvelle itération part de zéro ou copie ce que l'on coche dans l'itération actuelle. L'export porte le
+  numéro (`atelier360_<clip>_itN.json`), toujours lisible par `directed_shot.py`.
+- **Plein écran** de la vue libre : bouton ⛶ ou touche F (Échap pour sortir) ; H ou le bouton HUD affiche ou cache les
+  informations (temps, cible, messages, joystick). Sans HUD, les deux boutons réapparaissent quand on bouge la souris.
