@@ -34,7 +34,11 @@ Sur un téléphone, la page passe en mise en page « téléphone » : la vue lib
 téléphone couché : tout le bord droit est le zoom (glisser vers le haut = zoomer), les boutons sont dans une colonne
 de même hauteur juste à sa gauche. 〰 règle le lissage (aucun → très fort) ; il est adaptatif : fort quand
 l'appareil est immobile, presque nul quand il tourne vite, pour suivre sans retard. Glisser le doigt sur l'image décale
-la vue par-dessus le mouvement de l'appareil, pincer zoome ; ⟲ annule le décalage. Safari demande l'accès « Mouvement et
+la vue par-dessus le mouvement de l'appareil, pincer zoome ; ⟲ annule le décalage.
+« gain » (×1 / ×1,5 / ×2 / ×3, ×2 par défaut) démultiplie le cap et l'assiette : la vue tourne N fois plus que le
+téléphone, et que le doigt. Joystick en bas à droite de l'image (sur écran tactile) : il tourne la vue tant qu'on le
+tient ; sortir du cercle fait tourner plus vite. Rester appuyé sur l'image sans bouger lit la vidéo tant que le doigt
+reste posé. Safari demande l'accès « Mouvement et
 orientation » au premier appui sur 📱 Gyroscope (sinon : Réglages › Apps › Safari › Mouvement et orientation).
 
 ## Raccourcis

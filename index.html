@@ -55,6 +55,12 @@ body[data-tool=arrow] .box canvas,body[data-tool=text] .box canvas{cursor:crossh
 #fv{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
 #fvo{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 button:disabled{opacity:.4;cursor:default}
+.fvbox{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#joy{display:none;position:absolute;right:14px;bottom:14px;width:112px;height:112px;border-radius:50%;background:#0006;border:2px solid #fff6;touch-action:none;z-index:2}
+body.tab #joy,body.gyro #joy{display:block}
+body.tab:not(.gyro) #joy{width:84px;height:84px;right:8px;bottom:8px}
+#joy i{position:absolute;left:29%;top:29%;width:42%;height:42%;border-radius:50%;background:#fffc;box-shadow:0 1px 4px #0008;pointer-events:none}
+#joy.on{border-color:var(--acc)}
 #gpS{position:absolute;left:8px;top:6px;color:#fff;font-size:12px;text-shadow:0 1px 2px #000;pointer-events:none}
 #fvmsg{position:absolute;inset:auto 8px 8px;color:#fff;font-size:12px;text-shadow:0 1px 2px #000}
 .fvctl{display:flex;flex-direction:column;gap:0;font-size:13px}
@@ -168,10 +174,11 @@ body.gyro::before{content:'';position:fixed;inset:0;background:#000;z-index:6}
 #gyroUI .grail{position:absolute;top:calc(8px + env(safe-area-inset-top));bottom:calc(8px + env(safe-area-inset-bottom));right:calc(6px + env(safe-area-inset-right));display:flex;gap:8px;pointer-events:auto}
 #gyroUI .gcol{display:flex;flex-direction:column;gap:6px;width:74px}
 #gyroUI .gcol button{flex:1 1 0;min-height:0;width:100%;border-radius:12px;background:#000b;border:1px solid #fff4;color:#fff;font-size:18px;padding:0 4px;line-height:1.05;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+#gyroUI .gcol .grow{flex:1 1 0;display:flex;gap:4px;min-height:0}#gyroUI .gcol .grow button{flex:1;height:100%;padding:0}
 #gyroUI .gcol button:active{background:#fff3}
 #gyroUI button[aria-pressed=true]{background:#d22;border-color:#f66}
 #gyroUI #gPlay{flex-grow:1.8;background:var(--acc);border-color:var(--acc);color:#111;font-size:26px}
-#gyroUI #gSmooth,#gyroUI #gStep{font-size:13px}
+#gyroUI #gSmooth,#gyroUI #gStep,#gyroUI #gGain{font-size:13px}
 #gyroUI #gZero,#gyroUI #gKey{font-size:24px}
 #gFov{position:relative;width:60px;border-radius:14px;background:#000b;border:1px solid #fff4;touch-action:none;overflow:hidden;-webkit-user-select:none;user-select:none}
 #gFov .fill{position:absolute;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--acc) 55%,transparent)}
@@ -282,7 +289,7 @@ body.tab.phone .fvctl label{flex:1 1 100%;min-height:38px}
   </section>
 
   <section class="pane free" aria-label="Vue libre">
-    <div class="fvbox"><canvas id="fv" aria-label="Vue libre du 360 : glisser pour orienter, molette pour zoomer"></canvas><canvas id="fvo"></canvas><span id="gpS"></span><span id="fvmsg"></span></div>
+    <div class="fvbox"><canvas id="fv" aria-label="Vue libre du 360 : glisser pour orienter, molette pour zoomer"></canvas><canvas id="fvo"></canvas><span id="gpS"></span><span id="fvmsg"></span><div id="joy" role="application" aria-label="Joystick : tourner la vue (le doigt hors du cercle continue de tourner)"><i></i></div></div>
     <div class="fvctl">
       <h2 title="Glisser pour orienter, molette pour le champ">Vue libre</h2>
       <label class="chk"><input type="checkbox" id="fvFollow" checked> suivre le plan</label>
@@ -355,9 +362,9 @@ body.tab.phone .fvctl label{flex:1 1 100%;min-height:38px}
       <button id="gSmooth" title="Lissage du mouvement">〰<br>léger</button>
       <button id="gZero" title="Recentrer : la vue actuelle devient la direction de l’appareil">⟲</button>
       <button id="gKey" title="Poser une clé manuelle ici">◆</button>
+      <button id="gGain" title="Démultiplication : la vue tourne N fois plus que le téléphone (et que le doigt)">gain<br>×2</button>
       <button id="gStep" title="Pas : une image ou une seconde">pas<br>img</button>
-      <button id="gPrev" aria-label="Reculer">◀</button>
-      <button id="gNext" aria-label="Avancer">▶</button>
+      <div class="grow"><button id="gPrev" aria-label="Reculer">◀</button><button id="gNext" aria-label="Avancer">▶</button></div>
       <button id="gPlay" aria-label="Lecture / pause">▶</button>
     </div>
     <div id="gFov" role="slider" aria-label="Zoom : glisser vers le haut pour zoomer" aria-valuemin="20" aria-valuemax="170"><div class="fill"></div><div class="thumb"></div><span class="lab" style="top:6px">＋</span><span class="lab val"></span><span class="lab" style="bottom:6px">－</span></div>
@@ -911,13 +918,14 @@ for (const [k, [si]] of Object.entries(sl)) $(si).addEventListener('input', e =>
 $('fvFollow').onchange = () => { fvFollow(frame()); };
 const PRE = { flat: { pitch: 0, fov: 80, d: 0 }, fish: { pitch: -10, fov: 170, d: .6 }, planet: { pitch: -90, fov: 270, d: 1 }, tunnel: { pitch: 90, fov: 250, d: 1 } };
 for (const b of document.querySelectorAll('.fvctl .pre button')) b.onclick = () => fvSet({ ...fvs, ...PRE[b.dataset.p], roll: 0 }, false);
-let fvDrag = null, fvPinch = null, fvTap = null; const fvPts = new Map(); // fingers on the free view
+let fvDrag = null, fvPinch = null, fvTap = null, fvHold = 0, fvHeld = false; const fvPts = new Map(); // fingers on the free view
 const fvGrab = () => { const [p] = fvPts.values(); fvDrag = p ? [p[0], p[1], fvs.hdg, fvs.pitch] : null; };
 const fvGap = () => { const [a, b] = fvPts.values(); return Math.max(20, Math.hypot(a[0] - b[0], a[1] - b[1])); };
 fvc.addEventListener('pointerdown', e => {
   try { fvc.setPointerCapture(e.pointerId); } catch {}
   fvPts.set(e.pointerId, [e.clientX, e.clientY]);
   fvTap = fvPts.size === 1 ? [e.clientX, e.clientY] : null;
+  clearTimeout(fvHold); if (fvTap && !aimMode && e.pointerType !== 'mouse') fvHold = setTimeout(() => { if (vs.paused && fvPts.size === 1) { $('play').click(); fvHeld = true; } }, 400); // hold the finger still: plays while held
   if (fvPts.size === 2) { fvDrag = null; fvPinch = [fvGap(), fvs.fov]; } else if (fvPts.size === 1) { fvGrab(); fvc.style.cursor = 'grabbing'; }
 });
 fvc.addEventListener('pointermove', e => {
@@ -930,18 +938,18 @@ fvc.addEventListener('pointermove', e => {
     fvTap = null; const k = 2 / fvc.getBoundingClientRect().width;
     aimMove((e.clientX - fvDrag[0]) * k, (fvDrag[1] - e.clientY) * k); fvDrag[0] = e.clientX; fvDrag[1] = e.clientY; return;
   }
-  const r = fvc.getBoundingClientRect(), s = Math.min(fvs.fov, 180) / r.width;
+  if (fvTap && Math.hypot(e.clientX - fvTap[0], e.clientY - fvTap[1]) > 10) { clearTimeout(fvHold); fvTap = null; } // a drag, not a long press
+  const r = fvc.getBoundingClientRect(), s = Math.min(fvs.fov, 180) / r.width * (e.pointerType === 'touch' ? gGain() : 1); // finger: same gain as the phone
   if (gyroOn) { // gyro mode: the finger shifts the view on top of the device motion
     const dh = -(e.clientX - fvDrag[0]) * s, dp = (e.clientY - fvDrag[1]) * s; fvDrag[0] = e.clientX; fvDrag[1] = e.clientY;
-    if (gRef) gRef.view = wrap(gRef.view + dh); gPOff = Math.max(-120, Math.min(120, gPOff + dp));
-    if (gSm) { gSm.hdg = wrap(gSm.hdg + dh); gSm.pitch += dp; }
-    fvs.hdg = wrap(fvs.hdg + dh); fvs.pitch = Math.max(-90, Math.min(90, fvs.pitch + dp)); gUiDirty = true; fvDraw(); return;
+    viewNudge(dh, dp); return;
   }
   let hd = fvDrag[2] - (e.clientX - fvDrag[0]) * s; hd = ((hd + 540) % 360) - 180;
   fvSet({ ...fvs, hdg: hd, pitch: Math.max(-90, Math.min(90, fvDrag[3] + (e.clientY - fvDrag[1]) * s)) }, false);
 });
 for (const t of ['pointerup', 'pointercancel']) fvc.addEventListener(t, e => {
   if (!fvPts.delete(e.pointerId)) return;
+  clearTimeout(fvHold); if (fvHeld && !fvPts.size) { fvHeld = false; if (!vs.paused) $('play').click(); }
   if (fvPts.size === 2) fvPinch = [fvGap(), fvs.fov]; else if (fvPts.size < 2) { fvPinch = null; fvGrab(); } // the finger left on the view keeps turning it, without a jump
   if (!fvPts.size) fvc.style.cursor = '';
   if (aimMode && !fvPts.size) {
@@ -950,6 +958,28 @@ for (const t of ['pointerup', 'pointercancel']) fvc.addEventListener(t, e => {
   }
 });
 fvc.addEventListener('wheel', e => { e.preventDefault(); fvSet({ ...fvs, fov: Math.max(20, Math.min(300, fvs.fov * Math.exp(e.deltaY * .002))) }, false); }, { passive: false });
+{ // on-screen joystick (touch layouts): rate control; past the ring it keeps turning, faster
+  const J = $('joy'), K = J.querySelector('i'); let id = null, cx = 0, cy = 0;
+  window.joyV = [0, 0];
+  J.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); id = e.pointerId; const r = J.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; try { J.setPointerCapture(id); } catch {} J.classList.add('on'); mv(e); });
+  const mv = e => {
+    if (e.pointerId !== id) return;
+    const R = J.clientWidth / 2, dx = (e.clientX - cx) / R, dy = (e.clientY - cy) / R, m = Math.hypot(dx, dy) || 1e-9;
+    const dead = .12, mm = m < dead ? 0 : m <= 1 ? (m - dead) / (1 - dead) : 1 + (m - 1) * 1.5;
+    joyV = [dx / m * mm, dy / m * mm];
+    const c = Math.min(m, 1); K.style.transform = `translate(${dx / m * c * R}px,${dy / m * c * R}px)`;
+  };
+  J.addEventListener('pointermove', mv);
+  const up = e => { if (e.pointerId !== id) return; id = null; joyV = [0, 0]; K.style.transform = ''; J.classList.remove('on'); };
+  J.addEventListener('pointerup', up); J.addEventListener('pointercancel', up);
+}
+let joyT = 0;
+function joyTick(now) {
+  const dt = Math.min(.05, (now - joyT) / 1000 || 0); joyT = now;
+  if (!joyV[0] && !joyV[1]) return;
+  const w = 1.1 * Math.min(fvs.fov, 180) * dt; // full ring: about one field of view per second
+  viewNudge(joyV[0] * w, -joyV[1] * w);
+}
 function fvAddKey() {
   if (!D) return;
   const r1 = v => Math.round(v * 10) / 10;
@@ -1027,6 +1057,15 @@ function gyroClear() { for (let c = 0; c * GCH < N; c++) if (gyroDocs[c]) remove
 
 /* gyro mode: the tablet's orientation steers the free view */
 const G_SMOOTH = [['aucun', 0], ['léger', .05], ['moyen', .12], ['fort', .3], ['très fort', .6]]; let gSmI = 1;
+const G_GAIN = [1, 1.5, 2, 3]; let gGainI = 2; try { const v = localStorage.getItem('ggain'); if (v !== null) gGainI = +v % G_GAIN.length; } catch {}
+const gGain = () => G_GAIN[gGainI];
+function viewNudge(dh, dp) { // turn the view by (dh, dp) degrees; in gyro mode it becomes an offset over the device motion
+  if (gyroOn) {
+    if (gRef) gRef.view = wrap(gRef.view + dh); gPOff = Math.max(-150, Math.min(150, gPOff + dp));
+    if (gSm) { gSm.hdg = wrap(gSm.hdg + dh); gSm.pitch += dp; }
+    fvs.hdg = wrap(fvs.hdg + dh); fvs.pitch = Math.max(-90, Math.min(90, fvs.pitch + dp)); gUiDirty = true; fvDraw();
+  } else fvSet({ ...fvs, hdg: wrap(fvs.hdg + dh), pitch: Math.max(-90, Math.min(90, fvs.pitch + dp)) }, false);
+}
 let gyroOn = false, gyroRec = false, gRef = null, gRaw = null, gSm = null, gLastT = 0, gLastF = -1, gStep1s = false, gSeen = false, gPOff = 0, gPrevT = null, gVel = 0, gUiDirty = false;
 function devLook(e) { // deviceorientation -> {hdg (compass, turning right = +), pitch, roll} of the back camera, screen-aware
   const a = rad(e.alpha || 0), b = rad(e.beta || 0), g = rad(e.gamma || 0);
@@ -1049,7 +1088,7 @@ function onOrient(e) {
 function gyroTick(now) { // every animation frame (and every sensor event) while gyro mode is on
   if (!gyroOn || !gRaw) return;
   const dt = Math.max(0, now - (gLastT || now)) / 1000; gLastT = now;
-  const tgt = { hdg: wrap(gRef.view + gRaw.hdg - gRef.dev), pitch: Math.max(-90, Math.min(90, gRaw.pitch + gPOff)), roll: Math.max(-60, Math.min(60, gRaw.roll)) };
+  const tgt = { hdg: wrap(gRef.view + gGain() * wrap(gRaw.hdg - gRef.dev)), pitch: Math.max(-90, Math.min(90, gGain() * gRaw.pitch + gPOff)), roll: Math.max(-60, Math.min(60, gRaw.roll)) }; // gain: the view turns N times the phone (heading, pitch)
   if (gPrevT && dt > 0) { // angular speed of the device, lightly filtered (deg/s)
     const v = Math.hypot(wrap(tgt.hdg - gPrevT.hdg), tgt.pitch - gPrevT.pitch) / dt;
     gVel += (Math.min(v, 720) - gVel) * (1 - Math.exp(-dt / .05));
@@ -1097,6 +1136,11 @@ const gSmShow = () => { $('gSmooth').innerHTML = '〰<br>' + G_SMOOTH[gSmI][0]; 
 $('gSmooth').onclick = () => { gSmI = (gSmI + 1) % G_SMOOTH.length; gSmShow(); try { localStorage.setItem('gsmooth2', gSmI); } catch {} };
 try { gSmI = +(localStorage.getItem('gsmooth2') ?? 1) % G_SMOOTH.length; } catch {} gSmShow();
 $('gZero').onclick = () => { gRef = null; gSm = null; gPOff = 0; };
+const gGainShow = () => { $('gGain').innerHTML = 'gain<br>×' + gGain(); }; gGainShow();
+$('gGain').onclick = () => {
+  gGainI = (gGainI + 1) % G_GAIN.length; gGainShow(); try { localStorage.setItem('ggain', gGainI); } catch {}
+  gRef = null; if (gRaw) gPOff = fvs.pitch - gGain() * gRaw.pitch; gSm = null; gPrevT = null; // no jump: the new gain starts from the current view
+};
 $('gKey').onclick = () => { aim = null; fvAddKey(); };
 $('gRec').onclick = () => { gyroRec = !gyroRec; $('gRec').setAttribute('aria-pressed', gyroRec); gLastF = -1; if (!gyroRec) gyroFlush(); gMsg(gyroRec ? '● enregistrement : lancez ▶' : 'Suivi enregistré'); };
 // zoom rail: the whole right edge; drag up = zoom in. Relative drag, so touching it never makes the view jump
@@ -1107,7 +1151,7 @@ function gFovShow() {
   el.querySelector('.val').textContent = Math.round(fvs.fov) + '°'; el.setAttribute('aria-valuenow', Math.round(fvs.fov));
 }
 { const el = $('gFov'); let y0 = 0, f0 = 0, id = null;
-  el.addEventListener('pointerdown', e => { id = e.pointerId; el.setPointerCapture(id); y0 = e.clientY; f0 = Math.max(GF0, Math.min(GF1, fvs.fov)); el.classList.add('drag'); e.preventDefault(); });
+  el.addEventListener('pointerdown', e => { id = e.pointerId; try { el.setPointerCapture(id); } catch {} y0 = e.clientY; f0 = Math.max(GF0, Math.min(GF1, fvs.fov)); el.classList.add('drag'); e.preventDefault(); });
   el.addEventListener('pointermove', e => {
     if (e.pointerId !== id) return;
     fvs.fov = Math.max(GF0, Math.min(GF1, f0 + (e.clientY - y0) / el.clientHeight * (GF1 - GF0)));
@@ -1222,7 +1266,7 @@ function draw() {
   last = f;
 }
 function loop(now) {
-  if (D) gpPoll(now);
+  if (D) { gpPoll(now); joyTick(now); }
   if (D && gyroOn) gyroTick(now); else if (D && voNew) fvDraw(); // a new 360 frame: show it with its own rotation
   if (D && !vs.paused) {
     if (Math.abs(vo.currentTime - vs.currentTime) > .08) vo.currentTime = vs.currentTime;
