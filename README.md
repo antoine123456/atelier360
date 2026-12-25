@@ -114,13 +114,15 @@ Rec et Lire le suivi fonctionnent pareil : c'est la vue obtenue qui est enregist
 Les points viennent de `targets.json`, produit par `scripts/track_targets.py output/atelier_<clip>` (détection de
 personnes YOLOX et de visages YuNet sur la vidéo 360) ; sans ce fichier, seuls skis et pente sont disponibles (calculés
 depuis data.json). Tête = visage, sinon haut de la personne la plus proche ; mouvement = direction du déplacement (3D, réactive) ; skis = axe de vos skis repérés vue de dessus (sinon le déplacement), couché le long de la pente ; pente =
-déplacement moyenné sur ~6 s ; regard = orientation du visage quand il est visible, sinon direction du déplacement
-(estimation) ; personne = la personne la plus proche après le skieur, gardée 1 s quand elle disparaît.
+déplacement moyenné sur ~6 s ; regard = orientation du visage quand il est visible, sinon celle du casque (fentes
+d'aération, `scripts/track_gaze.py`), interpolée entre deux passages sans saut ; personne = la personne la plus proche après le skieur, gardée 1 s quand elle disparaît.
 
 **⫽ Lignes des skis** (bouton de la vue libre, touche G, action HOTAS « Lignes des skis ») : chaque ski a sa
 ligne (orange sur le ski, jaune dans son axe vers l'avant) — les deux skis ne sont pas forcément parallèles — plus des
 parallèles fines tous les mètres. Les skis viennent de `scripts/track_skis.py output/atelier_<clip>` (à lancer après
 `track_targets.py`, ~5 min) : le 360 est projeté sur la neige (vue de dessus), chaque ski est suivi séparément à chaque
 image (bandes étroites non-neige trouvées par segments de droite, couleur des skis apprise sur le clip, écartement
-habituel des deux skis, boîtes YOLOX « skis »), sans lissage au-delà d'une médiane sur 3 images.
+habituel des deux skis, boîtes YOLOX « skis »), puis un modèle de mouvement par ski (la spatule ne peut pas bouger de
+plus de 8 cm ni tourner de plus de 10° d'une image à l'autre : une détection qui la téléporterait est ignorée ; lissage
+Kalman aller-retour, sans retard).
 Le sol est supposé 1,4 m sous la caméra et incliné comme la pente.
