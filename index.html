@@ -948,7 +948,13 @@ addEventListener('keydown', e => {
 const fvc = $('fv'), fvs = { hdg: 0, pitch: 0, roll: 0, fov: 80, d: 0 };
 let gl = null, prog = null, tex = null, gl2 = false, texT = -1, texF = 0, voF = -1, voNew = false;
 const RVFC = 'requestVideoFrameCallback' in HTMLVideoElement.prototype; // tells which frame the 360 video is showing
-if (RVFC) { const cb = (now, m) => { voF = Math.round(m.mediaTime * fps); voNew = true; vo.requestVideoFrameCallback(cb); }; vo.requestVideoFrameCallback(cb); }
+let voCbT = 0; // last frame callback: the texture is uploaded right there, so the image and its stabilising rotation are the same frame
+if (RVFC) { const cb = (now, m) => { voF = Math.round(m.mediaTime * fps); voCbT = performance.now(); texUp(voF); vo.requestVideoFrameCallback(cb); }; vo.requestVideoFrameCallback(cb); }
+function texUp(f) {
+  if (!gl || !tex || vo.readyState < 2) return;
+  gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, vo);
+  texT = vo.currentTime; texF = f; voNew = true; // voNew: the loop redraws once
+}
 const sl = { hdg: ['sH', 'oH', '°'], pitch: ['sP', 'oP', '°'], roll: ['sR', 'oR', '°'], fov: ['sF', 'oF', '°'], d: ['sD', 'oD', ''] };
 function fvInit() {
   gl = fvc.getContext('webgl2') || fvc.getContext('webgl'); if (!gl) { $('fvmsg').textContent = 'WebGL indisponible'; return; }
@@ -1115,14 +1121,18 @@ function fvFit() { // touch layouts: size the free view from the room it really 
   const W = Math.round(ww) + 'px', H = Math.round(ww * 9 / 16) + 'px';
   if (b.style.width !== W || b.style.height !== H) { b.style.width = W; b.style.height = H; }
 }
-function fvDraw() {
+let fvDirty = false;
+function fvDraw() { fvDirty = true; } // drawn once at the end of the screen frame (loop), however many changes ask for it
+function fvDrawNow() {
   fvFit();
   if (!gl || !Q || !D) return;
-  const r = fvc.getBoundingClientRect(), k = devicePixelRatio || 1, w = Math.round(r.width * k), h = Math.round(r.height * k);
+  const r = fvc.getBoundingClientRect(), k = Math.min(devicePixelRatio || 1, 1.25), w = Math.round(r.width * k), h = Math.round(r.height * k); // the 360 proxy is 1920 wide: more pixels only cost GPU time
   if (!w || !h) return;
   if (fvc.width !== w || fvc.height !== h) { fvc.width = w; fvc.height = h; }
   gl.viewport(0, 0, w, h);
-  if (vo.readyState >= 2 && (texT !== vo.currentTime || voNew || (!vo.paused && !RVFC))) { gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, vo); texT = vo.currentTime; voNew = false; const fc = Math.floor(vo.currentTime * fps + 1e-3); texF = RVFC && voF >= 0 && Math.abs(voF - fc) <= 2 ? voF : fc; } // the frame callback can stall on a hidden video: then trust currentTime
+  const cbLive = RVFC && performance.now() - voCbT < 250; // playing with frame callbacks: they upload; else (paused, seeking, stalled callbacks) upload here
+  if (vo.readyState >= 2 && !(cbLive && !vo.paused) && texT !== vo.currentTime) texUp(Math.floor(vo.currentTime * fps + 1e-3));
+  voNew = false;
   // stabilise with the rotation of the frame really in the texture (not the other video's frame): a one-frame gap shook the view
   const q = Q[Math.max(0, Math.min(N - 1, texF))] || Q[0], Qm = [q.slice(0, 3), q.slice(3, 6), q.slice(6, 9)];
   const M = mul(Qm, rotM(fvs.hdg, fvs.pitch, fvs.roll));
@@ -1904,6 +1914,7 @@ function loop(now) {
       if (Math.abs(vo.currentTime - vs.currentTime) > .08) vo.currentTime = vs.currentTime;
       if (frame() !== last) draw();
     }
+    if (fvDirty) { fvDirty = false; fvDrawNow(); }
   } catch (e) { if (!loop.err) { loop.err = 1; console.error(e); $('fvmsg').textContent = 'Erreur : ' + e.message; } }
 }
 vs.addEventListener('seeked', draw); vo.addEventListener('seeked', () => { drawPane('orig'); fvDraw(); });
@@ -1946,7 +1957,7 @@ function restoreState() {
 addEventListener('pagehide', saveState); document.addEventListener('visibilitychange', () => { if (document.hidden) saveState(); else checkUpdate(); });
 $('gResume').onclick = () => { $('gResume').hidden = true; gyroStart(); };
 /* new version published? reload by itself (keeps files, time and view), never in the middle of playing or recording */
-const BUILD = '20261226193928';
+const BUILD = '20261226194347';
 let updWait = null;
 function checkUpdate() {
   if (location.protocol === 'file:') return;
