@@ -98,6 +98,22 @@ svg{width:100%;height:auto;display:block;user-select:none}
       <div style="grid-column:span 1;grid-row:span 1;border:1px solid var(--line);border-radius:8px;padding:6px;min-height:54px"><b>0</b><br><span class="hint">lecture libre</span></div><div style="grid-column:span 1;grid-row:span 1;border:1px solid var(--line);border-radius:8px;padding:6px;min-height:54px"><b>00</b><br><span class="hint">= 0</span></div><div style="grid-column:span 1;grid-row:span 1;border:1px solid var(--line);border-radius:8px;padding:6px;min-height:54px"><b>.</b><br><span class="hint">⚫ Viseur suit la ◆</span></div><div style="grid-column:span 1;grid-row:span 1;border:1px solid var(--line);border-radius:8px;padding:6px;min-height:54px"><b>Entrée</b><br><span class="hint">poser une clé</span></div>
     </div>
   </section>
+  <section class="card" id="nx8">
+    <h2>Radio Spektrum NX8 (USB, mode « Game Controller »)</h2>
+    <p class="hint">Branchée en même temps que le HOTAS ou seule : les manches s’additionnent. Mêmes rôles que le HOTAS. La radio n’envoie que 8 voies (ses « boutons » ne font que répéter les positions d’inters) : les inters servent par voie, à assigner dans la radio (Affectation des voies). Bouger une commande affiche dans l’éditeur « Radio voie N → action ».</p>
+    <table style="font-size:14px;border-collapse:collapse">
+      <tr><th align="left">Commande (mode 2)</th><th align="left">Axe Chrome</th><th align="left">Action</th></tr>
+      <tr><td>Manche droit ↔ (ailerons)</td><td>3</td><td>cap : à droite = tourner à droite (= Manche du HOTAS)</td></tr>
+      <tr><td>Manche droit ↕ (profondeur)</td><td>4</td><td>assiette : en avant = regarder plus haut</td></tr>
+      <tr><td>Manche gauche ↔ (dérive)</td><td>0</td><td>zoom : à droite = zoomer (= Torsion)</td></tr>
+      <tr><td>Manche gauche ↕ (gaz)</td><td>1</td><td>vitesse de lecture : en haut = avance, en bas = recule, au milieu = arrêt (= Gaz ; inactive tant qu’elle n’a pas bougé)</td></tr>
+      <tr><td>Voie 5 (inter)</td><td>7</td><td>● Rec : haut / milieu = enregistrer, bas = arrêter (puis « Garder l’enregistrement ? »)</td></tr>
+      <tr><td>Voie 6</td><td>2</td><td>— (suit les gaz dans le modèle actuel)</td></tr>
+      <tr><td>Voie 7 (inter 3 positions)</td><td>5</td><td>🎯 suivi : bas = libre, milieu = tête, haut = skis</td></tr>
+      <tr><td>Voie 8 (potentiomètre)</td><td>6</td><td>projection continue : plat → fisheye → planète</td></tr>
+    </table>
+    <p class="hint">Les inters agissent quand ils changent de position (pas au branchement). Le repos des manches est lu au premier signal puis recalé dès qu’ils restent immobiles (trims décentrés acceptés).</p>
+  </section>
   <section class="card" id="cmdsC">
     <h2>Commandes possibles</h2>
     <p class="hint">Toutes les actions qu’une commande du HOTAS peut recevoir, et où elles sont aujourd’hui.</p>
@@ -293,7 +309,7 @@ function learnTick(p) {
 }
 
 /* live state */
-const pad = () => { try { return [...(navigator.getGamepads?.() || [])].filter(Boolean).sort((a, b) => (/hotas|044f/i.test(b.id)) - (/hotas|044f/i.test(a.id)))[0] || null; } catch { return null; } };
+const pad = () => { try { return [...(navigator.getGamepads?.() || [])].filter(Boolean).sort((a, b) => (/hotas|044f/i.test(b.id)) - (/hotas|044f/i.test(a.id)))[0] || null; } catch { return null; } }; // the HOTAS first (the radio has its own fixed table above)
 function active(c, p) {
   const b = cfg(c).bind;
   if (b.t === 'b') return !!p.buttons[b.i]?.pressed;

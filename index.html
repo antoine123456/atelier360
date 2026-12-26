@@ -1611,7 +1611,7 @@ function gpPoll(now) {
   let pads;
   try { pads = [...(navigator.getGamepads?.() || [])].filter(p => p && p.connected); } catch { gpStatus('· manette bloquée par le navigateur'); return; }
   const p = pads.filter(p => p.mapping === 'standard').sort((a, b) => b.timestamp - a.timestamp)[0];
-  if (!p) { if (hotasPad(pads)) { gpPrev = {}; return; } gpStatus(pads.length ? '· manette non reconnue' : aimMode ? '⌖ glissez ou touchez pour placer la cible' : ''); gpPos = null; gpPrev = {}; return; }
+  if (!p) { if (hotasPad(pads) || nxPad(pads)) { gpPrev = {}; return; } gpStatus(pads.length ? '· manette non reconnue' : aimMode ? '⌖ glissez ou touchez pour placer la cible' : ''); gpPos = null; gpPrev = {}; return; }
   gpStatus(aimMode ? '· déplacement du cercle' : '· manette connectée');
   const down = n => !!p.buttons[GP[n]]?.pressed, was = gpPrev, cur = {};
   for (const n in GP) cur[n] = down(n);
@@ -1705,8 +1705,33 @@ function hotasMap() {
   });
 }
 let HM = hotasMap(); addEventListener('storage', e => { if (e.key === 'atelier360:hotas') HM = hotasMap(); });
-var hoRec = false, hoRecF = -1; let hoAx = null, hoMsgT = 0, hoPrev = {}, hoT = 0, hoRep = {}, hoThr0 = null, hoThrOn = false, hoPos = null;
+var hoRec = false, hoRecF = -1; let hoAx = {}, hoMsgT = 0, hoPrev = {}, hoT = 0, hoRep = {}, hoThr0 = {}, hoThrOn = {}, hoPos = null;
 const hotasPad = pads => pads.find(p => p.mapping !== 'standard' && /hotas|thrustmaster|044f/i.test(p.id)) || null;
+/* Spektrum NX8 in « Game Controller » mode (USB): 8 channels → Chrome axes (Mac): 0 rudder, 1 throttle, 3 aileron, 4 elevator, 7 ch5, 2 ch6, 5 ch7, 6 ch8;
+   its buttons only repeat the switch positions. Full stick travel is ±0.67 (Spektrum 100 % throws): NX_SC brings it to ±1.
+   Same roles as the HOTAS: right stick = Manche (cap / assiette), rudder = Torsion (zoom), throttle = Gaz (lecture).
+   Directions: Spektrum standard (right / back / throttle up = high): right turns right, forward looks up, rudder right zooms in, throttle up plays forward. */
+const nxPad = pads => pads.find(p => /spektrum|0483.*a338/i.test(p.id)) || null;
+const NX_SC = 1.5;
+const NXM = [
+  { id: 'nxAil', kind: 'axis', bind: { t: 'a', i: 3 }, act: 'hdg', inv: false, mode: 'rate' },
+  { id: 'nxEle', kind: 'axis', bind: { t: 'a', i: 4 }, act: 'pitch', inv: true, mode: 'rate' },
+  { id: 'nxRud', kind: 'axis', bind: { t: 'a', i: 0 }, act: 'fov', inv: true, mode: 'rate' },
+  { id: 'nxThr', kind: 'axis', bind: { t: 'a', i: 1 }, act: 'speed', inv: true, mode: 'rate' },
+];
+const NX_SW = { rec: 7, trk: 5, proj: 6 }; // voie 5: Rec · voie 7: suivi (3 positions) · voie 8: projection (continue); voie 6 suit les gaz dans le modèle actuel
+const NX_CH = { 0: 'dérive (manche gauche ↔)', 1: 'gaz (manche gauche ↕)', 3: 'ailerons (manche droit ↔)', 4: 'profondeur (manche droit ↕)', 7: 'voie 5', 2: 'voie 6', 5: 'voie 7', 6: 'voie 8' };
+const NX_SWN = { 7: 'Rec (bas : arrêt)', 5: 'suivi : libre / tête / skis', 6: 'projection plat → planète', 2: 'non attribuée' };
+const NX_TRK = [null, 'head', 'skis'];
+let nxSw = null;
+function nxSwitches(p) { // switches act on a change of position (Chrome reports a channel once it has moved)
+  const v = i => p.axes[i] ? p.axes[i] * NX_SC : null, pos = i => v(i) == null ? null : v(i) < -.5 ? 0 : v(i) > .5 ? 2 : 1; // exactly 0: not sent yet
+  const s = { rec: pos(NX_SW.rec), trk: pos(NX_SW.trk), proj: v(NX_SW.proj) };
+  const o = nxSw || {}; nxSw = s;
+  if (o.rec != null && s.rec != null && s.rec !== o.rec && (s.rec !== 0) !== hoRec) hotasRec(s.rec !== 0);
+  if (o.trk != null && s.trk != null && s.trk !== o.trk) { const m = NX_TRK[s.trk]; trkSet(m); bigHud(m && trk === m ? `🎯 ${TRKN[m]}` : '🎯 libre', m && !trk ? `pas de ${TRKN[m]} sur ce segment` : ''); }
+  if (o.proj == null || s.proj == null) s.proj ??= o.proj; else if (Math.abs(s.proj - o.proj) > .02) fvSet({ ...fvs, d: Math.max(0, Math.min(1, (s.proj + 1) / 2)) }, false); else s.proj = o.proj;
+}
 /* the hat has three modes, cycled by the 'hatMode' button (thumb button 2):
    move: ← → turn, ↑ ↓ tilt the view · 1 s: ← → jump one second back / forward · frame: ← → one frame back / forward;
    in both jump modes ↑ ↓ go from key to key */
@@ -1772,69 +1797,18 @@ function hotasRec(on) {
   recHud(recAsk && !on ? 'Garder l’enregistrement ?' : undefined, recAsk && !on);
   setTimeout(() => $('fvmsg').textContent = '', 2500);
 }
-const HO_CTR = new Set(['sx', 'sy', 'tw', 'rk']), hoRest = {};
-function hotasPoll(now) {
+const HO_CTR = new Set(['sx', 'sy', 'tw', 'rk', 'nxAil', 'nxEle', 'nxRud']), hoRest = {};
+function hotasPoll(now) { // the HOTAS and the radio (NX8) together: the sticks add up, the springs act once
   const dt = Math.min(.05, (now - hoT) / 1000 || 0); hoT = now;
   let pads; try { pads = [...(navigator.getGamepads?.() || [])].filter(p => p && p.connected); } catch { return; }
-  const p = hotasPad(pads); if (!p) { hoPrev = {}; return; }
-  gpStatus((aimMode ? '· HOTAS : le manche déplace la cible' : '· HOTAS connecté') + (HM.some(c => c.act === 'hatMode') ? ` · ${HAT[hoHat][0]}` : '') + (trk ? ` · 🎯 ${TRKN[trk]}` : ''));
-  const raw = c => { const b = c.bind; if (b.t === 'b') return p.buttons[b.i]?.pressed ? 1 : 0; const v = p.axes[b.i] ?? 0; if (b.t === 'h') return Math.abs(v - b.v) < .08 ? 1 : 0; return v; };
-  const ax = c => { // self-centring axes (stick, twist, rocker): dead zone around the rest point the stick really comes back to
-    let v = raw(c); if (Math.abs(v) > 1.01) return 0;
-    if (HO_CTR.has(c.id)) {
-      const st = hoRest[c.id] ||= { v: 0, last: v, t: now };
-      if (Math.abs(v - st.last) > .03) { st.last = v; st.t = now; }
-      else if (now - st.t > 1200 && Math.abs(v - st.v) < .25) st.v = v; // still for 1.2 s near the centre: that is the centre
-      v -= st.v;
-    }
-    const dz = HO_CTR.has(c.id) ? .1 : .06;
-    v = Math.abs(v) < dz ? 0 : Math.sign(v) * Math.min(1, (Math.abs(v) - dz) / (1 - dz)); return c.inv ? -v : v; };
-  const cur = {}; for (const c of HM) if (c.kind === 'btn') cur[c.id] = raw(c);
-  const was = hoPrev; hoPrev = cur;
-  const pop = $('pop').style.display === 'block';
-  { // on-screen hint: which control moved and what it does (helps checking the mapping)
-    const A = { hdg: 'cap', pitch: 'assiette', roll: 'roulis', fov: 'zoom', proj: 'projection', speed: 'vitesse de lecture', scrub: 'temps', aimX: 'cible ↔', aimY: 'cible ↕', off: 'désactivé', other: 'autre' };
-    hoAx ||= p.axes.map(v => v);
-    p.axes.forEach((v, i) => {
-      if (i === 9 || Math.abs(v) > 1.01 || Math.abs(v - hoAx[i]) < .35) return; hoAx[i] = v;
-      const c = HM.find(c => c.kind === 'axis' && c.bind.t === 'a' && c.bind.i === i);
-      $('fvmsg').textContent = `HOTAS axe ${i} → ${c ? (A[c.act] || 'rien') + ' (' + c.id + ')' : 'non attribué'}`; clearTimeout(hoMsgT); hoMsgT = setTimeout(() => $('fvmsg').textContent = '', 1500);
-    });
-  }
+  const devs = [[hotasPad(pads), HM, false], [nxPad(pads), NXM, true]].filter(d => d[0]);
+  if (!devs.some(d => d[2])) nxSw = null;
+  if (!devs.length) { hoPrev = {}; return; }
   const span = Math.min(fvs.fov, 180) * .9 * dt; // full deflection: about one field of view per second
-  let aimDx = 0, aimDy = 0, stH = 0, stP = 0, stZ = 0;
   const spr = (trk || $('fvTarget').checked) && !gyroOn && !aimMode && !hoRec; // the stick is a spring around the tracked point or the recorded view
-  // axes
-  for (const c of HM) {
-    if (c.kind !== 'axis' || !c.act || pop) continue;
-    if (c.act === 'speed') { // throttle: forward plays forward, back plays backward, the middle stops; waits until it is moved once
-      const v = -raw(c) * (c.inv ? -1 : 1);
-      if (hoThr0 == null) hoThr0 = v; if (!hoThrOn && Math.abs(v - hoThr0) > .05) hoThrOn = true;
-      if (!hoThrOn) continue;
-      const dz = .12, r = Math.abs(v) < dz ? 0 : Math.sign(v) * ((Math.abs(v) - dz) / (1 - dz)) ** 2 * GP_SCRUB;
-      if (r) {
-        if (hoPos == null) hoPos = frame() + .5;
-        hoPos = gpClamp(hoPos + r * fps * dt, 0, N - .01);
-        const f = Math.floor(hoPos); if (f !== frame() && !vs.seeking && !vo.seeking) seek(f);
-      } else if (hoPos != null) { const f = Math.floor(hoPos); hoPos = null; if (f !== frame()) seek(f); }
-      continue;
-    }
-    if (c.act === 'scrub') { const f = Math.round((ax(c) + 1) / 2 * (N - 1)); if (f !== frame() && !vs.seeking) seek(f); continue; }
-    const v = ax(c); if (!v && c.mode !== 'pos') continue;
-    if (aimMode && (c.act === 'roll' || c.act === 'hdg' || c.act === 'aimX')) { aimDx += v; continue; }
-    if (aimMode && (c.act === 'pitch' || c.act === 'aimY')) { aimDy += -v; continue; }
-    if (c.mode === 'pos') {
-      const P = { hdg: { hdg: v * 180 }, pitch: { pitch: v * 90 }, roll: { roll: v * 60 }, fov: { fov: 20 + (v + 1) / 2 * 150 }, proj: { d: (v + 1) / 2 } }[c.act];
-      if (P) fvSet({ ...fvs, ...P }, false); continue;
-    }
-    if (spr && (c.act === 'hdg' || c.act === 'pitch' || c.act === 'fov')) { if (c.act === 'hdg') stH = v; else if (c.act === 'pitch') stP = v; else stZ = v; continue; } // tracking / replay: stick and twist look around the point
-    if (c.act === 'hdg') viewNudge(v * span, 0);
-    else if (c.act === 'pitch') viewNudge(0, v * span); // positive = look up (the user's choice)
-    else if (c.act === 'roll') fvSet({ ...fvs, roll: gpClamp(fvs.roll + v * GP_ROLL * dt, -60, 60) }, false);
-    else if (c.act === 'fov') { fvSet({ ...fvs, fov: gpClamp(fvs.fov * Math.exp(v * GP_ZOOM * dt), 20, 300) }, false); if (gyroOn) gFovShow(); }
-    else if (c.act === 'proj') fvSet({ ...fvs, d: gpClamp(fvs.d + v * .8 * dt, 0, 1) }, false);
-    else if (c.act === 'aimX') aimDx += v; else if (c.act === 'aimY') aimDy -= v;
-  }
+  const S = { aimDx: 0, aimDy: 0, stH: 0, stP: 0, stZ: 0 };
+  for (const [p, MAP, nx] of devs) hotasDev(now, dt, p, MAP, nx, S, span, spr);
+  const { aimDx, aimDy, stH, stP, stZ } = S;
   const zoomBy = dz => { const f = Math.max(20, Math.min(300, fvs.fov * Math.exp(dz))); hoZoom += Math.log(f / fvs.fov); fvSet({ ...fvs, fov: f }, false); };
   if (spr && hoSticky) { // collant: the stick and the twist move the offsets at a rate, and they stay
     const dh = stH * span, dp = stP * span; if (dh || dp) { hoLook = [hoLook[0] + dh, hoLook[1] + dp]; viewNudge(dh, dp); }
@@ -1857,8 +1831,68 @@ function hotasPoll(now) {
     if (f !== hoRecF) { if (hoRecF >= 0 && f > hoRecF) gyroFill(hoRecF, f); hoRecF = f; }
     gpStatus(`· ● REC HOTAS (viseur au centre) · img ${f}`);
   }
+  const r = devs.find(d => d[2]); if (r) nxSwitches(r[0]);
+}
+function hotasDev(now, dt, p, MAP, nx, S, span, spr) { // one device: its axes add to S, its buttons act
+  gpStatus(nx ? `· radio ${p.id.split(' (')[0]} connectée` + (trk ? ` · 🎯 ${TRKN[trk]}` : '') : (aimMode ? '· HOTAS : le manche déplace la cible' : '· HOTAS connecté') + (HM.some(c => c.act === 'hatMode') ? ` · ${HAT[hoHat][0]}` : '') + (trk ? ` · 🎯 ${TRKN[trk]}` : ''));
+  const raw = c => { const b = c.bind; if (b.t === 'b') return p.buttons[b.i]?.pressed ? 1 : 0; const v = nx ? Math.max(-1, Math.min(1, (p.axes[b.i] ?? 0) * NX_SC)) : p.axes[b.i] ?? 0; if (b.t === 'h') return Math.abs(v - b.v) < .08 ? 1 : 0; return v; };
+  const ax = c => { // self-centring axes (stick, twist, rocker): dead zone around the rest point the stick really comes back to
+    let v = raw(c); if (Math.abs(v) > 1.01) return 0;
+    if (HO_CTR.has(c.id)) {
+      if (nx && !hoRest[c.id] && p.axes[c.bind.i] === 0) return 0; // the radio's first report is its rest position (trims can put it off centre)
+      const st = hoRest[c.id] ||= { v: nx && Math.abs(v) < .4 ? v : 0, last: v, t: now };
+      if (Math.abs(v - st.last) > .03) { st.last = v; st.t = now; }
+      else if (now - st.t > 1200 && Math.abs(v - st.v) < (nx ? .4 : .25)) st.v = v; // the radio's rest can sit off centre (trims) // still for 1.2 s near the centre: that is the centre
+      v -= st.v;
+    }
+    const dz = HO_CTR.has(c.id) ? .1 : .06;
+    v = Math.abs(v) < dz ? 0 : Math.sign(v) * Math.min(1, (Math.abs(v) - dz) / (1 - dz)); return c.inv ? -v : v; };
+  const cur = {}; for (const c of MAP) if (c.kind === 'btn') cur[c.id] = raw(c);
+  const was = hoPrev[+nx] || {}; hoPrev[+nx] = cur;
+  const pop = $('pop').style.display === 'block';
+  { // on-screen hint: which control moved and what it does (helps checking the mapping)
+    const A = { hdg: 'cap', pitch: 'assiette', roll: 'roulis', fov: 'zoom', proj: 'projection', speed: 'vitesse de lecture', scrub: 'temps', aimX: 'cible ↔', aimY: 'cible ↕', off: 'désactivé', other: 'autre' };
+    const hx = hoAx[+nx] ||= p.axes.map(v => v);
+    p.axes.forEach((v, i) => {
+      if ((!nx && i === 9) || Math.abs(v) > 1.01 || Math.abs(v - hx[i]) < (nx ? .25 : .35)) return; hx[i] = v;
+      const c = MAP.find(c => c.kind === 'axis' && c.bind.t === 'a' && c.bind.i === i);
+      $('fvmsg').textContent = nx ? `Radio ${NX_CH[i] || 'axe ' + i} → ${c ? A[c.act] || 'rien' : NX_SWN[i] || 'non attribué'}` : `HOTAS axe ${i} → ${c ? (A[c.act] || 'rien') + ' (' + c.id + ')' : 'non attribué'}`; clearTimeout(hoMsgT); hoMsgT = setTimeout(() => $('fvmsg').textContent = '', 1500);
+    });
+  }
+  // axes
+  for (const c of MAP) {
+    if (c.kind !== 'axis' || !c.act || pop) continue;
+    if (c.act === 'speed') { // throttle: forward plays forward, back plays backward, the middle stops; waits until it is moved once
+      const v = -raw(c) * (c.inv ? -1 : 1);
+      if (hoThr0[c.id] == null && nx && p.axes[c.bind.i] === 0) continue; // Chrome shows 0 until the radio sends the channel
+      if (hoThr0[c.id] == null) hoThr0[c.id] = v; if (!hoThrOn[c.id] && Math.abs(v - hoThr0[c.id]) > .05) hoThrOn[c.id] = true;
+      if (!hoThrOn[c.id]) continue;
+      const dz = .12, r = Math.abs(v) < dz ? 0 : Math.sign(v) * ((Math.abs(v) - dz) / (1 - dz)) ** 2 * GP_SCRUB;
+      if (r) {
+        if (hoPos == null) hoPos = frame() + .5;
+        hoPos = gpClamp(hoPos + r * fps * dt, 0, N - .01);
+        const f = Math.floor(hoPos); if (f !== frame() && !vs.seeking && !vo.seeking) seek(f);
+      } else if (hoPos != null) { const f = Math.floor(hoPos); hoPos = null; if (f !== frame()) seek(f); }
+      continue;
+    }
+    if (c.act === 'scrub') { const f = Math.round((ax(c) + 1) / 2 * (N - 1)); if (f !== frame() && !vs.seeking) seek(f); continue; }
+    const v = ax(c); if (!v && c.mode !== 'pos') continue;
+    if (aimMode && (c.act === 'roll' || c.act === 'hdg' || c.act === 'aimX')) { S.aimDx += v; continue; }
+    if (aimMode && (c.act === 'pitch' || c.act === 'aimY')) { S.aimDy += -v; continue; }
+    if (c.mode === 'pos') {
+      const P = { hdg: { hdg: v * 180 }, pitch: { pitch: v * 90 }, roll: { roll: v * 60 }, fov: { fov: 20 + (v + 1) / 2 * 150 }, proj: { d: (v + 1) / 2 } }[c.act];
+      if (P) fvSet({ ...fvs, ...P }, false); continue;
+    }
+    if (spr && (c.act === 'hdg' || c.act === 'pitch' || c.act === 'fov')) { if (c.act === 'hdg') S.stH += v; else if (c.act === 'pitch') S.stP += v; else S.stZ += v; continue; } // tracking / replay: stick and twist look around the point
+    if (c.act === 'hdg') viewNudge(v * span, 0);
+    else if (c.act === 'pitch') viewNudge(0, v * span); // positive = look up (the user's choice)
+    else if (c.act === 'roll') fvSet({ ...fvs, roll: gpClamp(fvs.roll + v * GP_ROLL * dt, -60, 60) }, false);
+    else if (c.act === 'fov') { fvSet({ ...fvs, fov: gpClamp(fvs.fov * Math.exp(v * GP_ZOOM * dt), 20, 300) }, false); if (gyroOn) gFovShow(); }
+    else if (c.act === 'proj') fvSet({ ...fvs, d: gpClamp(fvs.d + v * .8 * dt, 0, 1) }, false);
+    else if (c.act === 'aimX') S.aimDx += v; else if (c.act === 'aimY') S.aimDy -= v;
+  }
   // buttons
-  for (const c0 of HM) {
+  for (const c0 of MAP) {
     const c = hatEff(c0);
     if (c.kind !== 'btn' || !c.act) continue;
     const on = cur[c.id], hit = on && !was[c.id];
@@ -1989,7 +2023,7 @@ function restoreState() {
 addEventListener('pagehide', saveState); document.addEventListener('visibilitychange', () => { if (document.hidden) saveState(); else checkUpdate(); });
 $('gResume').onclick = () => { $('gResume').hidden = true; gyroStart(); };
 /* new version published? reload by itself (keeps files, time and view), never in the middle of playing or recording */
-const BUILD = '20261226195442';
+const BUILD = '20261226234833';
 let updWait = null;
 function checkUpdate() {
   if (location.protocol === 'file:') return;

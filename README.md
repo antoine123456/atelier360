@@ -132,6 +132,26 @@ donc lu directement par l'éditeur). Correspondance actuelle :
 (lecture ou gaz) dans la piste « faible », comme le mode gyroscope ; les clés manuelles restent prioritaires.
 Un second appui arrête et sauvegarde.
 
+## Radio Spektrum NX8
+
+Sur la radio : Paramètres système → Paramètres USB → Mode : **Game Controller**, puis câble USB-C (données). Chrome la voit
+comme « Spektrum Radio » : 8 voies, les manches vont à ±0,67 (ramenés à ±1). Elle marche seule ou avec le HOTAS (les manches
+s'additionnent). Mêmes rôles que le HOTAS ; tableau aussi dans hotas.html.
+
+| Commande (mode 2) | Action |
+|---|---|
+| Manche droit ↔ (ailerons, axe 3) | cap : à droite = tourner à droite |
+| Manche droit ↕ (profondeur, axe 4) | assiette : en avant = regarder plus haut |
+| Manche gauche ↔ (dérive, axe 0) | zoom : à droite = zoomer |
+| Manche gauche ↕ (gaz, axe 1) | vitesse de lecture : haut = avance, bas = recule, milieu = arrêt |
+| Voie 5 (axe 7) | ● Rec : haut / milieu = enregistrer, bas = arrêter (puis « Garder l'enregistrement ? ») |
+| Voie 6 (axe 2) | — (suit les gaz dans le modèle actuel) |
+| Voie 7, inter 3 positions (axe 5) | 🎯 suivi : bas = libre, milieu = tête, haut = skis |
+| Voie 8, potentiomètre (axe 6) | projection continue plat → planète |
+
+Les inters n'agissent qu'en changeant de position ; pour choisir lesquels, les affecter aux voies 5–8 dans la radio. Bouger
+une commande affiche « Radio voie N → action ». Les boutons de la radio ne font que répéter les positions des inters.
+
 ## Itérations et plein écran
 
 - **Itérations** (menu dans l'en-tête, ＋ pour en créer une) : chaque itération a ses propres clés, notes, scènes et
