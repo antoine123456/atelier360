@@ -991,7 +991,7 @@ function linkAim() {
 function aimLinkSet(m) { // m: 'same' | 'opp'; the same button again: Viseur free
   aimLink = aimLink === m ? null : m;
   if (aimLink && aimMode) aimToggle();
-  if (trk) { const b = trkView(frame()) || trkBase; if (b) { trkBase = b; hoLook = [0, 0]; if (!gyroOn) fvSet({ ...fvs, hdg: b.hdg, pitch: b.pitch }, false); else { fvs.hdg = b.hdg; fvs.pitch = b.pitch; trkGyroRef(); } } } // the view turns onto its new point
+  if (trk) { const b = trkView(frame()) || trkBase; if (b) { trkBase = b; hoLook = [0, 0]; hoZoom = 0; if (!gyroOn) fvSet({ ...fvs, hdg: b.hdg, pitch: b.pitch }, false); else { fvs.hdg = b.hdg; fvs.pitch = b.pitch; trkGyroRef(); } } } // the view turns onto its new point
   bigHud(aimLink === 'same' ? '⚫ Viseur → ◆ Cible' : aimLink === 'opp' ? '⚫ Viseur ↔ opposé de la ◆ Cible' : '⚫ Viseur libre',
     aimLink && !trk ? 'pas de Cible affichée : choisissez un suivi (gaz 6)' : aimLink ? 'les clés posées prennent ce viseur' : '');
   fvDraw(); drawPane('orig');
@@ -1317,7 +1317,7 @@ $('wipeB').onclick = () => {
 };
 function fvTargetFollow(f) {
   if (!$('fvTarget').checked || gyroOn || aimMode) return;
-  const v = solveAt(f); if (v) { fvSet({ ...v, hdg: wrap(v.hdg + hoLook[0]), pitch: Math.max(-90, Math.min(90, v.pitch + hoLook[1])) }); fvTgtF = f; } else fvTgtF = -1; // + the stick's spring offset
+  const v = solveAt(f); if (v) { fvSet({ ...v, hdg: wrap(v.hdg + hoLook[0]), pitch: Math.max(-90, Math.min(90, v.pitch + hoLook[1])), fov: Math.max(20, Math.min(300, v.fov * Math.exp(hoZoom))) }); fvTgtF = f; } else fvTgtF = -1; // + the stick's spring offset
 }
 $('fvTarget').onchange = e => { if (e.target.checked) $('fvFollow').checked = false; draw(); };
 $('fvFollow').addEventListener('change', e => { if (e.target.checked) $('fvTarget').checked = false; });
@@ -1327,7 +1327,12 @@ for (const id of ['fvFollow', 'fvTarget']) $(id).addEventListener('change', e =>
    fall back to data.json). Every rotation (stick, joystick, drag, sliders, gyro) becomes an offset around that point. */
 const TRK = [['head', 'tête'], ['move', 'mouvement'], ['skis', 'skis'], ['slope', 'pente'], ['gaze', 'regard'], ['person', 'personne']];
 const TRKN = Object.fromEntries(TRK);
-let TG = null, trk = null, trkBase = null, trkFB = null, hoLook = [0, 0]; // hoLook: HOTAS stick look-around offset while tracking (deg)
+let TG = null, trk = null, trkBase = null, trkFB = null, hoLook = [0, 0], hoZoom = 0; // hoLook: HOTAS stick look-around offset while tracking / replaying (deg); hoZoom: twist zoom offset (log of the fov ratio)
+let hoSticky = false; try { hoSticky = localStorage.getItem('hoSticky') === '1'; } catch {} // HOTAS 3: offsets stay where they are left (collant) instead of springing back
+function stickyToggle() {
+  hoSticky = !hoSticky; try { localStorage.setItem('hoSticky', hoSticky ? '1' : '0'); } catch {}
+  bigHud(hoSticky ? '📌 Vue collante' : '↩ Vue ressort', hoSticky ? 'manche et zoom restent où vous les laissez (suivi, relecture)' : 'manche et zoom reviennent sur le point au neutre');
+}
 function trkLoad(t) { TG = t && t.t ? t : null; trkFB = null; trkUI(); }
 function trkFallback() { // skis = travel direction, slope = travel smoothed over ~6 s (the turns cancel out)
   if (trkFB) return trkFB;
@@ -1370,7 +1375,7 @@ function trkGyroRef() { // gyro: the device motion becomes an offset around the 
 }
 function trkSet(m, quiet) {
   if (m && !trkHas(m)) m = null;
-  trk = m; trkBase = null; hoLook = [0, 0];
+  trk = m; trkBase = null; hoLook = [0, 0]; hoZoom = 0;
   if (m) { $('fvFollow').checked = false; $('fvTarget').checked = false; }
   const b = trkView(frame());
   if (m && b) { trkBase = b; if (!gyroOn) fvSet({ ...fvs, hdg: b.hdg, pitch: b.pitch }, false); else { fvs.hdg = b.hdg; fvs.pitch = b.pitch; } }
@@ -1384,7 +1389,7 @@ function trkCycle(dir = 1) {
 }
 function trkCenter() { // back onto the point itself
   const b = trkView(frame()) || trkBase; if (!b) return;
-  trkBase = b; hoLook = [0, 0];
+  trkBase = b; hoLook = [0, 0]; hoZoom = 0;
   if (gyroOn) { trkGyroRef(); fvs.hdg = b.hdg; fvs.pitch = b.pitch; fvDraw(); } else fvSet({ ...fvs, hdg: b.hdg, pitch: b.pitch, roll: 0 }, false);
 }
 function trkTick() { // not in gyro mode (gyroTick adds the point itself): move the view with the point, keep the user's offset
@@ -1619,7 +1624,7 @@ function gpPoll(now) {
 const HOTAS_BIND = { trig: ['b', 0], b2: ['b', 1], b3: ['b', 2], b4: ['b', 3], hatU: ['h', 9, -1], hatD: ['h', 9, .14286], hatL: ['h', 9, .71429], hatR: ['h', 9, -.42857],
   sx: ['a', 0], sy: ['a', 1], tw: ['a', 5], se: ['b', 8], st: ['b', 9], b11: ['b', 10], b12: ['b', 11], thr: ['a', 2], rk: ['a', 6], b5: ['b', 4], b6: ['b', 5], b7: ['b', 6], b8: ['b', 7] };
 const HOTAS_INV = { tw: true, sy: true }; // zoom: twist the other way (25/12)
-const HOTAS_USER = { trig: 'next', b2: 'hatMode', b5: 'projCycle', b6: 'trk', b7: 'key', b8: 'play', se: 'replay', b4: 'aimOpp', b11: 'rec', b12: 'aimLink', st: 'recStart', sx: 'hdg', sy: 'pitch', tw: 'fov', thr: 'speed', rk: 'proj' }; // from the user's hotas.json (25/12)
+const HOTAS_USER = { trig: 'next', b2: 'hatMode', b5: 'projCycle', b6: 'trk', b7: 'key', b8: 'play', se: 'replay', b3: 'sticky', b4: 'aimOpp', b11: 'rec', b12: 'aimLink', st: 'recStart', sx: 'hdg', sy: 'pitch', tw: 'fov', thr: 'speed', rk: 'proj' }; // from the user's hotas.json (25/12)
 const HOTAS_SUGG = { hatL: 'hdgL', hatR: 'hdgR', hatU: 'fwd1', hatD: 'back1' };
 function hotasMigrate(M) { // 25/12: the user asked to swap pitch and roll on the stick
   try { if (!localStorage.getItem('atelier360:hotas:m1')) { if (M.sx?.act === 'roll' && M.sy?.act === 'pitch') { M.sx.act = 'pitch'; M.sy.act = 'roll'; localStorage.setItem('atelier360:hotas', JSON.stringify(M)); } localStorage.setItem('atelier360:hotas:m1', '1'); } } catch {}
@@ -1656,6 +1661,9 @@ function hotasMigrate(M) { // 25/12: the user asked to swap pitch and roll on th
   try { if (!localStorage.getItem('atelier360:hotas:m12')) { // 26/12 (12): base 12 = Viseur follows the Cible (toggle), head 4 = Viseur opposite the Cible; delete-recording unassigned
     for (const c of Object.values(M)) { if (c.bind?.t !== 'b') continue; if (c.bind.i === 11) c.act = 'aimLink'; else if (c.bind.i === 3) c.act = 'aimOpp'; }
     localStorage.setItem('atelier360:hotas', JSON.stringify(M)); localStorage.setItem('atelier360:hotas:m12', '1'); } } catch {}
+  try { if (!localStorage.getItem('atelier360:hotas:m13')) { // 26/12 (13): head 3 = collant / ressort
+    for (const c of Object.values(M)) if (c.bind?.t === 'b' && c.bind.i === 2) c.act = 'sticky';
+    localStorage.setItem('atelier360:hotas', JSON.stringify(M)); localStorage.setItem('atelier360:hotas:m13', '1'); } } catch {}
   return M;
 }
 function hotasMap() {
@@ -1752,7 +1760,7 @@ function hotasPoll(now) {
     });
   }
   const span = Math.min(fvs.fov, 180) * .9 * dt; // full deflection: about one field of view per second
-  let aimDx = 0, aimDy = 0, stH = 0, stP = 0;
+  let aimDx = 0, aimDy = 0, stH = 0, stP = 0, stZ = 0;
   const spr = (trk || $('fvTarget').checked) && !gyroOn && !aimMode && !hoRec; // the stick is a spring around the tracked point or the recorded view
   // axes
   for (const c of HM) {
@@ -1777,7 +1785,7 @@ function hotasPoll(now) {
       const P = { hdg: { hdg: v * 180 }, pitch: { pitch: v * 90 }, roll: { roll: v * 60 }, fov: { fov: 20 + (v + 1) / 2 * 150 }, proj: { d: (v + 1) / 2 } }[c.act];
       if (P) fvSet({ ...fvs, ...P }, false); continue;
     }
-    if (spr && (c.act === 'hdg' || c.act === 'pitch')) { if (c.act === 'hdg') stH = v; else stP = v; continue; } // tracking / replay: the stick looks around the point
+    if (spr && (c.act === 'hdg' || c.act === 'pitch' || c.act === 'fov')) { if (c.act === 'hdg') stH = v; else if (c.act === 'pitch') stP = v; else stZ = v; continue; } // tracking / replay: stick and twist look around the point
     if (c.act === 'hdg') viewNudge(v * span, 0);
     else if (c.act === 'pitch') viewNudge(0, v * span); // positive = look up (the user's choice)
     else if (c.act === 'roll') fvSet({ ...fvs, roll: gpClamp(fvs.roll + v * GP_ROLL * dt, -60, 60) }, false);
@@ -1785,7 +1793,15 @@ function hotasPoll(now) {
     else if (c.act === 'proj') fvSet({ ...fvs, d: gpClamp(fvs.d + v * .8 * dt, 0, 1) }, false);
     else if (c.act === 'aimX') aimDx += v; else if (c.act === 'aimY') aimDy -= v;
   }
-  { // tracking or replay: the stick is a spring offset around the point (full deflection 100° / 60°), back on the point when let go
+  const zoomBy = dz => { const f = Math.max(20, Math.min(300, fvs.fov * Math.exp(dz))); hoZoom += Math.log(f / fvs.fov); fvSet({ ...fvs, fov: f }, false); };
+  if (spr && hoSticky) { // collant: the stick and the twist move the offsets at a rate, and they stay
+    const dh = stH * span, dp = stP * span; if (dh || dp) { hoLook = [hoLook[0] + dh, hoLook[1] + dp]; viewNudge(dh, dp); }
+    if (stZ) zoomBy(stZ * GP_ZOOM * dt);
+  } else { // ressort: the stick and the twist are spring offsets around the point (full deflection 100° / 60° / ×2.5 zoom), back when let go
+    const wz = spr ? stZ * Math.log(2.5) : 0, kz = 1 - Math.exp(-dt * 10), nz = hoZoom + (wz - hoZoom) * kz;
+    const dz = Math.abs(nz) < .002 && !wz ? -hoZoom : nz - hoZoom; if (dz) { if (spr) zoomBy(dz); else hoZoom = 0; }
+  }
+  if (!(spr && hoSticky)) { // tracking or replay: the stick is a spring offset around the point (full deflection 100° / 60°), back on the point when let go
     const want = spr ? [stH * 100, stP * 60] : [0, 0], k = 1 - Math.exp(-dt * 10);
     const nh = hoLook[0] + (want[0] - hoLook[0]) * k, np = hoLook[1] + (want[1] - hoLook[1]) * k;
     const dh = Math.abs(nh) < .05 && !want[0] ? -hoLook[0] : nh - hoLook[0], dp = Math.abs(np) < .05 && !want[1] ? -hoLook[1] : np - hoLook[1];
@@ -1821,7 +1837,7 @@ function hotasPoll(now) {
     if (!hit) continue;
     switch (c.act) {
       case 'play': // plain play: the view is free, the stick drives it (SE replays the recorded track instead)
-        if ($('fvTarget').checked || $('fvFollow').checked) { $('fvTarget').checked = false; $('fvFollow').checked = false; hoLook = [0, 0]; $('fvmsg').textContent = '▶ Lecture libre : le manche pilote la vue'; clearTimeout(hoMsgT); hoMsgT = setTimeout(() => $('fvmsg').textContent = '', 2000); }
+        if ($('fvTarget').checked || $('fvFollow').checked) { $('fvTarget').checked = false; $('fvFollow').checked = false; hoLook = [0, 0]; hoZoom = 0; $('fvmsg').textContent = '▶ Lecture libre : le manche pilote la vue'; clearTimeout(hoMsgT); hoMsgT = setTimeout(() => $('fvmsg').textContent = '', 2000); }
         $('play').click(); break;
       case 'key': fvAddKey(); break;
       case 'keyDel': { const k = keyAt(frame()); if (k) { remove('keys', k.id); draw(); } break; }
@@ -1832,6 +1848,7 @@ function hotasPoll(now) {
       case 'recDel': recDel(); break;
       case 'aimLink': aimLinkSet('same'); break;
       case 'aimOpp': aimLinkSet('opp'); break;
+      case 'sticky': stickyToggle(); break;
       case 'recStart': recStart(); break;
       case 'hatMode': hatToggle(); break;
       case 'replay': replay(); break;
@@ -1929,7 +1946,7 @@ function restoreState() {
 addEventListener('pagehide', saveState); document.addEventListener('visibilitychange', () => { if (document.hidden) saveState(); else checkUpdate(); });
 $('gResume').onclick = () => { $('gResume').hidden = true; gyroStart(); };
 /* new version published? reload by itself (keeps files, time and view), never in the middle of playing or recording */
-const BUILD = '20261226193616';
+const BUILD = '20261226193928';
 let updWait = null;
 function checkUpdate() {
   if (location.protocol === 'file:') return;

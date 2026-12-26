@@ -122,6 +122,7 @@ donc lu directement par l'éditeur). Correspondance actuelle :
 | Gaz 5 | projection suivante : plat → fisheye → planète → tunnel (touche P) |
 | Socle 11 | ● Rec : lancer / arrêter l'enregistrement du suivi (le ⚫ Viseur reste au centre ; « ● REC » en gros sur la vue) |
 | Socle 12 | ⚫ Viseur suit la ◆ Cible (on / off) |
+| Tête 3 | vue **ressort** ↔ **collante** (en suivi et en relecture) : ressort = manche et rotation (zoom) décalent la vue et elle revient sur le point au neutre ; collante = ils la déplacent et elle reste |
 | Tête 4 | ⚫ Viseur à l'opposé de la ◆ Cible (on / off) : en suivi, la vue tourne vers l'opposé et le suit ; en Rec le Viseur reste au centre |
 | Socle SE | lire le suivi enregistré ; pendant la lecture, pause / reprise en restant sur le suivi ; le manche décale la vue autour du suivi et elle y revient au neutre |
 | Socle ST | revenir au début de l'enregistrement (sa première image ; sans enregistrement, le début du clip) |
