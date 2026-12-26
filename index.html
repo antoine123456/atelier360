@@ -991,6 +991,7 @@ function linkAim() {
 function aimLinkSet(m) { // m: 'same' | 'opp'; the same button again: Viseur free
   aimLink = aimLink === m ? null : m;
   if (aimLink && aimMode) aimToggle();
+  if (trk) { const b = trkView(frame()) || trkBase; if (b) { trkBase = b; hoLook = [0, 0]; if (!gyroOn) fvSet({ ...fvs, hdg: b.hdg, pitch: b.pitch }, false); else { fvs.hdg = b.hdg; fvs.pitch = b.pitch; trkGyroRef(); } } } // the view turns onto its new point
   bigHud(aimLink === 'same' ? '⚫ Viseur → ◆ Cible' : aimLink === 'opp' ? '⚫ Viseur ↔ opposé de la ◆ Cible' : '⚫ Viseur libre',
     aimLink && !trk ? 'pas de Cible affichée : choisissez un suivi (gaz 6)' : aimLink ? 'les clés posées prennent ce viseur' : '');
   fvDraw(); drawPane('orig');
@@ -1144,7 +1145,7 @@ function projCycle(dir = 1) { // plat → fisheye → planète → tunnel → pl
 function projSet(n) { // one projection by name, keeping the direction (numpad, HOTAS, P)
   const v = { ...fvs, ...PRE[n], roll: 0 };
   if (n === 'flat' || n === 'fish') { // keep looking where we were; in tracking mode, back onto the point
-    const b = typeof trk !== 'undefined' && trk && (trkTarget(frame()) || trkBase);
+    const b = typeof trk !== 'undefined' && trk && (trkView(frame()) || trkBase);
     v.hdg = b ? b.hdg : fvs.hdg; v.pitch = b ? b.pitch + PRE[n].pitch : (Math.abs(fvs.pitch) > 60 ? PRE[n].pitch : fvs.pitch);
   }
   if (gyroOn) { Object.assign(fvs, v); trkGyroRef(); if (trk && gRaw) gPOff += fvs.pitch - (trkBase?.pitch || 0); gFovShow(); fvDraw(); } else fvSet(v, false);
@@ -1344,6 +1345,10 @@ function trkFallback() { // skis = travel direction, slope = travel smoothed ove
   return trkFB = { skis: sk, slope: sl };
 }
 const trkHas = m => !!(TG?.t?.[m]?.some(v => v)) || m === 'move' || m === 'skis' || m === 'slope';
+function trkView(f) { // where the tracking view looks: the Cible, or its opposite when the Viseur is set opposite (tête 4 / pavé 3)
+  const t = trkTarget(f); if (!t || aimLink !== 'opp') return t;
+  return { ...t, hdg: wrap(t.hdg + 180), pitch: -t.pitch };
+}
 function trkTarget(f, m = trk) {
   if (!m || !D) return null;
   f = Math.max(0, Math.min(N - 1, f));
@@ -1367,7 +1372,7 @@ function trkSet(m, quiet) {
   if (m && !trkHas(m)) m = null;
   trk = m; trkBase = null; hoLook = [0, 0];
   if (m) { $('fvFollow').checked = false; $('fvTarget').checked = false; }
-  const b = trkTarget(frame());
+  const b = trkView(frame());
   if (m && b) { trkBase = b; if (!gyroOn) fvSet({ ...fvs, hdg: b.hdg, pitch: b.pitch }, false); else { fvs.hdg = b.hdg; fvs.pitch = b.pitch; } }
   trkGyroRef();
   if (!quiet) { $('fvmsg').textContent = m ? `🎯 Suivi : ${TRKN[m]}${b ? '' : ' (pas encore de point ici)'} — les rotations tournent autour` : '🎯 Suivi libre'; clearTimeout(hoMsgT); hoMsgT = setTimeout(() => $('fvmsg').textContent = '', 2200); }
@@ -1378,13 +1383,13 @@ function trkCycle(dir = 1) {
   trkSet(all[(i + dir + all.length) % all.length]);
 }
 function trkCenter() { // back onto the point itself
-  const b = trkTarget(frame()) || trkBase; if (!b) return;
+  const b = trkView(frame()) || trkBase; if (!b) return;
   trkBase = b; hoLook = [0, 0];
   if (gyroOn) { trkGyroRef(); fvs.hdg = b.hdg; fvs.pitch = b.pitch; fvDraw(); } else fvSet({ ...fvs, hdg: b.hdg, pitch: b.pitch, roll: 0 }, false);
 }
 function trkTick() { // not in gyro mode (gyroTick adds the point itself): move the view with the point, keep the user's offset
   if (!trk || gyroOn) return;
-  const b = trkTarget(frame()); if (!b) return;
+  const b = trkView(frame()); if (!b) return;
   if (!trkBase) { trkBase = b; return; }
   if (b.hdg === trkBase.hdg && b.pitch === trkBase.pitch) return;
   const dh = wrap(fvs.hdg - trkBase.hdg), dp = fvs.pitch - trkBase.pitch;
@@ -1462,7 +1467,7 @@ function gyroTick(now) { // every animation frame (and every sensor event) while
   if (!gSm) gSm = { ...tgt };
   gSm = { hdg: wrap(gSm.hdg + wrap(tgt.hdg - gSm.hdg) * k), pitch: gSm.pitch + (tgt.pitch - gSm.pitch) * k, roll: gSm.roll + (tgt.roll - gSm.roll) * k };
   if (trk) { // tracking: the device turns the view around the point of interest
-    const b = trkTarget(frame()) || trkBase; if (b) trkBase = b;
+    const b = trkView(frame()) || trkBase; if (b) trkBase = b;
     if (b) Object.assign(fvs, { hdg: wrap(b.hdg + gSm.hdg), pitch: Math.max(-90, Math.min(90, b.pitch + gSm.pitch)), roll: gSm.roll }); else Object.assign(fvs, gSm);
   } else Object.assign(fvs, gSm);
   gUiDirty = true; fvDraw(); // no slider/DOM updates here: they cost a layout every frame
@@ -1706,7 +1711,7 @@ function recHud(msg) { // big REC banner over the free view while recording (and
   const e = $('recBig'); if (!e) return;
   const on = hoRec || !!msg;
   e.style.display = on ? 'block' : 'none';
-  e.innerHTML = msg ? `<b>${msg}</b>` : '<b>● REC</b><small>11 : arrêter · 12 : supprimer l’enregistrement</small>';
+  e.innerHTML = msg ? `<b>${msg}</b>` : '<b>● REC</b><small>11 : arrêter · ⚫ Viseur au centre</small>';
   e.classList.toggle('warn', !!msg);
 }
 function hotasRec(on) {
@@ -1924,7 +1929,7 @@ function restoreState() {
 addEventListener('pagehide', saveState); document.addEventListener('visibilitychange', () => { if (document.hidden) saveState(); else checkUpdate(); });
 $('gResume').onclick = () => { $('gResume').hidden = true; gyroStart(); };
 /* new version published? reload by itself (keeps files, time and view), never in the middle of playing or recording */
-const BUILD = '20261226192918';
+const BUILD = '20261226193616';
 let updWait = null;
 function checkUpdate() {
   if (location.protocol === 'file:') return;
