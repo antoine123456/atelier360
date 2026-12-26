@@ -84,6 +84,21 @@ Le numéro `BUILD` de index.html est mis à jour à chaque commit par le hook `.
 La page `hotas.html` montre le schéma avec l'assignation en cours, les noms et toutes les commandes possibles.
 Supprimer l'enregistrement n'a plus de bouton (assignable dans hotas.html, ou « Tout supprimer »).
 
+## Pavé numérique
+
+Touches reconnues par leur position (Verr. num allumé ou non) ; une touche de suivi déjà active repasse en « libre ».
+
+| Touche | Action | Touche | Action |
+|---|---|---|---|
+| 7 | 🎯 tête | / | projection plat |
+| 8 | 🎯 regard | * | fisheye |
+| 9 | 🎯 personne | − | planète |
+| 4 | 🎯 skis | + | tunnel |
+| 5 | 🎯 libre | Entrée | poser une clé |
+| 6 | 🎯 sens du mouvement | 0 (et 00) | lecture libre / pause |
+| 1 | 🎯 pente | . | ⚫ Viseur suit la ◆ Cible |
+| 2 | lignes des skis | 3 | ⚫ Viseur à l'opposé de la ◆ Cible |
+
 ## HOTAS (Thrustmaster T.Flight Hotas X)
 
 Branché en USB, Chrome le voit comme une manette non standard ; l'éditeur le pilote d'après

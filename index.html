@@ -886,9 +886,34 @@ $('mIn').onclick = markIn; $('mOut').onclick = markOut;
 function help() { const o = $('help').classList.toggle('open'); $('helpB').setAttribute('aria-expanded', o); }
 $('helpB').onclick = help;
 
+/* numeric keypad (by key position, Num lock on or off): tracking modes, projections, Viseur, keys */
+const NUMPAD = {
+  Numpad7: ['trk', 'head'], Numpad8: ['trk', 'gaze'], Numpad9: ['trk', 'person'],
+  Numpad4: ['trk', 'skis'], Numpad5: ['trk', null], Numpad6: ['trk', 'move'],
+  Numpad1: ['trk', 'slope'], Numpad2: ['skiLines'], Numpad3: ['aimOpp'],
+  NumpadDivide: ['proj', 'flat'], NumpadMultiply: ['proj', 'fish'], NumpadSubtract: ['proj', 'planet'], NumpadAdd: ['proj', 'tunnel'],
+  NumpadEnter: ['key'], NumpadDecimal: ['aimLink'], Numpad0: ['play'],
+};
+let npT = 0;
+function numpadKey(e) {
+  const a = NUMPAD[e.code]; if (!a || !D) return false;
+  e.preventDefault(); if (e.repeat) return true;
+  if (e.code === 'Numpad0' && performance.now() - npT < 120) return true; // the « 00 » key sends two 0s
+  npT = performance.now();
+  const [act, arg] = a;
+  if (act === 'trk') { const m = arg && trk === arg ? null : arg; trkSet(m); bigHud(m && trk === m ? `🎯 ${TRKN[m]}` : '🎯 libre', m && !trk ? `pas de ${TRKN[m]} sur ce segment` : ''); }
+  else if (act === 'proj') { projSet(arg); bigHud(PROJN[arg]); }
+  else if (act === 'skiLines') { skiToggle(); bigHud(skiLn ? 'Lignes des skis' : 'Lignes des skis : non'); }
+  else if (act === 'aimLink') aimLinkSet('same');
+  else if (act === 'aimOpp') aimLinkSet('opp');
+  else if (act === 'key') { fvAddKey(); bigHud('Clé posée', fmt(frame()), 900); }
+  else if (act === 'play') { $('fvTarget').checked = false; $('fvFollow').checked = false; $('play').click(); }
+  return true;
+}
 addEventListener('keydown', e => {
   if (VIEW) return viewKey(e);
   if (e.target.matches('input,select,textarea')) return;
+  if (numpadKey(e)) return;
   const k = e.key;
   const go = n => { e.preventDefault(); seek(n); };
   const near = dir => { const f = frame(), c = dir > 0 ? notes.find(n => n.frame > f) : [...notes].reverse().find(n => n.frame < f); if (c) go(c.frame); else e.preventDefault(); };
@@ -1114,13 +1139,16 @@ const PRE = { flat: { pitch: 0, fov: 80, d: 0 }, fish: { pitch: -10, fov: 170, d
 const PROJ = ['flat', 'fish', 'planet', 'tunnel'], PROJN = { flat: 'plat', fish: 'fisheye', planet: 'planète', tunnel: 'tunnel' };
 function projCycle(dir = 1) { // plat → fisheye → planète → tunnel → plat (P / Maj+P, HOTAS)
   const cur = fvs.d < .3 ? 'flat' : fvs.d < .85 ? 'fish' : fvs.pitch > 0 ? 'tunnel' : 'planet';
-  const n = PROJ[(PROJ.indexOf(cur) + dir + PROJ.length) % PROJ.length], v = { ...fvs, ...PRE[n], roll: 0 };
+  projSet(PROJ[(PROJ.indexOf(cur) + dir + PROJ.length) % PROJ.length]);
+}
+function projSet(n) { // one projection by name, keeping the direction (numpad, HOTAS, P)
+  const v = { ...fvs, ...PRE[n], roll: 0 };
   if (n === 'flat' || n === 'fish') { // keep looking where we were; in tracking mode, back onto the point
     const b = typeof trk !== 'undefined' && trk && (trkTarget(frame()) || trkBase);
     v.hdg = b ? b.hdg : fvs.hdg; v.pitch = b ? b.pitch + PRE[n].pitch : (Math.abs(fvs.pitch) > 60 ? PRE[n].pitch : fvs.pitch);
   }
   if (gyroOn) { Object.assign(fvs, v); trkGyroRef(); if (trk && gRaw) gPOff += fvs.pitch - (trkBase?.pitch || 0); gFovShow(); fvDraw(); } else fvSet(v, false);
-  $('fvmsg').textContent = 'Projection : ' + PROJN[n]; clearTimeout(projCycle.t); projCycle.t = setTimeout(() => $('fvmsg').textContent = '', 1500);
+  $('fvmsg').textContent = 'Projection : ' + PROJN[n]; clearTimeout(projSet.t); projSet.t = setTimeout(() => $('fvmsg').textContent = '', 1500);
 }
 for (const b of document.querySelectorAll('.fvctl .pre button')) b.onclick = () => fvSet({ ...fvs, ...PRE[b.dataset.p], roll: 0 }, false);
 let fvDrag = null, fvPinch = null, fvTap = null, fvHold = 0, fvHeld = false; const fvPts = new Map(); // fingers on the free view
@@ -1895,7 +1923,7 @@ function restoreState() {
 addEventListener('pagehide', saveState); document.addEventListener('visibilitychange', () => { if (document.hidden) saveState(); else checkUpdate(); });
 $('gResume').onclick = () => { $('gResume').hidden = true; gyroStart(); };
 /* new version published? reload by itself (keeps files, time and view), never in the middle of playing or recording */
-const BUILD = '20261226185817';
+const BUILD = '20261226192019';
 let updWait = null;
 function checkUpdate() {
   if (location.protocol === 'file:') return;
