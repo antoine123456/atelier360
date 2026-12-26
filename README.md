@@ -75,6 +75,14 @@ recharge d'elle-même dès que la lecture est en pause, en gardant fichiers, ins
 gyroscope était actif, un bouton « Reprendre le gyroscope » apparaît (iOS exige un appui pour rendre les capteurs).
 Le numéro `BUILD` de index.html est mis à jour à chaque commit par le hook `.git/hooks/pre-commit`.
 
+## Noms
+
+- **⚫ Viseur** (rond noir) : où le plan regarde ; enregistré dans les clés ; en Rec il reste au centre.
+- **◆ Cible** (losange vert) : le point suivi par les modes 🎯 (tête, mouvement, skis, pente, regard, personne).
+- **Enregistrement** : la vue pilotée image par image (Rec), lissée ; « suivre l'enregistrement » / socle SE la relit.
+
+La page `hotas.html` montre le schéma avec l'assignation en cours, les noms et toutes les commandes possibles.
+Supprimer l'enregistrement n'a plus de bouton (assignable dans hotas.html, ou « Tout supprimer »).
 
 ## HOTAS (Thrustmaster T.Flight Hotas X)
 
@@ -94,11 +102,12 @@ donc lu directement par l'éditeur). Correspondance actuelle :
 | Chapeau, mode temps | ↑ ↓ : +1 s / −1 s · ← → : clé précédente / suivante |
 | Chapeau, mode mouvement | ← → : tourner · ↑ ↓ : regarder plus haut / plus bas |
 | Gaz 6 | 🎯 suivi suivant (tête → mouvement → skis → pente → regard → personne) ; le cycle repasse par « libre » |
-| Gaz 7 | ◆ poser une clé à l'image courante (vue libre actuelle) |
-| Gaz 8 | lecture / pause libre : quitte « suivre le plan » et « suivre la cible », le manche pilote la vue |
+| Gaz 7 | poser une clé à l'image courante (vue libre actuelle) |
+| Gaz 8 | lecture / pause libre : quitte « suivre le plan » et « suivre l'enregistrement », le manche pilote la vue |
 | Gaz 5 | projection suivante : plat → fisheye → planète → tunnel (touche P) |
-| Socle 11 | ● Rec : lancer / arrêter l'enregistrement du suivi (la cible, rond noir, reste au centre ; « ● REC » en gros sur la vue) |
-| Socle 12 | supprimer l'enregistrement (appuyer deux fois en 3 s) |
+| Socle 11 | ● Rec : lancer / arrêter l'enregistrement du suivi (le ⚫ Viseur reste au centre ; « ● REC » en gros sur la vue) |
+| Socle 12 | ⚫ Viseur suit la ◆ Cible (on / off) |
+| Tête 4 | ⚫ Viseur à l'opposé de la ◆ Cible (on / off) |
 | Socle SE | lire le suivi enregistré ; pendant la lecture, pause / reprise en restant sur le suivi ; le manche décale la vue autour du suivi et elle y revient au neutre |
 | Socle ST | revenir au début de l'enregistrement (sa première image ; sans enregistrement, le début du clip) |
 

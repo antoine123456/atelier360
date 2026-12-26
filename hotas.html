@@ -73,6 +73,25 @@ svg{width:100%;height:auto;display:block;user-select:none}
     </svg>
     <p class="hint">En gris « (suggéré) » : ce que l’éditeur fait si vous ne choisissez rien (« désactivé » pour l’empêcher). Les flèches sont les axes (manche, rotation, gaz, bascule). Les numéros correspondent aux boutons du HOTAS. Si un numéro ne tombe pas sur le bon bouton physique, utilisez « Associer » puis appuyez sur le vrai bouton.</p>
   </section>
+  <section class="card" id="names">
+    <h2>Noms des éléments de l’éditeur</h2>
+    <dl class="hint" style="font-size:14px;line-height:1.5;margin:0">
+      <dt><b>⚫ Viseur</b> (rond noir)</dt><dd>où le plan regarde ; enregistré dans les clés ; en Rec il reste au centre de la vue.</dd>
+      <dt><b>◆ Cible</b> (losange vert)</dt><dd>le point suivi par les modes 🎯 (tête, mouvement, skis, pente, regard, personne) ; gaz 6 change de mode.</dd>
+      <dt><b>Vue libre</b></dt><dd>la grande image en bas : la sortie du plan, pilotée au manche ; « 🖥 2ᵉ écran » l’ouvre seule dans une fenêtre.</dd>
+      <dt><b>Plan v1</b> / <b>360 brut</b></dt><dd>les deux vidéos du haut : le plan automatique et l’image 360 de la caméra.</dd>
+      <dt><b>Clé</b></dt><dd>une vue posée à une image (gaz 7) ; forte : entre deux clés la vue est interpolée.</dd>
+      <dt><b>Enregistrement</b> (suivi enregistré)</dt><dd>la vue pilotée image par image (socle 11 = Rec) ; faible : lissé, les clés passent devant ; socle SE le relit.</dd>
+      <dt><b>Commentaire</b> (note)</dt><dd>texte ou flèche posé sur la timeline ; Claude les lit avant chaque rendu.</dd>
+      <dt><b>Lignes des skis</b></dt><dd>les traits parallèles posés sur la neige dans l’axe des skis.</dd>
+      <dt><b>HUD</b></dt><dd>les informations par-dessus la vue (temps, gros messages REC et modes).</dd>
+    </dl>
+  </section>
+  <section class="card" id="cmdsC">
+    <h2>Commandes possibles</h2>
+    <p class="hint">Toutes les actions qu’une commande du HOTAS peut recevoir, et où elles sont aujourd’hui.</p>
+    <div id="cmds" style="font-size:14px;columns:2;column-gap:24px"></div>
+  </section>
   <div class="side">
     <section class="card" id="ed">
       <h2>Commande choisie</h2>
@@ -132,13 +151,19 @@ const C = [
   { id: 'b7', u: 200, name: 'Gaz bouton 7', kind: 'btn', b: { t: 'b', i: 6 }, shape: ['circle', 235, 240, 14], lab: '7', ax: 250, ay: 180 },
   { id: 'b8', u: 200, name: 'Gaz bouton 8', kind: 'btn', b: { t: 'b', i: 7 }, shape: ['circle', 240, 290, 14], lab: '8', ax: 250, ay: 340 },
 ];
-const ACT_AX = [['', '— suggestion / rien —'], ['off', 'désactivé'], ['hdg', 'Cap (tourner gauche / droite)'], ['pitch', 'Assiette (haut / bas)'], ['roll', 'Roulis'], ['fov', 'Zoom (champ)'], ['proj', 'Projection plat → planète'], ['speed', 'Vitesse de lecture (avance / recul)'], ['scrub', 'Position dans le temps'], ['aimX', 'Cible : gauche / droite'], ['aimY', 'Cible : haut / bas'], ['other', 'Autre (voir note)']];
+const ACT_AX = [['', '— suggestion / rien —'], ['off', 'désactivé'], ['hdg', 'Cap (tourner gauche / droite)'], ['pitch', 'Assiette (haut / bas)'], ['roll', 'Roulis'], ['fov', 'Zoom (champ)'], ['proj', 'Projection plat → planète'], ['speed', 'Vitesse de lecture (avance / recul)'], ['scrub', 'Position dans le temps'], ['aimX', '⚫ Viseur : gauche / droite'], ['aimY', '⚫ Viseur : haut / bas'], ['other', 'Autre (voir note)']];
 const ACT_BT = [['', '— suggestion / rien —'], ['off', 'désactivé'], ['play', 'Lecture / pause'], ['next', 'Image suivante'], ['prev', 'Image précédente'], ['fwd1', '+1 s'], ['back1', '−1 s'], ['key', 'Poser une clé'], ['keyDel', 'Supprimer la clé'], ['keyNext', 'Clé suivante'], ['keyPrev', 'Clé précédente'],
-  ['aim', 'Mode viser (cible)'], ['rec', 'Rec : enregistrer le suivi, cible au centre'], ['replay', 'Lire le suivi enregistré'], ['recDel', 'Supprimer l’enregistrement (2 appuis)'], ['recStart', 'Revenir au début de l’enregistrement'], ['trk', 'Suivi suivant (tête → mouvement → skis → pente → regard → personne)'], ['trkPrev', 'Suivi précédent'], ['trkFree', 'Suivi libre'], ['hatMode', 'Flèches : mode temps ↔ mouvement'], ['follow', 'Suivre la cible on/off'], ['plan', 'Suivre le plan on/off'], ['level', 'Remettre l’horizon à plat'], ['center', 'Recentrer la vue'],
+  ['aim', 'Mode viser (déplacer le ⚫ Viseur)'], ['aimLink', '⚫ Viseur suit la ◆ Cible on/off'], ['aimOpp', '⚫ Viseur à l’opposé de la ◆ Cible on/off'], ['rec', 'Rec : enregistrer le suivi, Viseur au centre'], ['replay', 'Lire le suivi enregistré'], ['recDel', 'Supprimer l’enregistrement (2 appuis)'], ['recStart', 'Revenir au début de l’enregistrement'], ['trk', 'Suivi suivant (tête → mouvement → skis → pente → regard → personne)'], ['trkPrev', 'Suivi précédent'], ['trkFree', 'Suivi libre'], ['hatMode', 'Flèches : mouvement → saut 1 s → saut image'], ['follow', 'Suivre l’enregistrement on/off'], ['plan', 'Suivre le plan on/off'], ['level', 'Remettre l’horizon à plat'], ['center', 'Recentrer la vue'],
   ['hdgL', 'Tourner à gauche (maintenu)'], ['hdgR', 'Tourner à droite (maintenu)'], ['pitchU', 'Regarder plus haut (maintenu)'], ['pitchD', 'Regarder plus bas (maintenu)'], ['zoomIn', 'Zoomer (maintenu)'], ['zoomOut', 'Dézoomer (maintenu)'],
   ['skiLines', 'Lignes des skis on/off'], ['projCycle', 'Projection suivante (plat → fisheye → planète → tunnel)'], ['pFlat', 'Projection : plat'], ['pFish', 'Projection : fisheye'], ['pPlanet', 'Projection : planète'], ['pTunnel', 'Projection : tunnel'],
   ['sIn', 'Début de scène'], ['sOut', 'Fin de scène'], ['note', 'Note'], ['esc', 'Échap / outil clic'], ['shift', 'Modificateur (change les autres)'], ['other', 'Autre (voir note)']];
 const AXN = Object.fromEntries(ACT_AX), BTN = Object.fromEntries(ACT_BT);
+function cmdsList() { // every action, with the controls that have it now (the live mapping)
+  const who = a => C.filter(c => (M[c.id] ? M[c.id].act || '' : USER[c.id] || '') === a).map(c => c.name).join(', ');
+  const row = ([v, n]) => v && v !== 'off' && v !== 'other' ? `<div style="break-inside:avoid;margin:2px 0">${n}${who(v) ? ` — <b>${who(v)}</b>` : ' — <span class="hint">libre</span>'}</div>` : '';
+  $('cmds').innerHTML = '<h3 style="margin:4px 0">Boutons</h3>' + ACT_BT.map(row).join('') + '<h3 style="margin:10px 0 4px">Axes</h3>' + ACT_AX.map(row).join('');
+}
+setTimeout(cmdsList, 300); setInterval(cmdsList, 2000);
 /* suggestions (by where each control sits on the HOTAS X): used by the editor when a control has no action */
 const SUGG = {
   hatL: ['hdgL', 'le cap n’a pas d’axe : chapeau ← → le tourne en continu'], hatR: ['hdgR', ''],
@@ -175,8 +200,11 @@ try { if (!localStorage.getItem('atelier360:hotas:m3')) { // 25/12 (3): button 0
   try { if (!localStorage.getItem('atelier360:hotas:m11')) { // 25/12 (11): base ST = back to the start of the recording
     for (const c of Object.values(M)) if (c.bind?.t === 'b' && c.bind.i === 9) c.act = 'recStart';
     localStorage.setItem('atelier360:hotas', JSON.stringify(M)); localStorage.setItem('atelier360:hotas:m11', '1'); } } catch {}
+  try { if (!localStorage.getItem('atelier360:hotas:m12')) { // 26/12 (12): base 12 = Viseur follows the Cible, head 4 = Viseur opposite the Cible
+    for (const c of Object.values(M)) { if (c.bind?.t !== 'b') continue; if (c.bind.i === 11) c.act = 'aimLink'; else if (c.bind.i === 3) c.act = 'aimOpp'; }
+    localStorage.setItem('atelier360:hotas', JSON.stringify(M)); localStorage.setItem('atelier360:hotas:m12', '1'); } } catch {}
 const USER_INV = { tw: true, sy: true };
-const USER = { trig: 'next', b2: 'hatMode', b5: 'projCycle', b6: 'trk', b7: 'key', b8: 'play', se: 'replay', b11: 'rec', b12: 'recDel', st: 'recStart', sx: 'hdg', sy: 'pitch', tw: 'fov', thr: 'speed', rk: 'proj' }; // the user's first mapping (25/12)
+const USER = { trig: 'next', b2: 'hatMode', b5: 'projCycle', b6: 'trk', b7: 'key', b8: 'play', se: 'replay', b4: 'aimOpp', b11: 'rec', b12: 'aimLink', st: 'recStart', sx: 'hdg', sy: 'pitch', tw: 'fov', thr: 'speed', rk: 'proj' }; // the user's first mapping (25/12)
 const cfg = c => (M[c.id] ||= { bind: c.b, act: USER[c.id] || '', note: '', inv: !!USER_INV[c.id], mode: 'rate' });
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(M)); } catch {} out(); rawN = -1; };
 

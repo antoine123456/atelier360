@@ -331,7 +331,7 @@ body.tab.phone .fvctl label{flex:1 1 100%;min-height:38px}
     <div class="fvctl">
       <h2 title="Glisser pour orienter, molette pour le champ">Vue libre</h2>
       <label class="chk"><input type="checkbox" id="fvFollow" checked> suivre le plan</label>
-      <label class="chk"><input type="checkbox" id="fvTarget"> suivre la cible</label>
+      <label class="chk"><input type="checkbox" id="fvTarget"> suivre l’enregistrement</label>
       <button id="gyroB" title="Mode gyroscope : bouger la tablette pour cadrer, et enregistrer ce suivi">📱 Gyroscope</button>
       <label>Cap <output id="oH"></output><input type="range" id="sH" min="-180" max="180" step="1"></label>
       <label>Assiette <output id="oP"></output><input type="range" id="sP" min="-90" max="90" step="1"></label>
@@ -952,9 +952,24 @@ function rotM(y, p, r) { // same as shots.rot: Rz(yaw) Ry(pitch) Rx(roll), degre
 }
 /* aim setpoint: a direction in the levelled scene, drawn as a black circle on the free view */
 let aim = null, aimMode = false; // null: not set yet, the circle sits where the shot looks
-const aimNow = () => (VIEW && viewAim) || (hoRec && viewToAim(0, 0)) || (aimMode && aim) || // Rec HOTAS: the target is the centre, whatever the keys say
+const aimNow = () => (VIEW && viewAim) || linkAim() || (hoRec && viewToAim(0, 0)) || (aimMode && aim) || // Rec HOTAS: the target is the centre, whatever the keys say
    recAim($('fvTarget').checked && fvTgtF >= 0 ? fvTgtF : frame()) || manualAt(frame())?.aim || aim || { hdg: val(frame(), 'view_hdg'), pitch: val(frame(), 'view_pitch') };
 const fvFocal = () => { const hh = rad(Math.min(fvs.fov, 359) / 2); return (fvs.d + Math.cos(hh)) / Math.sin(hh); };
+/* names: the black circle = « le Viseur » (where the shot aims, saved in the keys); the green diamond = « la Cible »
+   (the tracked point of the 🎯 modes: head, skis, slope, gaze, person). HOTAS 12 / 4: the Viseur sticks to the Cible / to its opposite */
+let aimLink = null; // null | 'same' | 'opp'
+function linkAim() {
+  if (!aimLink || typeof trk === 'undefined' || !trk) return null;
+  const t = trkTarget(frame()) || trkBase; if (!t) return null;
+  return aimLink === 'opp' ? { hdg: wrap(t.hdg + 180), pitch: -t.pitch } : { hdg: t.hdg, pitch: t.pitch };
+}
+function aimLinkSet(m) { // m: 'same' | 'opp'; the same button again: Viseur free
+  aimLink = aimLink === m ? null : m;
+  if (aimLink && aimMode) aimToggle();
+  bigHud(aimLink === 'same' ? '⚫ Viseur → ◆ Cible' : aimLink === 'opp' ? '⚫ Viseur ↔ opposé de la ◆ Cible' : '⚫ Viseur libre',
+    aimLink && !trk ? 'pas de Cible affichée : choisissez un suivi (gaz 6)' : aimLink ? 'les clés posées prennent ce viseur' : '');
+  fvDraw(); drawPane('orig');
+}
 let fvTgtF = -1; // the frame whose recorded view is on screen (following the track): the circle uses the same one
 function recAim(f) { // a recorded frame (Rec / gyro track): the target is the centre of the view recorded there, unless a key sits on it
   const g = typeof G !== 'undefined' && gs(f); if (!g || keyAt(f)) return null;
@@ -1184,7 +1199,7 @@ document.addEventListener('fullscreenchange', () => { if (!VIEW && !document.ful
 function fvAddKey() {
   if (!D) return;
   const r1 = v => Math.round(v * 10) / 10;
-  save('keys', aimLast = { id: keyAt(frame())?.id || uid(), clip: CLIP, frame: frame(), ver, hdg: r1(fvs.hdg), pitch: r1(fvs.pitch), roll: r1(fvs.roll), fov: r1(fvs.fov), d: Math.round(fvs.d * 100) / 100, ...(aim ? { aim: { hdg: r1(aim.hdg), pitch: r1(aim.pitch) } } : {}) });
+  save('keys', aimLast = { id: keyAt(frame())?.id || uid(), clip: CLIP, frame: frame(), ver, hdg: r1(fvs.hdg), pitch: r1(fvs.pitch), roll: r1(fvs.roll), fov: r1(fvs.fov), d: Math.round(fvs.d * 100) / 100, ...((linkAim() || aim) ? { aim: { hdg: r1((linkAim() || aim).hdg), pitch: r1((linkAim() || aim).pitch) } } : {}) });
   $('fvmsg').textContent = `Clé posée à ${fmt(frame())}`; setTimeout(() => $('fvmsg').textContent = '', 1800);
 }
 $('fvKey').onclick = fvAddKey;
@@ -1570,7 +1585,7 @@ function gpPoll(now) {
 const HOTAS_BIND = { trig: ['b', 0], b2: ['b', 1], b3: ['b', 2], b4: ['b', 3], hatU: ['h', 9, -1], hatD: ['h', 9, .14286], hatL: ['h', 9, .71429], hatR: ['h', 9, -.42857],
   sx: ['a', 0], sy: ['a', 1], tw: ['a', 5], se: ['b', 8], st: ['b', 9], b11: ['b', 10], b12: ['b', 11], thr: ['a', 2], rk: ['a', 6], b5: ['b', 4], b6: ['b', 5], b7: ['b', 6], b8: ['b', 7] };
 const HOTAS_INV = { tw: true, sy: true }; // zoom: twist the other way (25/12)
-const HOTAS_USER = { trig: 'next', b2: 'hatMode', b5: 'projCycle', b6: 'trk', b7: 'key', b8: 'play', se: 'replay', b11: 'rec', b12: 'recDel', st: 'recStart', sx: 'hdg', sy: 'pitch', tw: 'fov', thr: 'speed', rk: 'proj' }; // from the user's hotas.json (25/12)
+const HOTAS_USER = { trig: 'next', b2: 'hatMode', b5: 'projCycle', b6: 'trk', b7: 'key', b8: 'play', se: 'replay', b4: 'aimOpp', b11: 'rec', b12: 'aimLink', st: 'recStart', sx: 'hdg', sy: 'pitch', tw: 'fov', thr: 'speed', rk: 'proj' }; // from the user's hotas.json (25/12)
 const HOTAS_SUGG = { hatL: 'hdgL', hatR: 'hdgR', hatU: 'fwd1', hatD: 'back1' };
 function hotasMigrate(M) { // 25/12: the user asked to swap pitch and roll on the stick
   try { if (!localStorage.getItem('atelier360:hotas:m1')) { if (M.sx?.act === 'roll' && M.sy?.act === 'pitch') { M.sx.act = 'pitch'; M.sy.act = 'roll'; localStorage.setItem('atelier360:hotas', JSON.stringify(M)); } localStorage.setItem('atelier360:hotas:m1', '1'); } } catch {}
@@ -1604,6 +1619,9 @@ function hotasMigrate(M) { // 25/12: the user asked to swap pitch and roll on th
   try { if (!localStorage.getItem('atelier360:hotas:m11')) { // 25/12 (11): base ST = back to the start of the recording
     for (const c of Object.values(M)) if (c.bind?.t === 'b' && c.bind.i === 9) c.act = 'recStart';
     localStorage.setItem('atelier360:hotas', JSON.stringify(M)); localStorage.setItem('atelier360:hotas:m11', '1'); } } catch {}
+  try { if (!localStorage.getItem('atelier360:hotas:m12')) { // 26/12 (12): base 12 = Viseur follows the Cible (toggle), head 4 = Viseur opposite the Cible; delete-recording unassigned
+    for (const c of Object.values(M)) { if (c.bind?.t !== 'b') continue; if (c.bind.i === 11) c.act = 'aimLink'; else if (c.bind.i === 3) c.act = 'aimOpp'; }
+    localStorage.setItem('atelier360:hotas', JSON.stringify(M)); localStorage.setItem('atelier360:hotas:m12', '1'); } } catch {}
   return M;
 }
 function hotasMap() {
@@ -1745,7 +1763,7 @@ function hotasPoll(now) {
     const f = frame();
     G[f] = [fvs.hdg, fvs.pitch, fvs.roll, fvs.fov, fvs.d]; gDirty(Math.floor(f / GCH)); // latest view wins on a still frame
     if (f !== hoRecF) { if (hoRecF >= 0 && f > hoRecF) gyroFill(hoRecF, f); hoRecF = f; }
-    gpStatus(`· ● REC HOTAS (cible au centre) · img ${f}`);
+    gpStatus(`· ● REC HOTAS (viseur au centre) · img ${f}`);
   }
   // buttons
   for (const c0 of HM) {
@@ -1778,6 +1796,8 @@ function hotasPoll(now) {
       case 'aim': aimToggle(); break;
       case 'rec': hotasRec(!hoRec); break;
       case 'recDel': recDel(); break;
+      case 'aimLink': aimLinkSet('same'); break;
+      case 'aimOpp': aimLinkSet('opp'); break;
       case 'recStart': recStart(); break;
       case 'hatMode': hatToggle(); break;
       case 'replay': replay(); break;
@@ -1875,7 +1895,7 @@ function restoreState() {
 addEventListener('pagehide', saveState); document.addEventListener('visibilitychange', () => { if (document.hidden) saveState(); else checkUpdate(); });
 $('gResume').onclick = () => { $('gResume').hidden = true; gyroStart(); };
 /* new version published? reload by itself (keeps files, time and view), never in the middle of playing or recording */
-const BUILD = '20261226185032';
+const BUILD = '20261226185817';
 let updWait = null;
 function checkUpdate() {
   if (location.protocol === 'file:') return;
