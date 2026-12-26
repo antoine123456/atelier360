@@ -67,6 +67,7 @@ body.tab:not(.gyro) #joy{width:84px;height:84px;right:8px;bottom:8px}
 #recBig{display:none;position:absolute;left:50%;top:10%;transform:translateX(-50%);padding:10px 22px;border-radius:12px;background:#000a;color:#ff3b3b;text-align:center;pointer-events:none;z-index:3}
 #recBig b{display:block;font-size:clamp(28px,6vw,64px);letter-spacing:.05em;animation:recBlink 1.2s steps(2) infinite}
 #recBig small{display:block;color:#fff;font-size:14px;margin-top:4px}
+#recBig.asking{pointer-events:auto}#recBig .ask{display:flex;gap:10px;justify-content:center;margin-top:10px}#recBig .ask button{font-size:16px;padding:6px 16px}
 #recBig.warn b{color:#ffd23d;font-size:clamp(18px,3vw,30px);animation:none}
 @keyframes recBlink{50%{opacity:.35}}
 #bigHud{display:none;position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);padding:12px 26px;border-radius:14px;background:#000b;color:#fff;text-align:center;pointer-events:none;z-index:4}
@@ -724,6 +725,7 @@ function drawTL() {
   for (const s of scenes) { x.fillStyle = css('--acc'); x.globalAlpha = .28; x.fillRect(X(s.in), 29, X(s.out) - X(s.in), 46); x.globalAlpha = 1; const sw = sel?.id === s.id ? 4 : 3; if (sel?.id === s.id) x.fillStyle = '#fff'; x.fillRect(X(s.in) - 1, 29, sw, 46); x.fillRect(X(s.out) - sw + 1, 29, sw, 46); x.fillStyle = css('--acc'); for (const ex of [X(s.in), X(s.out)]) x.fillRect(ex - 4, 48, 8, 8); if (s.label) { x.fillStyle = css('--ink'); x.fillText(s.label, X(s.in) + 5, 42); } }
   if (pendingIn != null) { x.fillStyle = css('--acc'); x.fillRect(X(pendingIn), 29, 3, 46); }
   x.fillStyle = css('--up'); x.globalAlpha = .7; for (let i = 0; i < N; i++) if (G[i]) x.fillRect(X(i), 71, Math.max(1, X(i + 1) - X(i)), 3); x.globalAlpha = 1;
+  if (sel?.col === 'gyro') { x.strokeStyle = '#fff'; x.lineWidth = 2; x.strokeRect(X(sel.a) - 1, 68, X(sel.b + 1) - X(sel.a) + 2, 9); }
   for (const k of keys) { const px = X(k.frame); x.fillStyle = css('--view'); x.strokeStyle = sel?.id === k.id ? '#fff' : '#0008'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(px, 58); x.lineTo(px + 6, 64); x.lineTo(px, 70); x.lineTo(px - 6, 64); x.closePath(); x.fill(); x.stroke(); }
   for (const n of notes) { x.fillStyle = n.color || '#ff7a2f'; x.beginPath(); x.moveTo(X(n.frame), 74); x.lineTo(X(n.frame) - 5, 82); x.lineTo(X(n.frame) + 5, 82); x.fill(); }
   x.fillStyle = css('--ink'); x.fillRect(X(f) - 1, 0, 2, h);
@@ -732,10 +734,25 @@ const tlFrame = e => { const r = tl.getBoundingClientRect(); return Math.max(0, 
 const tlSeek = e => seek(tlFrame(e));
 const tlNote = e => { const f = tlFrame(e); seek(f); askText(e, tl, t => t && save('notes', { id: uid(), clip: CLIP, target: 'timeline', frame: f, kind: 'text', x1: 0, y1: 0, x2: 0, y2: 0, text: t, color })); };
 const tlX = i => { const w = tl.getBoundingClientRect().width; return 8 + (w - 16) * i / Math.max(1, N - 1); };
+function recRun(f) { // the stretch of recorded track around frame f (holes up to 15 frames inside), or null
+  const has = i => !!G[i]; let i = -1;
+  for (let d = 0; d <= 3 && i < 0; d++) i = has(f - d) ? f - d : has(f + d) ? f + d : -1;
+  if (i < 0) return null;
+  let a = i, b = i;
+  for (let gap = 0, j = a - 1; j >= 0 && gap <= 15; j--) { if (has(j)) { a = j; gap = 0; } else gap++; }
+  for (let gap = 0, j = b + 1; j < N && gap <= 15; j++) { if (has(j)) { b = j; gap = 0; } else gap++; }
+  return [a, b];
+}
+function recSelMsg() { status(`Enregistrement sélectionné : img ${sel.a}–${sel.b} (${fmt(sel.a)} → ${fmt(sel.b)}) · Suppr / ⌫ : effacer · SE : le relire`); draw(); }
+function recRunDelete(a, b) {
+  for (let f = a; f <= b; f++) if (G[f]) { delete G[f]; gDirty(Math.floor(f / GCH)); }
+  gyroFlush(); draw(); fvDraw(); status(`Enregistrement effacé : img ${a}–${b}`);
+}
 function tlHit(e) { // a note title (top lane) or a scene start/end bar under the pointer
   const r = tl.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
   if (py <= 22) { const b = tlHits.find(b => px >= b.x0 && px <= b.x1); if (b) return { kind: 'note', n: b.n }; }
   if (py >= 56 && py <= 72) { const k = keys.find(k => Math.abs(tlX(k.frame) - px) < 7); if (k) return { kind: 'key', k }; }
+  if (py >= 66 && py <= 79) { const f = tlFrame(e), run = recRun(f); if (run) return { kind: 'rec', run }; }
   if (py >= 26 && py <= 78) {
     let best = null, bd = 7;
     for (const s of scenes) for (const edge of ['in', 'out']) { const d = Math.abs(tlX(s[edge]) - px); if (d < bd) { bd = d; best = { kind: 'edge', s, edge }; } }
@@ -750,6 +767,7 @@ tl.addEventListener('pointerdown', e => {
   const h = tlHit(e);
   if (h?.kind === 'note') { sel = { col: 'notes', id: h.n.id }; tlDrag = { note: h.n, off: tlFrame(e) - h.n.frame, x0: e.clientX, moved: false }; tl.onpointermove = null; seek(h.n.frame); return; } // click: go there; drag: move the comment
   if (h?.kind === 'key') { sel = { col: 'keys', id: h.k.id }; tlDrag = null; tl.onpointermove = null; seek(h.k.frame); fvSet(h.k, false); return; }
+  if (h?.kind === 'rec') { sel = { col: 'gyro', a: h.run[0], b: h.run[1] }; tlDrag = null; tl.onpointermove = null; tlSeek(e); recSelMsg(); return; }
   if (h?.kind === 'edge') { sel = { col: 'scenes', id: h.s.id }; tlDrag = { id: h.s.id, edge: h.edge, moved: false }; tl.onpointermove = null; seek(h.s[h.edge]); return; }
   sel = null; tlDrag = null; tlSeek(e); tl.onpointermove = tlSeek;
 });
@@ -913,6 +931,7 @@ function numpadKey(e) {
 addEventListener('keydown', e => {
   if (VIEW) return viewKey(e);
   if (e.target.matches('input,select,textarea')) return;
+  if (recAsk && (k0 => k0 === 'Enter' || k0 === 'Backspace')(e.key)) { e.preventDefault(); recAnswer(e.key === 'Enter'); return; } // after Rec: keep / refuse
   if (numpadKey(e)) return;
   const k = e.key;
   const go = n => { e.preventDefault(); seek(n); };
@@ -928,6 +947,7 @@ addEventListener('keydown', e => {
   else if (k === '?') help();
   else if (k === 'ArrowLeft') { e.preventDefault(); seek(frame() - (e.shiftKey ? Math.round(fps) : 1)); }
   else if (k === 'ArrowRight') { e.preventDefault(); seek(frame() + (e.shiftKey ? Math.round(fps) : 1)); }
+  else if ((k === 'Delete' || k === 'Backspace') && sel?.col === 'gyro') { e.preventDefault(); recRunDelete(sel.a, sel.b); sel = null; }
   else if ((k === 'Delete' || k === 'Backspace') && sel) { e.preventDefault(); remove(sel.col, sel.id); sel = null; draw(); }
   else if (k === 'f' || k === 'F') fvFull();
   else if (k === 's' || k === 'S') trkCycle(e.shiftKey ? -1 : 1);
@@ -1725,19 +1745,31 @@ function recDel() { // delete the recorded track: press twice within 3 s
   if (performance.now() - recDelT > 3000) { recDelT = performance.now(); recHud(`Supprimer l'enregistrement (${n} images) ? Appuyez encore sur 12`); setTimeout(() => { if (performance.now() - recDelT >= 2990) { recDelT = 0; recHud(); } }, 3000); return; }
   recDelT = 0; if (hoRec) hoRecF = -1; gyroClear(); recHud('Enregistrement supprimé'); setTimeout(() => recHud(), 1500);
 }
-function recHud(msg) { // big REC banner over the free view while recording (and the delete confirmation)
+function recHud(msg, ask) { // big REC banner over the free view while recording (and the questions after it)
   const e = $('recBig'); if (!e) return;
+  if (!msg && recAsk) { msg = 'Garder l’enregistrement ?'; ask = true; }
   const on = hoRec || !!msg;
   e.style.display = on ? 'block' : 'none';
-  e.innerHTML = msg ? `<b>${msg}</b>` : '<b>● REC</b><small>11 : arrêter · ⚫ Viseur au centre</small>';
-  e.classList.toggle('warn', !!msg);
+  e.innerHTML = msg ? `<b>${msg}</b>` + (ask ? '<small>Entrée : garder · ⌫ Retour arrière : annuler</small><span class="ask"><button id="recYes">✓ Garder</button><button id="recNo">✕ Annuler</button></span>' : '')
+    : '<b>● REC</b><small>11 : arrêter · ⚫ Viseur au centre</small>';
+  e.classList.toggle('warn', !!msg); e.classList.toggle('asking', !!ask);
+  if (ask) { $('recYes').onclick = () => recAnswer(true); $('recNo').onclick = () => recAnswer(false); }
+}
+let recSnap = null, recAsk = false; // the recorded track before this Rec, to give it back when the take is refused
+function recAnswer(keep) { // after Rec: Entrée keeps the take, Retour arrière (⌫) gives back the track as it was
+  if (!recAsk) return; recAsk = false;
+  if (!keep && recSnap) { G = recSnap; GS = null; for (let c = 0; c * GCH < N; c++) gyroDirty.add(c); }
+  recSnap = null; gyroFlush(); draw(); fvDraw();
+  recHud(keep ? 'Enregistrement gardé' : 'Enregistrement annulé'); setTimeout(() => recHud(), 1300);
 }
 function hotasRec(on) {
+  if (on && recAsk) recAnswer(true); // a new take: the previous one is kept
   hoRec = on; hoRecF = -1;
+  if (on) { recSnap = G.slice(); }
   if (on) { if (aimMode) aimToggle(); $('fvFollow').checked = false; $('fvTarget').checked = false; $('fvmsg').textContent = '● REC : pilotez, la cible reste au centre ; lancez la lecture ou les gaz'; }
-  else { gyroFlush(); $('fvmsg').textContent = 'Suivi HOTAS enregistré'; }
+  else { recAsk = true; if (!vs.paused) $('play').click(); }
   fvDraw(); drawPane('orig');
-  recHud();
+  recHud(recAsk && !on ? 'Garder l’enregistrement ?' : undefined, recAsk && !on);
   setTimeout(() => $('fvmsg').textContent = '', 2500);
 }
 const HO_CTR = new Set(['sx', 'sy', 'tw', 'rk']), hoRest = {};
@@ -1957,7 +1989,7 @@ function restoreState() {
 addEventListener('pagehide', saveState); document.addEventListener('visibilitychange', () => { if (document.hidden) saveState(); else checkUpdate(); });
 $('gResume').onclick = () => { $('gResume').hidden = true; gyroStart(); };
 /* new version published? reload by itself (keeps files, time and view), never in the middle of playing or recording */
-const BUILD = '20261226194347';
+const BUILD = '20261226195442';
 let updWait = null;
 function checkUpdate() {
   if (location.protocol === 'file:') return;

@@ -80,6 +80,7 @@ Le numéro `BUILD` de index.html est mis à jour à chaque commit par le hook `.
 - **⚫ Viseur** (rond noir) : où le plan regarde ; enregistré dans les clés ; en Rec il reste au centre.
 - **◆ Cible** (losange vert) : le point suivi par les modes 🎯 (tête, mouvement, skis, pente, regard, personne).
 - **Enregistrement** : la vue pilotée image par image (Rec), lissée ; « suivre l'enregistrement » / socle SE la relit.
+  Sur la timeline c'est la bande verte : un clic sélectionne le passage enregistré (cadre blanc), Suppr / ⌫ l'efface, SE le relit.
 
 La page `hotas.html` montre le schéma avec l'assignation en cours, les noms et toutes les commandes possibles.
 Supprimer l'enregistrement n'a plus de bouton (assignable dans hotas.html, ou « Tout supprimer »).
@@ -120,7 +121,7 @@ donc lu directement par l'éditeur). Correspondance actuelle :
 | Gaz 7 | poser une clé à l'image courante (vue libre actuelle) |
 | Gaz 8 | lecture / pause libre : quitte « suivre le plan » et « suivre l'enregistrement », le manche pilote la vue |
 | Gaz 5 | projection suivante : plat → fisheye → planète → tunnel (touche P) |
-| Socle 11 | ● Rec : lancer / arrêter l'enregistrement du suivi (le ⚫ Viseur reste au centre ; « ● REC » en gros sur la vue) |
+| Socle 11 | ● Rec : lancer / arrêter l'enregistrement du suivi (le ⚫ Viseur reste au centre ; « ● REC » en gros sur la vue) ; à l'arrêt : « Garder l'enregistrement ? » — Entrée garde, ⌫ (retour arrière) annule la prise |
 | Socle 12 | ⚫ Viseur suit la ◆ Cible (on / off) |
 | Tête 3 | vue **ressort** ↔ **collante** (en suivi et en relecture) : ressort = manche et rotation (zoom) décalent la vue et elle revient sur le point au neutre ; collante = ils la déplacent et elle reste |
 | Tête 4 | ⚫ Viseur à l'opposé de la ◆ Cible (on / off) : en suivi, la vue tourne vers l'opposé et le suit ; en Rec le Viseur reste au centre |
