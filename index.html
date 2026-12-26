@@ -957,7 +957,7 @@ const aimNow = () => (VIEW && viewAim) || (hoRec && viewToAim(0, 0)) || (aimMode
 const fvFocal = () => { const hh = rad(Math.min(fvs.fov, 359) / 2); return (fvs.d + Math.cos(hh)) / Math.sin(hh); };
 let fvTgtF = -1; // the frame whose recorded view is on screen (following the track): the circle uses the same one
 function recAim(f) { // a recorded frame (Rec / gyro track): the target is the centre of the view recorded there, unless a key sits on it
-  const g = typeof G !== 'undefined' && G[f]; if (!g || keyAt(f)) return null;
+  const g = typeof G !== 'undefined' && gs(f); if (!g || keyAt(f)) return null;
   return { hdg: g[0], pitch: g[1] };
 }
 function aimToView(a) { // -> [x, y] in half-widths from the centre, y up; null when it cannot be seen
@@ -1214,14 +1214,31 @@ function manualAt(f) {
   const oh = L(wrap(a.hdg - A.hdg), wrap(b.hdg - B.hdg)), op = L(a.pitch - A.pitch, b.pitch - B.pitch);
   return { aim: T, view: { hdg: wrap(T.hdg + oh), pitch: Math.max(-90, Math.min(90, T.pitch + op)), roll: L(+a.roll || 0, +b.roll || 0), fov: L(+a.fov, +b.fov), d: L(+a.d, +b.d) } };
 }
-let G = [], gyroDocs = {}; // G[f] = [hdg, pitch, roll, fov, d] recorded with the tablet
+let G = [], gyroDocs = {}, GS = null; // G[f] = [hdg, pitch, roll, fov, d] recorded with the tablet / HOTAS; GS: the same, smoothed
+const G_SM = .2; // s, gaussian sigma: the hand-made track is sampled at the screen rate, raw it shakes the view (same as camera_solve.py)
+function gs(f) { // the recorded view at frame f, smoothed (runs split at holes > 15 frames), null where nothing is recorded
+  if (!GS) {
+    GS = []; const fs = Object.keys(G).map(Number).filter(f => G[f]).sort((a, b) => a - b), sg = Math.max(1, G_SM * fps), R = Math.ceil(3 * sg);
+    const W = Array.from({ length: 2 * R + 1 }, (_, i) => Math.exp(-((i - R) ** 2) / (2 * sg * sg)));
+    for (let i = 0; i < fs.length;) {
+      let j = i; while (j + 1 < fs.length && fs[j + 1] - fs[j] <= 15) j++;
+      const a = fs[i], b = fs[j], n = b - a + 1, A = [];
+      for (let k = i; k <= j; k++) { const r = [...G[fs[k]]]; if (A.length) { const pr = A[A.length - 1][1]; r[0] = pr[0] + wrap(r[0] - pr[0]); } A.push([fs[k], r]); } // unwrapped heading
+      const X = []; for (let k = 0, f = a; f <= b; f++) { while (A[k + 1] && A[k + 1][0] <= f) k++; const [f0, r0] = A[k], nx = A[k + 1]; X.push(!nx || f === f0 ? r0 : r0.map((v, c) => v + (nx[1][c] - v) * (f - f0) / (nx[0] - f0))); }
+      for (let t = 0; t < n; t++) { const o = [0, 0, 0, 0, 0]; let w = 0; for (let d = -R; d <= R; d++) { const r = X[Math.max(0, Math.min(n - 1, t + d))]; for (let c = 0; c < 5; c++) o[c] += W[d + R] * r[c]; w += W[d + R]; }
+        GS[a + t] = o.map((v, c) => c === 0 ? wrap(v / w) : v / w); }
+      i = j + 1;
+    }
+  }
+  return GS[f] || null;
+}
 function manualWeight(f) {
   let m = 0;
   for (const k of keys) { const s = Math.abs(f - k.frame) / fps; m = Math.max(m, s <= .3 ? 1 : s >= 1.5 ? 0 : 1 - ease((s - .3) / 1.2)); }
   return m;
 }
 function solveAt(f) {
-  const man = manualAt(f), g = G[f];
+  const man = manualAt(f), g = gs(f);
   if (!g) return man && man.view;
   const gv = { hdg: g[0], pitch: g[1], roll: g[2], fov: g[3], d: g[4] };
   if (!man) return gv;
@@ -1335,11 +1352,11 @@ $('trkB').onclick = () => trkCycle(1); $('skiB').onclick = () => skiToggle(); $(
 /* gyro track storage: one db doc per 300 frames */
 const GCH = 300;
 function gyroApply(docs) {
-  gyroDocs = {}; G = [];
+  gyroDocs = {}; G = []; GS = null;
   for (const d of docs) if (d.clip === CLIP) { gyroDocs[d.c] = d; (d.rows || []).forEach((r, i) => { if (r) G[d.c * GCH + i] = r; }); }
   draw();
 }
-const gyroDirty = new Set();
+const gyroDirty = new Set(), gDirty = c => { GS = null; gyroDirty.add(c); };
 async function gyroFlush() {
   for (const c of [...gyroDirty]) {
     gyroDirty.delete(c);
@@ -1349,9 +1366,9 @@ async function gyroFlush() {
 }
 function gyroFill(a, b) { // fill frames skipped while recording (slow display), straight line between the two
   const ra = G[a], rb = G[b]; if (!ra || !rb || b - a < 2 || b - a > 15) return;
-  for (let f = a + 1; f < b; f++) { const t = (f - a) / (b - a); G[f] = ra.map((v, i) => i === 0 ? wrap(v + wrap(rb[0] - v) * t) : v + (rb[i] - v) * t); gyroDirty.add(Math.floor(f / GCH)); }
+  for (let f = a + 1; f < b; f++) { const t = (f - a) / (b - a); G[f] = ra.map((v, i) => i === 0 ? wrap(v + wrap(rb[0] - v) * t) : v + (rb[i] - v) * t); gDirty(Math.floor(f / GCH)); }
 }
-function gyroClear() { for (let c = 0; c * GCH < N; c++) if (gyroDocs[c]) remove('gyro', `${CLIP}_${c}`); G = []; gyroDocs = {}; draw(); }
+function gyroClear() { for (let c = 0; c * GCH < N; c++) if (gyroDocs[c]) remove('gyro', `${CLIP}_${c}`); G = []; GS = null; gyroDocs = {}; draw(); }
 
 /* gyro mode: the tablet's orientation steers the free view */
 const G_SMOOTH = [['aucun', 0], ['léger', .05], ['moyen', .12], ['fort', .3], ['très fort', .6]]; let gSmI = 1;
@@ -1408,7 +1425,7 @@ function gyroTick(now) { // every animation frame (and every sensor event) while
   if (gyroRec) {
     const f = frame();
     if (f !== gLastF) {
-      G[f] = [fvs.hdg, fvs.pitch, fvs.roll, fvs.fov, fvs.d]; gyroDirty.add(Math.floor(f / GCH));
+      G[f] = [fvs.hdg, fvs.pitch, fvs.roll, fvs.fov, fvs.d]; gDirty(Math.floor(f / GCH));
       if (gLastF >= 0 && f > gLastF) gyroFill(gLastF, f);
       gLastF = f;
     }
@@ -1653,13 +1670,23 @@ function hotasRec(on) {
   recHud();
   setTimeout(() => $('fvmsg').textContent = '', 2500);
 }
+const HO_CTR = new Set(['sx', 'sy', 'tw', 'rk']), hoRest = {};
 function hotasPoll(now) {
   const dt = Math.min(.05, (now - hoT) / 1000 || 0); hoT = now;
   let pads; try { pads = [...(navigator.getGamepads?.() || [])].filter(p => p && p.connected); } catch { return; }
   const p = hotasPad(pads); if (!p) { hoPrev = {}; return; }
   gpStatus((aimMode ? '· HOTAS : le manche déplace la cible' : '· HOTAS connecté') + (HM.some(c => c.act === 'hatMode') ? ` · ${HAT[hoHat][0]}` : '') + (trk ? ` · 🎯 ${TRKN[trk]}` : ''));
   const raw = c => { const b = c.bind; if (b.t === 'b') return p.buttons[b.i]?.pressed ? 1 : 0; const v = p.axes[b.i] ?? 0; if (b.t === 'h') return Math.abs(v - b.v) < .08 ? 1 : 0; return v; };
-  const ax = c => { let v = raw(c); if (Math.abs(v) > 1.01) return 0; v = Math.abs(v) < .06 ? 0 : Math.sign(v) * (Math.abs(v) - .06) / .94; return c.inv ? -v : v; };
+  const ax = c => { // self-centring axes (stick, twist, rocker): dead zone around the rest point the stick really comes back to
+    let v = raw(c); if (Math.abs(v) > 1.01) return 0;
+    if (HO_CTR.has(c.id)) {
+      const st = hoRest[c.id] ||= { v: 0, last: v, t: now };
+      if (Math.abs(v - st.last) > .03) { st.last = v; st.t = now; }
+      else if (now - st.t > 1200 && Math.abs(v - st.v) < .25) st.v = v; // still for 1.2 s near the centre: that is the centre
+      v -= st.v;
+    }
+    const dz = HO_CTR.has(c.id) ? .1 : .06;
+    v = Math.abs(v) < dz ? 0 : Math.sign(v) * Math.min(1, (Math.abs(v) - dz) / (1 - dz)); return c.inv ? -v : v; };
   const cur = {}; for (const c of HM) if (c.kind === 'btn') cur[c.id] = raw(c);
   const was = hoPrev; hoPrev = cur;
   const pop = $('pop').style.display === 'block';
@@ -1716,7 +1743,7 @@ function hotasPoll(now) {
   if (hoRec) { // Rec: the target sits at the centre of the view, and the view is recorded frame by frame (weak track, like the gyro)
     aim = viewToAim(0, 0);
     const f = frame();
-    G[f] = [fvs.hdg, fvs.pitch, fvs.roll, fvs.fov, fvs.d]; gyroDirty.add(Math.floor(f / GCH)); // latest view wins on a still frame
+    G[f] = [fvs.hdg, fvs.pitch, fvs.roll, fvs.fov, fvs.d]; gDirty(Math.floor(f / GCH)); // latest view wins on a still frame
     if (f !== hoRecF) { if (hoRecF >= 0 && f > hoRecF) gyroFill(hoRecF, f); hoRecF = f; }
     gpStatus(`· ● REC HOTAS (cible au centre) · img ${f}`);
   }
@@ -1819,7 +1846,7 @@ const roFree = new ResizeObserver(() => { fvFit(); fvDraw(); }); roFree.observe(
 
 function start(j, orientQ, shotURL, origURL) {
   D = j; F = j.f; fps = j.meta.fps; N = j.meta.frames; CLIP = `${j.meta.clip.slice(-3)}_s${String(j.meta.seg).padStart(2, '0')}`;
-  Q = orientQ; keys = []; notes = []; scenes = []; G = []; trk = null; trkBase = null; trkFB = null;
+  Q = orientQ; keys = []; notes = []; scenes = []; G = []; GS = null; trk = null; trkBase = null; trkFB = null;
   for (const [v, u] of [[vs, shotURL], [vo, origURL]]) { if (/^https?:/.test(u)) v.crossOrigin = 'anonymous'; else v.removeAttribute('crossorigin'); v.src = u; } // another origin (local server): CORS, or WebGL may not read the 360
   $('what').textContent = `Clip ${j.meta.clip.slice(-3)}, segment ${j.meta.seg} · effet « ${j.meta.preset} » · ${(N / fps).toFixed(1)} s, ${N} images`;
   document.title = `Atelier 360 · ${CLIP}`; $('loader').classList.remove('open');
@@ -1848,7 +1875,7 @@ function restoreState() {
 addEventListener('pagehide', saveState); document.addEventListener('visibilitychange', () => { if (document.hidden) saveState(); else checkUpdate(); });
 $('gResume').onclick = () => { $('gResume').hidden = true; gyroStart(); };
 /* new version published? reload by itself (keeps files, time and view), never in the middle of playing or recording */
-const BUILD = '20261226183629';
+const BUILD = '20261226185032';
 let updWait = null;
 function checkUpdate() {
   if (location.protocol === 'file:') return;
