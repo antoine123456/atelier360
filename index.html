@@ -977,14 +977,14 @@ function rotM(y, p, r) { // same as shots.rot: Rz(yaw) Ry(pitch) Rx(roll), degre
 }
 /* aim setpoint: a direction in the levelled scene, drawn as a black circle on the free view */
 let aim = null, aimMode = false; // null: not set yet, the circle sits where the shot looks
-const aimNow = () => (VIEW && viewAim) || linkAim() || (hoRec && viewToAim(0, 0)) || (aimMode && aim) || // Rec HOTAS: the target is the centre, whatever the keys say
+const aimNow = () => (VIEW && viewAim) || (hoRec && viewToAim(0, 0)) || linkAim() || (aimMode && aim) || // Rec HOTAS: the target is the centre, whatever the keys say
    recAim($('fvTarget').checked && fvTgtF >= 0 ? fvTgtF : frame()) || manualAt(frame())?.aim || aim || { hdg: val(frame(), 'view_hdg'), pitch: val(frame(), 'view_pitch') };
 const fvFocal = () => { const hh = rad(Math.min(fvs.fov, 359) / 2); return (fvs.d + Math.cos(hh)) / Math.sin(hh); };
 /* names: the black circle = « le Viseur » (where the shot aims, saved in the keys); the green diamond = « la Cible »
    (the tracked point of the 🎯 modes: head, skis, slope, gaze, person). HOTAS 12 / 4: the Viseur sticks to the Cible / to its opposite */
 let aimLink = null; // null | 'same' | 'opp'
 function linkAim() {
-  if (!aimLink || typeof trk === 'undefined' || !trk) return null;
+  if (!aimLink || typeof trk === 'undefined' || !trk || (typeof hoRec !== 'undefined' && hoRec)) return null;
   const t = trkTarget(frame()) || trkBase; if (!t) return null;
   return aimLink === 'opp' ? { hdg: wrap(t.hdg + 180), pitch: -t.pitch } : { hdg: t.hdg, pitch: t.pitch };
 }
@@ -1224,10 +1224,11 @@ $('fvFullB').onclick = () => fvFull(true); $('fvExitB').onclick = () => fvFull(f
 try { if (localStorage.getItem('fvhud') === '0') fvHud(false); } catch {}
 document.addEventListener('fullscreenchange', () => { if (!VIEW && !document.fullscreenElement && document.body.classList.contains('fvfull') && !gyroOn) fvFull(false); });
 { let t = 0; addEventListener('pointermove', () => { if (!document.body.classList.contains('nohud')) return; document.body.classList.add('hudpeek'); clearTimeout(t); t = setTimeout(() => document.body.classList.remove('hudpeek'), 1800); }); } // HUD off: the two buttons show again when the pointer moves
+const newKeyAim = () => (hoRec && viewToAim(0, 0)) || linkAim() || aim; // Rec: the Viseur is the centre, whatever else is on
 function fvAddKey() {
   if (!D) return;
   const r1 = v => Math.round(v * 10) / 10;
-  save('keys', aimLast = { id: keyAt(frame())?.id || uid(), clip: CLIP, frame: frame(), ver, hdg: r1(fvs.hdg), pitch: r1(fvs.pitch), roll: r1(fvs.roll), fov: r1(fvs.fov), d: Math.round(fvs.d * 100) / 100, ...((linkAim() || aim) ? { aim: { hdg: r1((linkAim() || aim).hdg), pitch: r1((linkAim() || aim).pitch) } } : {}) });
+  save('keys', aimLast = { id: keyAt(frame())?.id || uid(), clip: CLIP, frame: frame(), ver, hdg: r1(fvs.hdg), pitch: r1(fvs.pitch), roll: r1(fvs.roll), fov: r1(fvs.fov), d: Math.round(fvs.d * 100) / 100, ...(newKeyAim() ? { aim: { hdg: r1(newKeyAim().hdg), pitch: r1(newKeyAim().pitch) } } : {}) });
   $('fvmsg').textContent = `Clé posée à ${fmt(frame())}`; setTimeout(() => $('fvmsg').textContent = '', 1800);
 }
 $('fvKey').onclick = fvAddKey;
@@ -1923,7 +1924,7 @@ function restoreState() {
 addEventListener('pagehide', saveState); document.addEventListener('visibilitychange', () => { if (document.hidden) saveState(); else checkUpdate(); });
 $('gResume').onclick = () => { $('gResume').hidden = true; gyroStart(); };
 /* new version published? reload by itself (keeps files, time and view), never in the middle of playing or recording */
-const BUILD = '20261226192019';
+const BUILD = '20261226192918';
 let updWait = null;
 function checkUpdate() {
   if (location.protocol === 'file:') return;
