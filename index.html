@@ -1255,7 +1255,7 @@ $('wipeB').onclick = () => {
 };
 function fvTargetFollow(f) {
   if (!$('fvTarget').checked || gyroOn || aimMode) return;
-  const v = solveAt(f); if (v) { fvSet(v); fvTgtF = f; } else fvTgtF = -1;
+  const v = solveAt(f); if (v) { fvSet({ ...v, hdg: wrap(v.hdg + hoLook[0]), pitch: Math.max(-90, Math.min(90, v.pitch + hoLook[1])) }); fvTgtF = f; } else fvTgtF = -1; // + the stick's spring offset
 }
 $('fvTarget').onchange = e => { if (e.target.checked) $('fvFollow').checked = false; draw(); };
 $('fvFollow').addEventListener('change', e => { if (e.target.checked) $('fvTarget').checked = false; });
@@ -1674,6 +1674,7 @@ function hotasPoll(now) {
   }
   const span = Math.min(fvs.fov, 180) * .9 * dt; // full deflection: about one field of view per second
   let aimDx = 0, aimDy = 0, stH = 0, stP = 0;
+  const spr = (trk || $('fvTarget').checked) && !gyroOn && !aimMode && !hoRec; // the stick is a spring around the tracked point or the recorded view
   // axes
   for (const c of HM) {
     if (c.kind !== 'axis' || !c.act || pop) continue;
@@ -1697,7 +1698,7 @@ function hotasPoll(now) {
       const P = { hdg: { hdg: v * 180 }, pitch: { pitch: v * 90 }, roll: { roll: v * 60 }, fov: { fov: 20 + (v + 1) / 2 * 150 }, proj: { d: (v + 1) / 2 } }[c.act];
       if (P) fvSet({ ...fvs, ...P }, false); continue;
     }
-    if (trk && !gyroOn && (c.act === 'hdg' || c.act === 'pitch')) { if (c.act === 'hdg') stH = v; else stP = v; continue; } // tracking: the stick looks around the point
+    if (spr && (c.act === 'hdg' || c.act === 'pitch')) { if (c.act === 'hdg') stH = v; else stP = v; continue; } // tracking / replay: the stick looks around the point
     if (c.act === 'hdg') viewNudge(v * span, 0);
     else if (c.act === 'pitch') viewNudge(0, v * span); // positive = look up (the user's choice)
     else if (c.act === 'roll') fvSet({ ...fvs, roll: gpClamp(fvs.roll + v * GP_ROLL * dt, -60, 60) }, false);
@@ -1705,11 +1706,11 @@ function hotasPoll(now) {
     else if (c.act === 'proj') fvSet({ ...fvs, d: gpClamp(fvs.d + v * .8 * dt, 0, 1) }, false);
     else if (c.act === 'aimX') aimDx += v; else if (c.act === 'aimY') aimDy -= v;
   }
-  { // tracking: the stick is a spring offset around the point (full deflection 100° / 60°), back on the point when let go
-    const want = trk && !gyroOn && !aimMode ? [stH * 100, stP * 60] : [0, 0], k = 1 - Math.exp(-dt * 10);
+  { // tracking or replay: the stick is a spring offset around the point (full deflection 100° / 60°), back on the point when let go
+    const want = spr ? [stH * 100, stP * 60] : [0, 0], k = 1 - Math.exp(-dt * 10);
     const nh = hoLook[0] + (want[0] - hoLook[0]) * k, np = hoLook[1] + (want[1] - hoLook[1]) * k;
     const dh = Math.abs(nh) < .05 && !want[0] ? -hoLook[0] : nh - hoLook[0], dp = Math.abs(np) < .05 && !want[1] ? -hoLook[1] : np - hoLook[1];
-    if (dh || dp) { hoLook = [hoLook[0] + dh, hoLook[1] + dp]; if (trk && !gyroOn) viewNudge(dh, dp); else hoLook = [0, 0]; }
+    if (dh || dp) { hoLook = [hoLook[0] + dh, hoLook[1] + dp]; if (spr) viewNudge(dh, dp); else hoLook = [0, 0]; }
   }
   if (aimMode && !hoRec) { if (aimDx || aimDy) aimMove(aimDx * 1.2 * dt, aimDy * 1.2 * dt); else if (aimMoved && !fvPts.size) aimSave(); }
   if (hoRec) { // Rec: the target sits at the centre of the view, and the view is recorded frame by frame (weak track, like the gyro)
@@ -1740,7 +1741,9 @@ function hotasPoll(now) {
     }
     if (!hit) continue;
     switch (c.act) {
-      case 'play': $('play').click(); break;
+      case 'play': // plain play: the view is free, the stick drives it (SE replays the recorded track instead)
+        if ($('fvTarget').checked || $('fvFollow').checked) { $('fvTarget').checked = false; $('fvFollow').checked = false; hoLook = [0, 0]; $('fvmsg').textContent = '▶ Lecture libre : le manche pilote la vue'; clearTimeout(hoMsgT); hoMsgT = setTimeout(() => $('fvmsg').textContent = '', 2000); }
+        $('play').click(); break;
       case 'key': fvAddKey(); break;
       case 'keyDel': { const k = keyAt(frame()); if (k) { remove('keys', k.id); draw(); } break; }
       case 'keyNext': gpJump(1, true); break;
@@ -1845,7 +1848,7 @@ function restoreState() {
 addEventListener('pagehide', saveState); document.addEventListener('visibilitychange', () => { if (document.hidden) saveState(); else checkUpdate(); });
 $('gResume').onclick = () => { $('gResume').hidden = true; gyroStart(); };
 /* new version published? reload by itself (keeps files, time and view), never in the middle of playing or recording */
-const BUILD = '20261225200433';
+const BUILD = '20261226183629';
 let updWait = null;
 function checkUpdate() {
   if (location.protocol === 'file:') return;
