@@ -1,223 +1,166 @@
 {
  "app": "atelier360-hotas",
  "device": "Thrustmaster T.Flight HOTAS X (USB 044f:b108)",
+ "version": 1,
  "saved": "2026-12-27",
- "source": "l'attribution v1 réelle, telle que hotas.html / l'éditeur v1 l'ont enregistrée dans le Chrome du Mac (localStorage « atelier360:hotas », migrations m1–m14 faites). Format = celui de hotas.html. La v2 la remet dans le navigateur si elle y manque.",
- "v2": "v2 seulement, sans toucher à ce fichier ni au navigateur : 8 (lecture / pause) = début de l'enregistrement suivant + lecture ; ST = début de l'enregistrement courant puis précédent + lecture",
- "hotas": {
+ "source": "attribution v1 réelle lue dans le Chrome du Mac (localStorage atelier360:hotas, migrations m1–m14), + v2.02 : 3 = vue libre ↔ ressort, 8 = enregistrement suivant",
+ "axes_hid": "descripteur HID : X→axe 0 (manche ↔), Y→axe 1 (manche ↕), Z→axe 2 (gaz), Rz→axe 5 (torsion), Slider→axe 6 (bascule), chapeau→axe 9 ; en mode 4 axes (LED rouge, bouton HOME) la bascule et la torsion se partagent Rz : mettre la LED en vert",
+ "controls": {
   "trig": {
-   "bind": {
-    "t": "b",
-    "i": 0
-   },
-   "act": "next",
-   "note": "",
-   "inv": false,
-   "mode": "rate"
+   "bind": [
+    "b",
+    0
+   ],
+   "act": "next"
   },
   "b2": {
-   "bind": {
-    "t": "b",
-    "i": 1
-   },
-   "act": "hatMode",
-   "note": "",
-   "inv": false,
-   "mode": "rate"
+   "bind": [
+    "b",
+    1
+   ],
+   "act": "hatMode"
   },
   "b3": {
-   "bind": {
-    "t": "b",
-    "i": 2
-   },
-   "act": "sticky",
-   "note": "",
-   "inv": false,
-   "mode": "rate"
+   "bind": [
+    "b",
+    2
+   ],
+   "act": "libre"
   },
   "b4": {
-   "bind": {
-    "t": "b",
-    "i": 3
-   },
-   "act": "aimOpp",
-   "note": "",
-   "inv": false,
-   "mode": "rate"
+   "bind": [
+    "b",
+    3
+   ],
+   "act": "aimOpp"
   },
   "hatU": {
-   "bind": {
-    "t": "h",
-    "i": 9,
-    "v": -1
-   },
-   "act": "",
-   "note": "",
-   "inv": false,
-   "mode": "rate"
-  },
-  "hatD": {
-   "bind": {
-    "t": "h",
-    "i": 9,
-    "v": 0.14286
-   },
-   "act": "",
-   "note": "",
-   "inv": false,
-   "mode": "rate"
-  },
-  "hatL": {
-   "bind": {
-    "t": "h",
-    "i": 9,
-    "v": 0.71429
-   },
-   "act": "",
-   "note": "",
-   "inv": false,
-   "mode": "rate"
+   "bind": [
+    "h",
+    9,
+    -1
+   ],
+   "act": "hat"
   },
   "hatR": {
-   "bind": {
-    "t": "h",
-    "i": 9,
-    "v": -0.42857
-   },
-   "act": "",
-   "note": "",
-   "inv": false,
-   "mode": "rate"
+   "bind": [
+    "h",
+    9,
+    -0.42857
+   ],
+   "act": "hat"
+  },
+  "hatD": {
+   "bind": [
+    "h",
+    9,
+    0.14286
+   ],
+   "act": "hat"
+  },
+  "hatL": {
+   "bind": [
+    "h",
+    9,
+    0.71429
+   ],
+   "act": "hat"
   },
   "sx": {
-   "bind": {
-    "t": "a",
-    "i": 0
-   },
+   "bind": [
+    "a",
+    0
+   ],
    "act": "hdg",
-   "note": "",
-   "inv": false,
-   "mode": "rate"
+   "inv": false
   },
   "sy": {
-   "bind": {
-    "t": "a",
-    "i": 1
-   },
+   "bind": [
+    "a",
+    1
+   ],
    "act": "pitch",
-   "note": "",
-   "inv": false,
-   "mode": "rate"
+   "inv": false
   },
   "tw": {
-   "bind": {
-    "t": "a",
-    "i": 5
-   },
+   "bind": [
+    "a",
+    5
+   ],
    "act": "fov",
-   "note": "",
-   "inv": true,
-   "mode": "rate"
-  },
-  "se": {
-   "bind": {
-    "t": "b",
-    "i": 8
-   },
-   "act": "replay",
-   "note": "",
-   "inv": false,
-   "mode": "rate"
-  },
-  "st": {
-   "bind": {
-    "t": "b",
-    "i": 9
-   },
-   "act": "recStart",
-   "note": "",
-   "inv": false,
-   "mode": "rate"
-  },
-  "b11": {
-   "bind": {
-    "t": "b",
-    "i": 10
-   },
-   "act": "rec",
-   "note": "",
-   "inv": false,
-   "mode": "rate"
-  },
-  "b12": {
-   "bind": {
-    "t": "b",
-    "i": 11
-   },
-   "act": "recKeep",
-   "note": "",
-   "inv": false,
-   "mode": "rate"
-  },
-  "thr": {
-   "bind": {
-    "t": "a",
-    "i": 2
-   },
-   "act": "speed",
-   "note": "",
-   "inv": false,
-   "mode": "rate"
-  },
-  "rk": {
-   "bind": {
-    "t": "a",
-    "i": 6
-   },
-   "act": "proj",
-   "note": "",
-   "inv": false,
-   "mode": "rate"
+   "inv": true
   },
   "b5": {
-   "bind": {
-    "t": "b",
-    "i": 4
-   },
-   "act": "projCycle",
-   "note": "",
-   "inv": false,
-   "mode": "rate"
+   "bind": [
+    "b",
+    4
+   ],
+   "act": "projCycle"
   },
   "b6": {
-   "bind": {
-    "t": "b",
-    "i": 5
-   },
-   "act": "trk",
-   "note": "",
-   "inv": false,
-   "mode": "rate"
+   "bind": [
+    "b",
+    5
+   ],
+   "act": "trk"
   },
   "b7": {
-   "bind": {
-    "t": "b",
-    "i": 6
-   },
-   "act": "aimLink",
-   "note": "",
-   "inv": false,
-   "mode": "rate"
+   "bind": [
+    "b",
+    6
+   ],
+   "act": "aimLink"
   },
   "b8": {
-   "bind": {
-    "t": "b",
-    "i": 7
-   },
-   "act": "play",
-   "note": "",
-   "inv": false,
-   "mode": "rate"
+   "bind": [
+    "b",
+    7
+   ],
+   "act": "runNext"
+  },
+  "se": {
+   "bind": [
+    "b",
+    8
+   ],
+   "act": "replay"
+  },
+  "st": {
+   "bind": [
+    "b",
+    9
+   ],
+   "act": "recStart"
+  },
+  "b11": {
+   "bind": [
+    "b",
+    10
+   ],
+   "act": "rec"
+  },
+  "b12": {
+   "bind": [
+    "b",
+    11
+   ],
+   "act": "recKeep"
+  },
+  "thr": {
+   "bind": [
+    "a",
+    2
+   ],
+   "act": "speed",
+   "inv": false
+  },
+  "rk": {
+   "bind": [
+    "a",
+    6
+   ],
+   "act": "proj",
+   "inv": false
   }
  }
 }

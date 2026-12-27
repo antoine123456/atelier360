@@ -1,0 +1,70 @@
+// two screens: ?ecran=vue is the video window (the view alone, full screen), this window keeps the tools.
+// The video window is an extension of the editor: it opens no file and asks the editor for what it has open (data, rotations,
+// targets, the video's URL); then the editor sends its state, and the video window sends back the HOTAS (with the focus) and the keys.
+import { S, emit } from './state.js';
+import { $ } from './util.js';
+import { vid, frame } from './video.js';
+import { aimNow, cible, fvSet, redraw } from './view.js';
+import { setFwdPad } from './controls.js';
+
+export const VIEW = new URLSearchParams(location.search).get('ecran') === 'vue';
+const bc = 'BroadcastChannel' in window ? new BroadcastChannel('atelier360v2-vue') : null;
+let seen = 0, hello = 0, lastMsg = '', got = false;
+const padCopy = p => ({ id: p.id, connected: true, mapping: p.mapping, axes: [...p.axes], buttons: [...p.buttons].map(b => ({ pressed: b.pressed, value: b.value })) });
+export function init() {
+  S.viewer = VIEW;
+  if (VIEW) { document.body.classList.add('viewer'); document.title = 'Atelier 360 · vue';
+    addEventListener('pointerdown', () => { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {}); });
+    addEventListener('keydown', e => { if (e.key === 'f' || e.key === 'F') return; e.preventDefault(); bc?.postMessage({ k: 'key', key: e.key, code: e.code, shift: e.shiftKey }); }); }
+  if (!bc) return;
+  if (VIEW) { const iv = setInterval(() => { if (got) clearInterval(iv); else tick(performance.now()); }, 400); } // before the editor answers, the loop is not running
+  bc.onmessage = ({ data: m }) => {
+    if (VIEW) { if (m.k === 'init') boot(m); else if (m.k === 'state') apply(m); return; }
+    if (m.k === 'hello') { seen = performance.now(); if (!m.has || m.has !== S.CLIP) sendInit(); }
+    else if (m.k === 'pad') setFwdPad(m.p);
+    else if (m.k === 'key') document.dispatchEvent(new KeyboardEvent('keydown', { key: m.key, code: m.code, shiftKey: m.shift, bubbles: true, cancelable: true }));
+  };
+}
+export function tick(now) {
+  if (!bc) return;
+  if (VIEW) {
+    if (now - hello > (got ? 1000 : 400)) { hello = now; bc.postMessage({ k: 'hello', has: got ? S.CLIP : null });
+      if (!got) { const t = $('toast'); t.hidden = false; t.style.opacity = '1'; t.textContent = bc ? 'En attente de l’éditeur : ouvrez un segment dans la fenêtre des outils' : 'Ce navigateur ne relie pas les fenêtres'; } }
+    if (document.hasFocus()) { let p = null; try { p = [...(navigator.getGamepads?.() || [])].find(p => p && p.connected && p.mapping !== 'standard'); } catch {} if (p) bc.postMessage({ k: 'pad', p: padCopy(p) }); }
+    return;
+  }
+  const dual = now - seen < 3000;
+  if (dual !== S.dual) { S.dual = dual; document.body.classList.toggle('dual', dual); emit('layout'); }
+  if (!dual) return;
+  const a = aimNow(), d = cible(), r = v => Math.round(v * 100) / 100;
+  const m = { k: 'state', clip: S.CLIP, t: Math.round(vid.currentTime * 1000) / 1000, play: !vid.paused, rate: vid.playbackRate, fvs: { ...S.fvs },
+    aim: a && { hdg: r(a.hdg), pitch: r(a.pitch) }, dia: d && { hdg: r(d.hdg), pitch: r(d.pitch) }, ski: S.skiLines, trk: S.trk,
+    chips: ['chTc', 'chTrkT', 'chHat', 'chThr', 'chView', 'chRecV', 'toast'].map(id => { const e = $(id); return [e.textContent, e.hidden, e.style.opacity]; }) };
+  const s = JSON.stringify(m); if (s !== lastMsg) { lastMsg = s; bc.postMessage(m); }
+}
+function sendInit() { // the tools window: what the video window needs to show the same view
+  if (!S.D || !S.mediaURL) return;
+  bc.postMessage({ k: 'init', clip: S.CLIP, D: S.D, Q: S.Q, TG: S.TG, url: S.mediaURL }); lastMsg = '';
+}
+function boot(m) { // the video window: same data as the editor, no file to open
+  if (got && m.clip === S.CLIP) return;
+  if (got) { location.reload(); return; } // the editor opened another segment
+  got = true; S.D = m.D; S.fps = m.D.meta.fps; S.N = m.D.meta.frames; S.Q = m.Q; S.CLIP = m.clip; S.mediaURL = m.url;
+  $('toast').hidden = true; emit('loaded', m.TG);
+}
+function apply(m) {
+  if (!S.D) return;
+  if (m.clip !== S.CLIP) return; // a new init follows
+  fvSet(m.fvs); S.remoteAim = m.aim; S.remoteDia = m.dia; S.skiLines = m.ski; S.trk = m.trk;
+  ['chTc', 'chTrkT', 'chHat', 'chThr', 'chView', 'chRecV', 'toast'].forEach((id, i) => { const e = $(id), [t, h, o] = m.chips[i]; e.textContent = t; e.hidden = h; e.style.opacity = o; });
+  if (vid.playbackRate !== m.rate) vid.playbackRate = m.rate;
+  if (m.play) { if (vid.paused) vid.play().catch(() => {}); if (Math.abs(vid.currentTime - m.t) > .15) vid.currentTime = m.t; }
+  else { if (!vid.paused) vid.pause(); if (Math.abs(vid.currentTime - m.t) > .004) vid.currentTime = m.t; }
+  redraw();
+}
+export async function openView() { // on the other screen when the browser can tell where it is
+  let feat = 'popup,width=1280,height=760';
+  try { if ('getScreenDetails' in window) { const sd = await getScreenDetails(), o = sd.screens.find(x => x !== sd.currentScreen); if (o) feat = `popup,left=${o.availLeft},top=${o.availTop},width=${o.availWidth},height=${o.availHeight}`; } } catch {}
+  const w = open(location.pathname + '?ecran=vue', 'atelier360v2vue', feat);
+  if (!w) emit('chip', 'Fenêtre bloquée : autorisez les pop-up pour ce site');
+}

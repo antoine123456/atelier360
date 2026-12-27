@@ -3,9 +3,10 @@
 Pour chaque chose, la dernière version validée par l'utilisateur (ou par les tests), où elle est, et ce qu'il ne faut pas casser.
 À relire avant de toucher à l'une d'elles ; à mettre à jour dans le même commit quand une nouvelle version la remplace.
 
-**Depuis le 27/12, la v2 est la v1 (`v2/index.html`, copie de `index.html` a22ff7d) + des changements ajoutés un par un.**
-La réécriture en modules (v2.01–v2.02, `archive/`) a cassé des choses qui marchaient : ne pas la reprendre. Les emplacements ci-dessous
-sont dans `index.html` et `v2/index.html` (même code).
+**27/12, v2.04 : la v2 est de nouveau la v2.02 en modules (`v2/js/`)**, la copie de la v1 (v2.03, 340a6ca) ne marchait pas sur le
+vrai HOTAS. L'attribution HOTAS de la v2 se refait avec l'assistant (Réglages → Refaire l'attribution, `v2/js/wizard.js`) : ce qui
+bouge vraiment est gardé, jamais un nom d'axe deviné. La v1 (`index.html`) est revenue à e8a8959. Les emplacements ci-dessous sont
+ceux de `index.html` (v1) ; interface et commandes v2 : `v2/UI-v2.md`.
 
 | Chose | Version qui marche | Où | Commit |
 |---|---|---|---|

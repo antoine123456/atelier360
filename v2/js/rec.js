@@ -1,0 +1,133 @@
+// Rec: the edited view is recorded frame by frame (G), the ⚫ Viseur at the centre. Stop → the take plays in a loop and
+// « Garder ? » is asked (12 court / ⏎ garder · 12 maintenu 2 s / ⌫ annuler · Rec : continuer depuis la fin).
+// Replay (SE): the view follows the recorded track = keys (strong, untouched from v1 files) + the track smoothed σ 0.2 s,
+// the same maths as scripts/camera_solve.py.
+import { S, emit, fmt } from './state.js';
+import { wrap, clamp, sph, unsph, slerp, ease } from './util.js';
+import { frame, seek, play, playing, jump, seeking } from './video.js';
+import { fvSet, viewToAim } from './view.js';
+
+export const GCH = 300, G_SM = .2;
+export const recFrames = () => Object.keys(S.G).map(Number).filter(f => S.G[f]);
+export const dirtyG = () => { S.GS = null; emit('changed'); };
+export function gs(f) { // smoothed recorded view (runs split at holes > 15 frames)
+  if (!S.GS) {
+    const G = S.G, GS = S.GS = [], fs = recFrames().sort((a, b) => a - b), sg = Math.max(1, G_SM * S.fps), R = Math.ceil(3 * sg);
+    const W = Array.from({ length: 2 * R + 1 }, (_, i) => Math.exp(-((i - R) ** 2) / (2 * sg * sg)));
+    for (let i = 0; i < fs.length;) {
+      let j = i; while (j + 1 < fs.length && fs[j + 1] - fs[j] <= 15) j++;
+      const a = fs[i], b = fs[j], n = b - a + 1, A = [];
+      for (let k = i; k <= j; k++) { const r = [...G[fs[k]]]; if (A.length) { const pr = A[A.length - 1][1]; r[0] = pr[0] + wrap(r[0] - pr[0]); } A.push([fs[k], r]); }
+      const X = []; for (let k = 0, f = a; f <= b; f++) { while (A[k + 1] && A[k + 1][0] <= f) k++; const [f0, r0] = A[k], nx = A[k + 1]; X.push(!nx || f === f0 ? r0 : r0.map((v, c) => v + (nx[1][c] - v) * (f - f0) / (nx[0] - f0))); }
+      for (let t = 0; t < n; t++) { const o = [0, 0, 0, 0, 0]; let w = 0; for (let d = -R; d <= R; d++) { const r = X[clamp(t + d, 0, n - 1)]; for (let c = 0; c < 5; c++) o[c] += W[d + R] * r[c]; w += W[d + R]; }
+        GS[a + t] = o.map((v, c) => c === 0 ? wrap(v / w) : v / w); }
+      i = j + 1;
+    }
+  }
+  return S.GS[f] || null;
+}
+// keys from v1 files (no key UI in v2): they still steer the replay and the render
+const keyAim = k => k.aim ? { hdg: +k.aim.hdg, pitch: +k.aim.pitch } : { hdg: +k.hdg, pitch: +k.pitch };
+function manualAt(f) {
+  const K = S.keys; if (!K.length) return null;
+  let a = null, b = null;
+  for (const k of K) { if (k.frame <= f) a = k; else { b = k; break; } }
+  a = a || b; b = b || a;
+  const t = a === b ? 0 : ease((f - a.frame) / (b.frame - a.frame)), L = (x, y) => x + (y - x) * t;
+  const A = keyAim(a), B = keyAim(b), T = unsph(slerp(sph(A.hdg, A.pitch), sph(B.hdg, B.pitch), t));
+  const oh = L(wrap(a.hdg - A.hdg), wrap(b.hdg - B.hdg)), op = L(a.pitch - A.pitch, b.pitch - B.pitch);
+  return { hdg: wrap(T.hdg + oh), pitch: clamp(T.pitch + op, -90, 90), roll: L(+a.roll || 0, +b.roll || 0), fov: L(+a.fov, +b.fov), d: L(+a.d, +b.d) };
+}
+function manualWeight(f) { let m = 0; for (const k of S.keys) { const s = Math.abs(f - k.frame) / S.fps; m = Math.max(m, s <= .3 ? 1 : s >= 1.5 ? 0 : 1 - ease((s - .3) / 1.2)); } return m; }
+export function solveAt(f) {
+  const man = manualAt(f), g = gs(f);
+  if (!g) return man;
+  const gv = { hdg: g[0], pitch: g[1], roll: g[2], fov: g[3], d: g[4] };
+  if (!man) return gv;
+  const m = manualWeight(f), L = (x, y) => x + (y - x) * m;
+  return { hdg: wrap(gv.hdg + wrap(man.hdg - gv.hdg) * m), pitch: L(gv.pitch, man.pitch), roll: L(gv.roll, man.roll), fov: L(gv.fov, man.fov), d: L(gv.d, man.d) };
+}
+export const hasTrack = () => S.keys.length > 0 || recFrames().length > 0;
+
+function fill(a, b) { // frames skipped while recording (slow display): straight line between the two
+  const ra = S.G[a], rb = S.G[b]; if (!ra || !rb || b - a < 2 || b - a > 15) return;
+  for (let f = a + 1; f < b; f++) { const t = (f - a) / (b - a); S.G[f] = ra.map((v, i) => i === 0 ? wrap(v + wrap(rb[0] - v) * t) : v + (rb[i] - v) * t); }
+}
+export function recTick(now) { // called every screen frame
+  if (S.rec) {
+    const f = frame();
+    if (S.recWait && (f === S.recWait.f || now - S.recWait.t > 2000)) S.recWait = null;
+    if (!seeking() && !S.recWait) {
+      const v = S.fvs; S.G[f] = [v.hdg, v.pitch, v.roll, v.fov, v.d];
+      if (f !== S.recF) { if (S.recF >= 0 && f > S.recF) fill(S.recF, f); S.recF = f; }
+      S.recTake = S.recTake ? { a: Math.min(S.recTake.a, f), b: Math.max(S.recTake.b, f) } : { a: f, b: f };
+      S.GS = null;
+    }
+  }
+  const L = S.recLoop;
+  if (L && playing() && !seeking()) { // the take in a loop; going elsewhere (timeline, arrows) ends it
+    const f = frame(), busy = now - L.t < 800;
+    if (!busy && (f > L.b + 10 || f < L.a - 10)) { S.recLoop = null; emit('mode'); }
+    else if (!busy && (f >= L.b || f < L.a)) { jump(L.a); L.t = now; }
+  }
+}
+export function recToggle(on = !S.rec) {
+  const cont = on && (S.recAsk || S.recLoop) && S.recTake ? S.recTake.b : null; // Rec again right after a take: continue it from its end
+  if (on && S.recAsk) recAnswer(true, true);
+  S.recLoop = null; S.replay = false;
+  S.recWait = cont != null ? { f: cont, t: performance.now() } : null;
+  if (cont != null) { if (playing()) play(false); seek(cont); const g = S.G[cont]; if (g) fvSet({ hdg: g[0], pitch: g[1], roll: g[2], fov: g[3], d: g[4] }); }
+  S.rec = on; S.recF = -1;
+  if (on) { S.recSnap = S.G.slice(); S.recTake = null; emit('chip', cont != null ? `REC : suite de la prise depuis ${fmt(cont)}` : 'REC : le Viseur reste au centre ; lecture : gaz, pavé 0 ou Espace'); }
+  else {
+    S.recAsk = true;
+    if (S.recTake && S.recTake.b > S.recTake.a) { // the take plays in a loop, the view on the recorded track
+      S.recLoop = { a: S.recTake.a, b: S.recTake.b, t: performance.now() }; S.replay = true; S.look = [0, 0]; S.zoom = 0; S.anch = [0, 0, 0];
+      seek(S.recLoop.a); play(true);
+    } else if (playing()) play(false);
+  }
+  dirtyG(); emit('mode');
+}
+export function recAnswer(keep, quiet) { // after Rec: keep the take, or give the track back as it was
+  if (!S.recAsk) return; S.recAsk = false;
+  if (!keep && S.recSnap) { S.G = S.recSnap; S.recTake = null; if (S.recLoop) { S.recLoop = null; S.replay = false; if (playing()) play(false); } }
+  S.recSnap = null; dirtyG(); emit('save'); emit('mode');
+  if (!quiet) emit('chip', keep ? 'Prise gardée' : 'Prise annulée');
+}
+export function replayToggle() { // SE: replay the recording; again = pause / resume (also in the take's loop), the view stays on it
+  if (S.rec) recToggle(false);
+  if (S.replay) { play(); emit('chip', playing() ? '▶ Relecture de l’enregistrement' : '⏸ Relecture en pause (la vue reste sur l’enregistrement)'); return; }
+  const fr = [...S.keys.map(k => k.frame), ...recFrames()];
+  if (!fr.length) { emit('chip', 'Rien d’enregistré à relire'); return; }
+  const a = Math.min(...fr), b = Math.max(...fr), f = frame();
+  S.replay = true; S.trk = null; S.look = [0, 0]; S.zoom = 0; S.anch = [0, 0, 0];
+  seek(f >= a && f < b - 5 ? f : a); play(true); emit('chip', '▶ Relecture de l’enregistrement'); emit('mode');
+}
+export function runs() { // the recorded passages [{a, b}], in order (a hole > 15 frames splits them)
+  const fs = recFrames().sort((x, y) => x - y), R = [];
+  for (const f of fs) { const r = R.at(-1); if (r && f - r.b <= 15) r.b = f; else R.push({ a: f, b: f }); }
+  return R;
+}
+let nav = null; // the passage the last ST / 8 went to: the next press goes on from there
+export function runNav(dir) { // ST (dir −1): start of this passage, then the previous one… · 8 (dir +1): start of the next one. Both play.
+  const R = runs(), now = performance.now(), f = frame();
+  if (!R.length) { play(true); emit('chip', '▶ Lecture (rien d’enregistré)'); return; }
+  const recent = nav && now - nav.t < 4000 && f >= nav.a && f <= nav.a + Math.round((now - nav.t) / 1000 * S.fps * 4) + 5; // still on the last jump
+  let i;
+  if (dir < 0) { const ref = recent ? nav.a - 1 : f; i = R.findLastIndex(r => r.a <= ref); if (i < 0) i = 0; }
+  else { const ref = recent ? nav.a : f; i = R.findIndex(r => r.a > ref); if (i < 0) { i = R.length - 1; emit('chip', 'Pas d’enregistrement après : dernier passage'); } }
+  const r = R[i]; nav = { a: r.a, t: now };
+  seek(r.a); play(true);
+  emit('chip', `${dir < 0 ? '⏮' : '⏭'} Enregistrement ${i + 1} / ${R.length} · ${fmt(r.a)} → ${fmt(r.b)}`);
+}
+export const recStart = () => runNav(-1);
+export const runHere = (f = frame()) => S.G[f] ? runAt(f) : null; // the passage under the playhead (for 12 held)
+export function runAt(f) { // the recorded run (no hole > 15 frames) around frame f
+  if (!S.G[f]) { let best = null; for (let d = 1; d <= 3; d++) { if (S.G[f - d]) { best = f - d; break; } if (S.G[f + d]) { best = f + d; break; } } if (best == null) return null; f = best; }
+  let a = f, b = f;
+  for (let g = 0, i = a - 1; i >= 0 && g <= 15; i--) { if (S.G[i]) { a = i; g = 0; } else g++; }
+  for (let g = 0, i = b + 1; i < S.N && g <= 15; i++) { if (S.G[i]) { b = i; g = 0; } else g++; }
+  return { a, b };
+}
+export function runDelete(a, b) { for (let f = a; f <= b; f++) delete S.G[f]; S.G = S.G.slice(); dirtyG(); emit('save'); emit('chip', `Passage ${fmt(a)} → ${fmt(b)} supprimé`); }
+export const viseurCentre = () => viewToAim(0, 0);

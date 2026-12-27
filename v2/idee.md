@@ -4,7 +4,7 @@
 - agents: claude, toi
 - unit: 1 min
 - start: 2026-12-27 13:14
-- version: v2.03 (= v1 + petites étapes, voir « Plan »)
+- version: v2.04 (= v2.02 + assistant d'attribution)
 - Tester en headless sur une COPIE du dossier du segment (`?src=…&nosave`), jamais sur le vrai serveur.
 - Chaque changement de commande ou d'élément : hotas.html + README dans le même commit (CLAUDE.md du pipeline).
 - Ce qui a marché est gardé dans `REFERENCE.md` (à relire avant de toucher à la stabilisation ou aux attributions).
@@ -29,7 +29,8 @@
 - [X] 12 maintenu 2 s dans une zone enregistrée la supprime, barre de progression, lâcher = non (sinon : annule la prise demandée) (#2) @rec @hotas
 - [X] ST : début de l’enregistrement courant, appui suivant le précédent… ; 8 : le suivant (repris de la v1 : 8 lecture / pause devient enregistrement suivant ; lecture / pause = pavé 0, Espace, gaz) ; ST et 8 lancent la lecture, même sans enregistrement ; clavier Début / Fin (#3) @rec @hotas
 - [X] REFERENCE.md : dernière version qui a marché de chaque chose (stabilisation, lissage, attribution, axes, Rec, ST / 8, pavé, 2 écrans, fichier) avec ses commits (#4) @doc
-- [X] v2.03 : la v2 repart de la dernière v1 (même code et même attribution HOTAS, palier et twist compris) + ST / 8 / 12 long seulement ; la réécriture v2.01–v2.02 est dans `archive/` (#6) @hotas @rec
+- [X] v2.04 : retour à la v2.02 (modules) — la v2.03 ne marchait pas sur le vrai HOTAS ; assistant « Refaire l'attribution » dans Réglages (une action par étape, l'axe / bouton / chapeau qui bouge est gardé avec le sens) ; axes affichés par index Chrome ; v1 revenue à e8a8959 ; `v2/UI-v2.md` (#7) @hotas @ui @doc
+- [X] (abandonné, 340a6ca) v2.03 : la v2 repart de la dernière v1 (même code et même attribution HOTAS, palier et twist compris) + ST / 8 / 12 long seulement ; la réécriture v2.01–v2.02 est dans `archive/` (#6) @hotas @rec
   → voir Réponses détaillées
 - [ ] annotations de timeline (instruction / coupe a→b / transition / texte) + « image actuelle », sur la base v1 @ui
 - [ ] instruments et annotations empilés à gauche de la vidéo, HUD discret, REC dans la barre @ui
@@ -75,7 +76,9 @@ un enregistrement sur plusieurs blocs de 300 images pouvait perdre les derniers 
   - gantt: 30-38
 - [X] v2 repartie de la v1 + ST / 8 / 12, tests headless 9/9 (#6) @claude
   - gantt: 38-50
-- [ ] essayer v2 sur le vrai HOTAS (palier, twist, ST, 8, 12 long) @toi
-  - gantt: 50-55
+- [X] v2.04 : v2.02 reprise + assistant d'attribution, tests headless 15/15, v1 → e8a8959, UI-v2.md (#7) @claude
+  - gantt: 50-70
+- [ ] Réglages → Refaire l'attribution sur le vrai HOTAS, puis « Copier pour Claude » @toi
+  - gantt: 70-80
 
 ## Pending

@@ -11,18 +11,12 @@ la cible se déplace sur la sphère et la vue la suit (« suivre la cible »).
 
 ## Version 2 (`v2/`)
 
-**Repartie le 27/12 de la dernière v1** (`index.html` au commit a22ff7d, celle qui marche sur le vrai HOTAS : stabilisation, axes, gaz,
-torsion, bascule, Rec…). La réécriture en modules (v2.01–v2.02) est archivée dans `archive/` : trop d'erreurs déjà réglées en v1 y revenaient.
-Les changements v2 sont ajoutés un par un sur cette base, chacun testé (liste et suite : `v2/idee.md`, ce qui a marché : `REFERENCE.md`).
+v2.04 (27/12) : la v2.02 (éditeur en modules : une vue, outils à gauche, annotations de timeline, 2 écrans, réglages dessinés)
+reprise, avec un **assistant « Refaire l'attribution »** (Réglages) : chaque étape dit ce que la commande doit faire, on la bouge
+ou on l'appuie, l'éditeur enregistre l'axe / le bouton / la valeur du chapeau qui a vraiment bougé, et le sens. Aucun nom d'axe
+deviné : les dessins montrent l'index Chrome de chaque axe. Détails : `v2/UI-v2.md`. Suite : `v2/idee.md`.
 
-v2.03 = la v1 +
-- **ST** = début du passage enregistré courant, l'appui suivant le précédent… ; **8** = début du suivant ; les deux lancent la lecture
-  (aussi sans enregistrement). 8 reste « lecture / pause » dans l'attribution enregistrée (partagée avec la v1) : seule la v2 le lit autrement.
-- **12 maintenu 2 s** : annule la prise demandée ; sinon, sur un passage enregistré, le supprime (barre de progression, lâcher = non).
-- L'attribution du HOTAS est celle de `hotas.html` (même navigateur, comme la v1) ; `v2/hotas-binding.json` en garde la copie de référence
-  et la remet dans un navigateur qui n'en a pas.
-- Corrigé (v1 aussi) : un enregistrement qui touchait plusieurs tranches de 10 s pouvait perdre les tranches suivantes à la sauvegarde.
-- Fenêtre vidéo à part (« 2ᵉ écran ») sur son propre canal (`atelier360v2-vue`) : la v1 et la v2 ouvertes en même temps ne se mélangent pas.
+La v1 (`index.html`) est revenue au commit e8a8959 (avant-dernier commit v1) ; la tentative v2.03 (copie de la v1) est dans l'historique git (340a6ca).
 
 ## Utilisation
 
@@ -137,7 +131,7 @@ donc lu directement par l'éditeur). Correspondance actuelle :
 | Rotation du manche | zoom (sens inversé) |
 | Manette des gaz | vitesse de défilement : en avant = avance, en arrière = recule, au milieu = arrêt (inactive tant qu'elle n'a pas bougé) |
 | Bascule | projection plat → planète |
-| Gâchette (bouton 0) | image suivante (répété si maintenu) ; un pas image met les gaz en pause jusqu'à ce qu'on les bouge (des gaz laissés un peu hors du cran du milieu ne font plus défiler image par image) ; cran d'arrêt des gaz élargi (±20 %) |
+| Gâchette (bouton 0) | image suivante (répété si maintenu) |
 | Pouce (« 2 » du schéma) | mode des flèches, en boucle, affiché en gros au changement : **mouvement** (← → tourner, ↑ ↓ haut / bas) → **saut 1 s** (← → −1 s / +1 s) → **saut image** (← → image par image) ; dans les deux modes de saut, ↑ ↓ vont de clé en clé |
 | Chapeau, mode temps | ↑ ↓ : +1 s / −1 s · ← → : clé précédente / suivante |
 | Chapeau, mode mouvement | ← → : tourner · ↑ ↓ : regarder plus haut / plus bas |
@@ -146,7 +140,7 @@ donc lu directement par l'éditeur). Correspondance actuelle :
 | Gaz 8 | lecture / pause libre : quitte « suivre le plan » et « suivre l'enregistrement », le manche pilote la vue |
 | Gaz 5 | projection suivante : plat → fisheye → planète → tunnel (touche P) |
 | Socle 11 | ● Rec : lancer / arrêter l'enregistrement du suivi (le ⚫ Viseur reste au centre ; « ● REC » en gros sur la vue) ; à l'arrêt : « Garder l'enregistrement ? » — la prise se relit en boucle (vue sur le suivi) ; Entrée garde, ⌫ (retour arrière) annule la prise, Rec à nouveau revient à sa dernière image (avec sa vue) pour la continuer |
-| Socle 12 | après un Rec : appui court = garder la prise, maintenu 2 s (barre de progression) = l'annuler ; ne supprime jamais un enregistrement gardé |
+| Socle 12 | après un Rec : appui court = garder la prise, appui long (0,7 s) = l'annuler ; sinon appui long = supprimer le passage sélectionné sur la timeline, ou tout l'enregistrement |
 | (2 écrans) | une ligne d'état en haut des réglages reprend les messages affichés sur la vidéo (REC, modes, manette, temps) |
 | Tête 3 | **vue libre** ↔ **vue ressort** (le ⚫ Viseur reste au centre de la vue dans les deux, dès que le HOTAS ou la radio pilote) : vue libre = le manche et la rotation (zoom) déplacent la vue et le Viseur, ils restent où on les laisse (en suivi et en relecture, comme décalage autour du point / de l'enregistrement) ; vue ressort = la vue et le Viseur reviennent toujours là où le mode ressort a été activé (en suivi / relecture : ce même décalage autour du point ; choisir un suivi, lancer une relecture ou la lecture libre remet ce point de retour à la position du moment) |
 | Tête 4 | ⚫ Viseur à l'opposé de la ◆ Cible (on / off) : en suivi, la vue tourne vers l'opposé et le suit ; en Rec le Viseur reste au centre |

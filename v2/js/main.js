@@ -1,0 +1,119 @@
+// Atelier 360 v2 — boot, the screen loop, the HUD (top bar, chips on the video, status line) and the mouse on the view
+import { S, on, emit, fmt } from './state.js';
+import { $, css } from './util.js';
+import { VERSION, BUILD } from './version.js';
+import { vid, frame, seek, playing, load } from './video.js';
+import * as view from './view.js';
+import { trkLoad, TRKN } from './track.js';
+import { follow, nudge, modeChanged } from './stick.js';
+import { recTick, recFrames } from './rec.js';
+import * as controls from './controls.js';
+import * as notes from './notes.js';
+import * as timeline from './timeline.js';
+import * as inst from './instruments.js';
+import * as screens from './screens.js';
+import * as settings from './settings.js';
+import * as wizard from './wizard.js';
+import * as store from './store.js';
+
+for (const e of document.querySelectorAll('.ver')) { e.textContent = VERSION; e.title = 'build ' + BUILD; }
+screens.init();
+view.init($('fv'), $('fvo'));
+// the video stays rendered (tiny, invisible), as in v1: a display:none video gets no frame callbacks, and the texture then
+// no longer matches its stabilising rotation (the preview shakes)
+vid.style.cssText = 'position:fixed;left:0;bottom:0;width:64px;height:36px;opacity:.01;pointer-events:none;z-index:-1';
+document.body.append(vid);
+notes.init(); timeline.init(); settings.init(); wizard.init();
+
+// ---------- HUD ----------
+let toastT = 0, chipT = 0;
+on('chip', t => { const e = $('toast'); e.textContent = t; e.hidden = false; e.style.opacity = '1'; clearTimeout(chipT); chipT = setTimeout(() => { e.style.opacity = '0'; setTimeout(() => { if (e.style.opacity === '0') e.hidden = true; }, 350); }, 1800); });
+on('toast', t => emit('chip', t));
+let statusMsg = '', statusT = 0;
+on('status', t => { statusMsg = t; statusT = performance.now(); });
+const projLbl = () => `${view.PROJN[view.projName()]} ${Math.round(S.fvs.fov)}°`;
+function hud(now) {
+  if (S.viewer) return;
+  const f = frame(), set = (id, t) => { const e = $(id); if (e.textContent !== t) e.textContent = t; };
+  set('chTc', `img ${f} · ${fmt(f)}` + (S.recLoop ? ` · boucle ${S.recLoop.a} → ${S.recLoop.b}` : ''));
+  set('chTrkT', S.trk ? `Suivi : ${TRKN[S.trk]}` : 'Suivi : libre'); $('chTrk').classList.toggle('off', !S.trk);
+  set('chHat', controls.HAT[S.hat][0]);
+  set('chThr', S.thr ? `gaz ${S.thr > 0 ? '▶' : '◀'} ×${Math.abs(S.thr).toFixed(1).replace('.', ',')}` : playing() ? `▶ lecture ×${vid.playbackRate.toFixed(1).replace('.', ',')}` : 'gaz ■ arrêt');
+  const vtxt = S.replay ? (S.recLoop ? 'Boucle de la prise' : 'Relecture de l’enregistrement') : S.aimLink ? (S.aimLink === 'same' ? 'Viseur → Cible' : 'Viseur ↔ opposé') : '';
+  set('chView', vtxt); $('chView').hidden = !vtxt;
+  // top bar
+  set('tbAim', S.rec ? 'Viseur : au centre (REC)' : S.aimLink === 'same' && S.trk ? 'Viseur : sur la Cible' : S.aimLink === 'opp' && S.trk ? 'Viseur : opposé à la Cible' : (S.devOn || S.replay || recFrames().length || S.trk) ? 'Viseur : au centre' : 'Viseur : Plan v1');
+  set('tbProj', projLbl()); set('tbLibre', S.libre ? 'Vue libre' : 'Vue ressort'); $('tbLibreIc').classList.toggle('ressort', !S.libre);
+  const R = $('rec'), RV = $('chRecV');
+  let rh = '', rv = '';
+  if (S.rec) { const n = S.recTake ? S.recTake.b - S.recTake.a + 1 : 0; rh = `REC <span class="mono">${fmt(n)}</span>`; rv = `● REC ${fmt(n)}`; }
+  else if (S.recAsk) { const n = S.recTake ? S.recTake.b - S.recTake.a + 1 : 0;
+    rh = `Garder la prise (${(n / S.fps).toFixed(1).replace('.', ',')} s) ? <span class="k">12</span> garder <span class="k">12 · 2 s</span> annuler <span class="k">11</span> continuer` + (S.holdP ? ` <span class="hold"><i style="width:${Math.round(S.holdP * 100)}%"></i></span>` : '');
+    rv = 'Garder la prise ? 12 court · 12 2 s = annuler · Rec continuer'; }
+  else if (S.holdRun && S.holdP) { rh = `Supprimer le passage ${fmt(S.holdRun.a)} → ${fmt(S.holdRun.b)} ? lâcher = non <span class="hold"><i style="width:${Math.round(S.holdP * 100)}%"></i></span>`; rv = `Supprimer ce passage ? ${Math.round(S.holdP * 100)} %`; }
+  if (R.innerHTML !== rh) R.innerHTML = rh; R.hidden = !rh; R.classList.toggle('live', S.rec);
+  set('chRecV', rv); RV.hidden = !(rv && (S.dual || S.holdRun));
+  // status line (and the two-screen state line)
+  const parts = [S.devOn ? 'HOTAS connecté' : controls.live.pad ? 'HOTAS en pause (focus)' : 'HOTAS non détecté', controls.HAT[S.hat][0], S.trk ? `Suivi : ${TRKN[S.trk]}` : 'Suivi : libre', S.libre ? 'Vue libre' : 'Vue ressort', `enregistré ${(recFrames().length / S.fps).toFixed(1).replace('.', ',')} s`];
+  set('status', parts.join(' · ') + (statusMsg && now - statusT < 8000 ? ' · ' + statusMsg : ''));
+  if (S.dual) { const st = [`img ${f} · ${fmt(f)}`, S.rec ? '● REC' : S.recAsk ? 'Garder la prise ?' : S.recLoop ? `Boucle de la prise ${S.recLoop.a} → ${S.recLoop.b}` : S.replay ? 'Relecture' : playing() ? 'Lecture' : 'Pause', ...parts.slice(1, 4), $('chThr').textContent];
+    const h = '<span class="lab">État</span>' + st.map(s => `<span>${s}</span>`).join(''); if ($('state').innerHTML !== h) $('state').innerHTML = h; }
+}
+// ---------- mouse on the view: drag turns it, wheel zooms, double click = projection ----------
+{ const c = $('fv'); let dr = null;
+  c.addEventListener('pointerdown', e => { dr = [e.clientX, e.clientY]; c.setPointerCapture(e.pointerId); c.style.cursor = 'grabbing'; });
+  c.addEventListener('pointermove', e => { if (!dr) return; const k = S.fvs.fov / c.getBoundingClientRect().width; nudge(-(e.clientX - dr[0]) * k, (e.clientY - dr[1]) * k); dr = [e.clientX, e.clientY]; });
+  const up = () => { dr = null; c.style.cursor = ''; }; c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
+  c.addEventListener('wheel', e => { e.preventDefault(); nudge(0, 0, e.deltaY * .0015); }, { passive: false });
+  c.addEventListener('dblclick', () => view.projCycle(1)); }
+// ---------- buttons, keys ----------
+const setInst = on => { document.body.classList.toggle('noinst', !on); $('instB').setAttribute('aria-pressed', on); $('instB').classList.toggle('on', on); $('instB').textContent = on ? 'Instruments ✓' : 'Instruments'; try { localStorage.setItem('atelier360v2:inst', on ? '1' : '0'); } catch {} };
+{ let o = true; try { o = localStorage.getItem('atelier360v2:inst') !== '0'; } catch {} setInst(o); }
+$('instB').onclick = () => setInst(document.body.classList.contains('noinst')); $('instHide').onclick = () => setInst(false);
+$('dualB').onclick = screens.openView;
+document.addEventListener('keydown', e => {
+  if (!$('settings').hidden) return;
+  if ((e.key === 'n' || e.key === 'N') && !e.target.matches('input,select,textarea')) { e.preventDefault(); notes.edit(null); return; }
+  if ((e.key === 'i' || e.key === 'I') && !e.target.matches('input,select,textarea')) { setInst(document.body.classList.contains('noinst')); return; }
+  if (e.key === 'Delete' && S.sel && !e.target.matches('input,select,textarea')) { $('selDel').click(); return; }
+  if (S.D && !S.viewer) controls.key(e);
+});
+// ---------- events ----------
+let sig = '';
+on('mode', () => { const s = `${S.trk}|${S.replay}|${S.libre}`; if (s !== sig) { sig = s; modeChanged(); } view.redraw(); });
+on('save', () => store.save()); on('changed', () => { tlDirty = true; }); on('frame', () => { tlDirty = true; }); on('view', () => { instDirty = true; });
+on('mapping', () => settings.figures());
+on('layout', () => { view.redraw(); tlDirty = true; });
+on('loaded', tg => {
+  trkLoad(tg); timeline.resetCache(); store.markClean();
+  if (!S.viewer) S.mediaURL = new URL(store.mediaURL('orig.mp4'), location.href).href; // the video window loads the same file
+  load(S.mediaURL);
+  view.fvSet({ hdg: S.D.f[0][S.D.meta.fields.indexOf('view_hdg')], pitch: S.D.f[0][S.D.meta.fields.indexOf('view_pitch')], roll: 0, fov: 80, d: 0 });
+  document.title = `Atelier 360 · ${S.CLIP}`; $('clip').textContent = S.CLIP; $('loader').hidden = true;
+  notes.render(); settings.figures(); tlDirty = true;
+  emit('status', `${S.CLIP} ouvert · ${S.notes.length} annotation(s), ${(recFrames().length / S.fps).toFixed(1).replace('.', ',')} s enregistrées` + (S.keys.length ? `, ${S.keys.length} clé(s) v1 gardées` : ''));
+  requestAnimationFrame(loop);
+});
+vid.addEventListener('seeked', () => { view.redraw(); tlDirty = true; instDirty = true; });
+vid.addEventListener('loadeddata', () => { view.redraw(); tlDirty = true; });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { tlDirty = true; instDirty = true; view.redraw(); });
+new ResizeObserver(() => { view.redraw(); tlDirty = true; instDirty = true; }).observe(document.body);
+// ---------- the loop ----------
+let tlDirty = true, instDirty = true, lastF = -1, instT = 0;
+function loop(now) {
+  requestAnimationFrame(loop);
+  try {
+    if (!S.viewer) { controls.poll(now); recTick(now); follow(frame()); }
+    screens.tick(now); settings.tick(now);
+    const f = frame(); if (f !== lastF) { lastF = f; tlDirty = true; instDirty = true; view.redraw(); notes.render(); }
+    if (!S.dual || S.viewer) view.drawNow();
+    if (tlDirty) { tlDirty = false; timeline.draw(); }
+    if (instDirty && now - instT > 60) { instDirty = false; instT = now; inst.draw(f); }
+    hud(now);
+  } catch (e) { if (!loop.err) { loop.err = 1; console.error(e); emit('chip', 'Erreur : ' + e.message); } }
+}
+// ---------- open ----------
+$('files').onchange = async e => { try { await store.openFiles(e.target.files); } catch (err) { $('lmsg').textContent = err.message || String(err); } };
+if (!S.viewer) store.open().then(ok => { if (!ok) $('loader').hidden = false; }); // the video window gets everything from the editor (screens.js)
+addEventListener('pagehide', () => { if (!S.viewer) store.flush(); });
+window.__a360 = { S, seek, frame, controls, store, view, wizard }; // for the test harness and the console

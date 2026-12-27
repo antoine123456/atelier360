@@ -1,0 +1,56 @@
+// how the stick, the mouse and the arrows move the view.
+// Vue libre (3): the view goes where it is pushed and stays there. Vue ressort: it comes back to where ressort was switched on.
+// While the view follows something (🎯 Cible, or the recording in replay) the moves are offsets around that point.
+import { S, emit } from './state.js';
+import { wrap, clamp } from './util.js';
+import { fvSet } from './view.js';
+import { trkView } from './track.js';
+import { solveAt } from './rec.js';
+import { frame } from './video.js';
+
+let anchView = null, fovBase = null;
+const ZR = 1.4; // zoom rate at full twist (e-folds / s)
+function base(f) {
+  if (S.replay) { const v = solveAt(f); if (v) return v; }
+  if (S.trk) { const t = trkView(f); if (t) return { hdg: t.hdg, pitch: t.pitch, roll: 0, fov: fovBase ?? S.fvs.fov, d: S.fvs.d }; }
+  if (!S.libre && anchView) return anchView;
+  return null;
+}
+export const following = () => !!base(frame());
+export function follow(f) { // every screen frame: the view = what it follows + the offsets
+  const b = base(f); if (!b) return;
+  fvSet({ hdg: wrap(b.hdg + S.look[0]), pitch: clamp(b.pitch + S.look[1], -90, 90), roll: b.roll ?? S.fvs.roll, fov: clamp(b.fov * Math.exp(S.zoom), 20, 300), d: b.d ?? S.fvs.d });
+}
+export function resetOffsets() { S.look = [0, 0]; S.zoom = 0; S.anch = [0, 0, 0]; fovBase = S.fvs.fov; if (!S.libre) anchView = { ...S.fvs }; }
+export function stickInput(dt, h, p, z) { // deflections −1..1 (summed over the devices)
+  const span = Math.min(S.fvs.fov, 180) * .9 * dt, b = base(frame());
+  if (b && !S.libre) { // ressort: spring offsets around the anchor (full deflection 100° / 60° / ×2.5 zoom)
+    const k = 1 - Math.exp(-dt * 10), want = [S.anch[0] + h * 100, S.anch[1] + p * 60, S.anch[2] + z * Math.log(2.5)];
+    const near = (a, w, e) => Math.abs(a - w) < e ? w : a + (w - a) * k;
+    S.look = [near(S.look[0], want[0], .05), near(S.look[1], want[1], .05)]; S.zoom = near(S.zoom, want[2], .002);
+    return;
+  }
+  if (!h && !p && !z) return;
+  if (b) { S.look = [S.look[0] + h * span, S.look[1] + p * span]; S.zoom += z * ZR * dt; return; } // libre around the point: the offset stays
+  const v = S.fvs; fvSet({ ...v, hdg: v.hdg + h * span, pitch: v.pitch + p * span, fov: v.fov * Math.exp(z * ZR * dt) });
+}
+export function nudge(dh, dp, dz = 0) { // mouse drag, wheel, arrows in move mode
+  if (base(frame())) { S.look = [S.look[0] + dh, S.look[1] + dp]; S.zoom += dz; if (!S.libre) S.anch = [S.anch[0] + dh, S.anch[1] + dp, S.anch[2] + dz]; return; }
+  const v = S.fvs; fvSet({ ...v, hdg: v.hdg + dh, pitch: v.pitch + dp, fov: v.fov * Math.exp(dz) });
+}
+export function libreToggle() {
+  S.libre = !S.libre;
+  if (!S.libre) { // ressort: here is where it comes back
+    if (S.trk || S.replay) S.anch = [S.look[0], S.look[1], S.zoom];
+    else { anchView = { ...S.fvs }; S.look = [0, 0]; S.zoom = 0; S.anch = [0, 0, 0]; }
+  } else if (!S.trk && !S.replay) { anchView = null; S.look = [0, 0]; S.zoom = 0; }
+  emit('chip', S.libre ? 'Vue libre : le manche déplace la vue et le Viseur, ils restent' : 'Vue ressort : retour ici au neutre'); emit('mode');
+}
+export function aimLinkSet(m) { // 7: Viseur suit la Cible · 4: opposé — the same button again: free
+  S.aimLink = S.aimLink === m ? null : m;
+  if (S.trk) { S.look = [0, 0]; S.anch = [0, 0, 0]; }
+  emit('chip', S.aimLink === 'same' ? 'Viseur → Cible' : S.aimLink === 'opp' ? 'Viseur ↔ opposé de la Cible' : 'Viseur libre (au centre)');
+  if (S.aimLink && !S.trk) emit('chip', 'Pas de Cible : choisissez un suivi (gaz 6)');
+  emit('mode');
+}
+export function modeChanged() { fovBase = S.fvs.fov; if (!S.libre && !S.trk && !S.replay) anchView = { ...S.fvs }; }
