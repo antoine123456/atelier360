@@ -7,18 +7,19 @@ import { wrap, clamp, sph, unsph, slerp, ease } from './util.js';
 import { frame, seek, play, playing, jump, seeking } from './video.js';
 import { fvSet, viewToAim, shownFrame } from './view.js';
 
-export const GCH = 300, G_SM = .2;
+export const GCH = 300, G_SM = 0; // 28/12: the replay plays exactly what was recorded (was σ 0.2 s); = camera_solve.py SMOOTH
 export const recFrames = () => Object.keys(S.G).map(Number).filter(f => S.G[f]);
 export const dirtyG = () => { S.GS = null; emit('changed'); };
 export function gs(f) { // smoothed recorded view (runs split at holes > 15 frames)
   if (!S.GS) {
-    const G = S.G, GS = S.GS = [], fs = recFrames().sort((a, b) => a - b), sg = Math.max(1, G_SM * S.fps), R = Math.ceil(3 * sg);
+    const G = S.G, GS = S.GS = [], fs = recFrames().sort((a, b) => a - b), sg = Math.max(1, G_SM * S.fps || 1), R = Math.ceil(3 * sg);
     const W = Array.from({ length: 2 * R + 1 }, (_, i) => Math.exp(-((i - R) ** 2) / (2 * sg * sg)));
     for (let i = 0; i < fs.length;) {
       let j = i; while (j + 1 < fs.length && fs[j + 1] - fs[j] <= 15) j++;
       const a = fs[i], b = fs[j], n = b - a + 1, A = [];
       for (let k = i; k <= j; k++) { const r = [...G[fs[k]]]; if (A.length) { const pr = A[A.length - 1][1]; r[0] = pr[0] + wrap(r[0] - pr[0]); } A.push([fs[k], r]); }
       const X = []; for (let k = 0, f = a; f <= b; f++) { while (A[k + 1] && A[k + 1][0] <= f) k++; const [f0, r0] = A[k], nx = A[k + 1]; X.push(!nx || f === f0 ? r0 : r0.map((v, c) => v + (nx[1][c] - v) * (f - f0) / (nx[0] - f0))); }
+      if (!(G_SM > 0)) { for (let t = 0; t < n; t++) GS[a + t] = X[t]; i = j + 1; continue; } // no smoothing: the recorded rows (holes ≤ 15 frames filled)
       for (let t = 0; t < n; t++) { const o = [0, 0, 0, 0, 0]; let w = 0; for (let d = -R; d <= R; d++) { const r = X[clamp(t + d, 0, n - 1)]; for (let c = 0; c < 5; c++) o[c] += W[d + R] * r[c]; w += W[d + R]; }
         GS[a + t] = o.map((v, c) => c === 0 ? wrap(v / w) : v / w); }
       i = j + 1;

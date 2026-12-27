@@ -63,7 +63,7 @@ export function linkAim(f = frame()) { // Viseur suit la Cible (7) / opposé (4)
 export const hasRec = () => S.G.some(Boolean);
 export function aimNow(f = frame()) { // where the ⚫ Viseur is
   if (S.viewer && S.remoteAim) return S.remoteAim;
-  if (S.rec) return viewToAim(0, 0); // Rec: always the centre
+  if (S.rec || S.replay) return viewToAim(0, 0); // Rec and replay: always the centre
   const l = linkAim(f); if (l) return l;
   if (S.devOn || S.replay || hasRec() || S.trk) return viewToAim(0, 0); // vue libre / ressort: the centre
   return S.D ? { hdg: val(f, 'view_hdg'), pitch: val(f, 'view_pitch') } : viewToAim(0, 0); // nothing recorded: Plan v1
@@ -127,6 +127,7 @@ export const PRE = { flat: { pitch: 0, fov: 80, d: 0 }, fish: { pitch: -10, fov:
 export const PROJ = ['flat', 'fish', 'planet', 'tunnel'], PROJN = { flat: 'Normale', fish: 'Fisheye', planet: 'Petite planète', tunnel: 'Tunnel' };
 export const projName = (v = S.fvs) => v.d < .3 ? 'flat' : v.d < .85 ? 'fish' : v.pitch > 0 ? 'tunnel' : 'planet';
 export function projSet(n) {
+  if (S.replay) { emit('chip', 'Relecture : la projection enregistrée est jouée telle quelle'); return; }
   const v = { ...S.fvs, ...PRE[n], roll: 0 };
   if (n === 'flat' || n === 'fish') v.pitch = Math.abs(S.fvs.pitch) > 60 ? PRE[n].pitch : S.fvs.pitch, v.hdg = S.fvs.hdg;
   // while the view follows something (🎯, the recording, ressort) the projection is kept over it, else follow() would put the old one back

@@ -22,6 +22,7 @@ export const following = () => !!base(frame());
 export const baseFov = () => { const b = base(frame()); return S.proj?.fov ?? b?.fov ?? S.fvs.fov; };
 export function follow(f) { // every screen frame: the view = what it follows + the offsets
   const b = base(f); if (!b) return;
+  if (S.replay) { fvSet(b); return; } // replay = exactly the recording: its direction, horizon, zoom and projection, no offset on top
   const P = S.proj, d = P ? P.d : b.d ?? S.fvs.d, f0 = P ? P.fov : b.fov, hi = fovMax(d);
   S.zoom = clamp(S.zoom, Math.log(20 / f0), Math.log(hi / f0)); // the zoom offset stops at the limits (no hidden zoom to unwind)
   // the vertical offset stops at the zenith / nadir too: no hidden offset that the stick must unwind before the view moves again
@@ -32,6 +33,7 @@ export function follow(f) { // every screen frame: the view = what it follows + 
 export function resetOffsets() { S.look = [0, 0]; S.zoom = 0; S.anch = [0, 0, 0]; fovBase = S.fvs.fov; if (!S.libre) anchView = { ...S.fvs }; }
 export function stickInput(dt, h, p, z) { // deflections −1..1 (summed over the devices)
   const span = Math.min(S.fvs.fov, 180) * .9 * dt, b = base(frame());
+  if (S.replay && b) { if ((h || p || z) && performance.now() - warnT > 3000) { warnT = performance.now(); emit('chip', 'Relecture : la vue joue l’enregistrement tel quel (Rec pour le reprendre)'); } return; }
   if (b && !S.libre) { // ressort: spring offsets around the anchor (full deflection 100° / 60° / ×2.5 zoom)
     const k = 1 - Math.exp(-dt * 10), want = [S.anch[0] + h * 100, S.anch[1] + p * 60, S.anch[2] + z * Math.log(2.5)];
     const near = (a, w, e) => Math.abs(a - w) < e ? w : a + (w - a) * k;
@@ -42,7 +44,9 @@ export function stickInput(dt, h, p, z) { // deflections −1..1 (summed over th
   if (b) { S.look = [S.look[0] + h * span, S.look[1] + p * span]; S.zoom += z * ZR * dt; return; } // libre around the point: the offset stays
   const v = S.fvs; fvSet({ ...v, hdg: v.hdg + h * span, pitch: v.pitch + p * span, fov: v.fov * Math.exp(z * ZR * dt) });
 }
+let warnT = 0;
 export function nudge(dh, dp, dz = 0) { // mouse drag, wheel, arrows in move mode
+  if (S.replay && base(frame())) return;
   if (base(frame())) { S.look = [S.look[0] + dh, S.look[1] + dp]; S.zoom += dz; if (!S.libre) S.anch = [S.anch[0] + dh, S.anch[1] + dp, S.anch[2] + dz]; return; }
   const v = S.fvs; fvSet({ ...v, hdg: v.hdg + dh, pitch: v.pitch + dp, fov: v.fov * Math.exp(dz) });
 }

@@ -21,7 +21,7 @@ export const REF = Object.fromEntries(Object.keys(BIND).map(id => { const c = BI
 export const DEF = Object.fromEntries(Object.entries(REF).map(([id, c]) => [id, c.act]));
 export const DEF_INV = Object.fromEntries(Object.entries(REF).map(([id, c]) => [id, c.inv]));
 export const ACT_BT = { '': 'Rien', next: 'Image suivante', prev: 'Image précédente', fwd1: '+1 s', back1: '−1 s', hat: 'Flèches (selon le mode du 2)', hatMode: 'Flèches : mouvement / 1 s / image / sensibilité',
-  libre: 'Vue libre ↔ vue ressort', aimLink: '⚫ Viseur suit la ◆ Cible', aimOpp: '⚫ Viseur opposé à la ◆ Cible', projCycle: 'Projection suivante', trk: 'Suivi suivant',
+  libre: 'Vue libre ↔ vue ressort', aimLink: '⚫ Viseur suit la ◆ Cible', aimOpp: '⚫ Viseur opposé à la ◆ Cible', projCycle: 'Projection suivante', trk: 'Suivi suivant · maintenu : aucun suivi',
   play: 'Lecture / pause (vue au manche)', replay: 'Relire l’enregistrement / pause', recStart: 'Début de l’enregistrement (puis du précédent… puis de la séquence) ; en lecture, continue', runNext: 'Fin de l’enregistrement (puis du suivant… puis de la séquence) ; en lecture, continue', rec: 'Rec · arrêt → boucle', recKeep: 'Garder · maintenu 2 s : annuler la prise / supprimer le passage', skiLines: 'Lignes des skis', trkPrev: 'Suivi précédent', trkFree: 'Suivi libre', 'proj:flat': 'Projection : normale', 'proj:fish': 'Projection : fisheye', 'proj:planet': 'Projection : petite planète', 'proj:tunnel': 'Projection : tunnel',
   hdgL: 'Tourner à gauche (maintenu)', hdgR: 'Tourner à droite (maintenu)', pitchU: 'Regarder plus haut (maintenu)', pitchD: 'Regarder plus bas (maintenu)', zoomIn: 'Zoomer (maintenu)', zoomOut: 'Dézoomer (maintenu)', level: 'Horizon à plat', noteNext: 'Annotation suivante', notePrev: 'Annotation précédente', bug: '🐞 Noter un bug dans le journal' };
 // v1 actions that v2 no longer has (keys, aim mode, scenes…): shown as such, they do nothing
@@ -145,7 +145,7 @@ export let fwdPad = null; export const setFwdPad = p => { fwdPad = { p, at: perf
 let prev = {}, T = 0, rep = {}, hold = {}, rest = {}, thr0 = null, thrOn = false, thrV0 = null, thrPos = null, thrPlay = false;
 export const live = { pad: null, ax: {}, hot: null, hotT: 0, npHot: null, npT: 0, input: 0 }; // for the settings view
 const CTR = new Set(['sx', 'sy', 'tw', 'rk']);
-export const REC_LONG = 2000;
+export const REC_LONG = 2000, TRK_LONG = 600;
 export function poll(now) {
   const dt = Math.min(.05, (now - T) / 1000 || 0); T = now;
   let pads = []; try { pads = [...(navigator.getGamepads?.() || [])]; } catch {}
@@ -200,6 +200,12 @@ export function poll(now) {
         const t = now - hold[id]; S.holdP = t > 250 ? Math.min(1, t / REC_LONG) : 0; S.holdRun = S.recAsk ? null : hold.run;
         if (t > REC_LONG) { hold[id] = null; S.holdP = 0; S.holdRun = null; if (S.recAsk) recAnswer(false); else runDelete(hold.run.a, hold.run.b); hold.run = null; } }
       else if (!on && was[id] && hold[id] != null) { const t = now - hold[id]; hold[id] = null; S.holdP = 0; S.holdRun = null; hold.run = null; if (S.recAsk || t < 250) act('keep'); }
+      continue;
+    }
+    if (a === 'trk') { // 6: short press = next tracking mode (on release); held 0.6 s = no tracking (28/12)
+      if (hit) hold[id] = now;
+      else if (on && hold[id] != null && now - hold[id] > TRK_LONG) { hold[id] = null; log('act', { a: 'trkFree', by: NAME[id] + ' maintenu' }); live.input = now; trkSet(null); }
+      else if (!on && was[id] && hold[id] != null) { hold[id] = null; act('trk', { by: NAME[id] }); }
       continue;
     }
     const n = { next: 1, prev: -1, fwd1: 1, back1: -1 }[a];

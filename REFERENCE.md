@@ -11,10 +11,12 @@ ceux de `index.html` (v1) ; interface et commandes v2 : `v2/UI-v2.md`.
 | Chose | Version qui marche | Où | Commit |
 |---|---|---|---|
 | Stabilisation de la vue | v1 du 26/12 | `texUp` / `fvDrawNow` | 462fa0d, dfe9be0 |
-| Lissage du suivi enregistré | gaussienne σ 0,2 s, coupée aux trous > 15 images | `gs` = `scripts/camera_solve.py` `SMOOTH` | 6e0ae93 |
+| Lissage du suivi enregistré | gaussienne σ 0,2 s, coupée aux trous > 15 images (v2.11 : σ 0, joué tel quel) | `gs` = `scripts/camera_solve.py` `SMOOTH` | 6e0ae93 |
 | **Attribution HOTAS** | celle de `hotas.html` (localStorage `atelier360:hotas`, migrations m1–m14), lue par la v1 et la v2 ; copie de référence `v2/hotas-binding.json` | `hotasMap` / `hotasMigrate` / `hotasSeed` (v2) | e8a8959 (m14), #5 |
 | Axes, gaz, torsion, bascule | repos appris près du centre (1,2 s, < 0,1 depuis v2.08) ; zone morte 0,04 sur le manche X / Y (v2.07 : 0,1 faisait un angle mort), 0,1 torsion / bascule ; gaz : cran ±20 %, attend un premier mouvement | `controls.poll` `ax` | 6e0ae93, ba8440a, a22ff7d, v2.07 |
 | Journal (v2) | `log.js` : boutons, axes, seek / play / rate avec l'appelant, état 1 /s, anomalies (axe sans effet, lecture partie seule → arrêtée, image qui bouge sans commande), B / 🐞 = bug ici ; POST /log → `logs/AAAAMMJJ.jsonl` | `log.js`, `serve_atelier.py post_log` | v2.08 |
+| Relecture exacte (v2) | la vue = les lignes enregistrées [cap, assiette, roulis, champ, d] sans lissage (G_SM 0 = camera_solve SMOOTH 0), sans décalage ni projection ajoutée ; pastille Lecture simple / RELECTURE | `stick.follow`, `rec.gs` | v2.11 |
+| 6 maintenu (v2) | 0,6 s = aucun suivi ; court = suivi suivant au relâcher | `controls.poll` | v2.11 |
 | Viseur libre (v2) | un mode de suivi affiche la ◆ Cible sans que la vue la suive ; 7 / 4 lient le Viseur et la vue suit | `stick.base` | v2.10 |
 | Suivi personne (pré-traitement) | une personne à la fois (la plus longtemps dans le champ), attendue là où elle a disparu jusqu'à son retour (chaînage par position ≤ 8 s), glissement 1 s vers la suivante | `track_targets.py select` | 28/12 |
 | Manche Y en suivi (v2) | décalage vertical borné au zénith / nadir ; en planète / tunnel le Y bouge autour de l'assiette de la projection | `stick.follow` | v2.08 |

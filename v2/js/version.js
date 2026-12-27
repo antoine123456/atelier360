@@ -1,3 +1,3 @@
 // stamped by the pre-commit hook (date and time of the build); the label shows « v2.01 », the build is in its tooltip
-export const VERSION = 'v2.10';
-export const BUILD = '20261227175610';
+export const VERSION = 'v2.11';
+export const BUILD = '20261227180822';

@@ -51,7 +51,7 @@ export function doc() { // the file as saved (same contract as v1: directed_shot
   const gyro = [], nc = Math.ceil(S.N / GCH);
   for (let c = 0; c < nc; c++) {
     const rows = []; let any = false;
-    for (let i = 0; i < GCH; i++) { const r = S.G[c * GCH + i]; rows.push(r ? r.map(v => Math.round(v * 10) / 10) : null); if (r) any = true; }
+    for (let i = 0; i < GCH; i++) { const r = S.G[c * GCH + i]; rows.push(r ? r.map((v, k) => k === 4 ? Math.round(v * 100) / 100 : Math.round(v * 10) / 10) : null); if (r) any = true; }
     if (any || loadedGyro.some(g => g.c === c)) gyro.push({ id: `${S.CLIP}_${c}`, clip: S.CLIP, c, rows });
   }
   return { app: 'atelier360', clip: S.CLIP, iteration: 1, editor: `${VERSION} ${BUILD}`, saved: new Date().toISOString(),

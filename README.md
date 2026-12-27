@@ -16,6 +16,12 @@ reprise, avec un **assistant « Refaire l'attribution »** (Réglages) : chaque 
 ou on l'appuie, l'éditeur enregistre l'axe / le bouton / la valeur du chapeau qui a vraiment bougé, et le sens. Aucun nom d'axe
 deviné : les dessins montrent l'index Chrome de chaque axe. Détails : `v2/UI-v2.md`. Suite : `v2/idee.md`.
 
+v2.11 (28/12) : la **relecture joue exactement l'enregistrement** : direction, horizon, zoom et projection de chaque image telles qu'enregistrées
+(plus de lissage σ 0,2 s, qui arrondissait les changements de zoom / projection ; le rendu `camera_solve.py` fait pareil, `CAM_SMOOTH=0,2` pour lisser),
+Viseur au centre, sans décalage du manche ni projection par-dessus (manche, 5, molette ignorés pendant la relecture). Pastille en haut à gauche :
+« ▶ Lecture simple », « ▶ RELECTURE de l'enregistrement » (verte), « ↻ Relecture de la prise », « ● REC », « ⏸ Pause ». La projection (d) est
+enregistrée au centième. **6** maintenu 0,6 s = aucun suivi (appui court : suivi suivant, au relâcher).
+
 v2.10 (28/12) : **Viseur libre** = la vue ne suit plus la ◆ Cible : un mode de suivi l'affiche seulement ; **7** (Viseur suit la Cible) ou **4** (opposé) fait suivre la vue.
 Suivi « personne » (pré-traitement) : une seule personne à la fois, celle qui reste le plus longtemps dans le champ ; cachée ou sortie du champ, la Cible
 l'attend là où elle a disparu jusqu'à ce qu'elle revienne (retrouvée par la position, jusqu'à 8 s) ; quand elle est partie pour de bon, glissement de 1 s vers la suivante.
