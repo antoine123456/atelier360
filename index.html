@@ -98,6 +98,25 @@ li .x{min-height:36px;padding:0 10px}
 .keys{font-size:13px;color:var(--mute)}
 kbd{font:12px ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:4px;padding:1px 5px;background:var(--panel)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* edit layout (27/12): only the free view; Plan v1 and 360 brut stay as tiny hidden players (the 360 feeds the free view,
+   its frame callback needs a painted video). 🎞 shows them again. One screen: view, timeline, instruments.
+   Two screens (view window open): this screen = controls + instruments + timeline, the video is on the other one. */
+@media(min-width:1000px) and (min-height:620px){
+ body:not(.tab):not(.showv) main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto clamp(120px,20vh,200px);grid-template-areas:"free" "tl" "dash"}
+ body:not(.tab):not(.showv) .stage{position:fixed;left:0;bottom:0;width:64px;height:36px;overflow:hidden;opacity:.01;pointer-events:none;z-index:-1;display:block}
+ body:not(.tab):not(.showv) .stage .pane{padding:0;border:0}
+ body:not(.tab):not(.showv) .stage h2,body:not(.tab):not(.showv) .stage .legend{display:none}
+ body:not(.tab):not(.showv) .shot .box,body:not(.tab):not(.showv) .orig .box{width:64px}
+ body:not(.tab):not(.showv) .dash{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:minmax(0,1fr)}
+ body.dual:not(.tab):not(.showv) main{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"dash free" "tl tl"}
+ body.dual:not(.tab):not(.showv) .dash{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
+ body.dual:not(.tab):not(.showv) .free{grid-template-columns:auto;container-type:normal;width:280px;overflow:auto}
+ body.dual:not(.tab):not(.showv) .fvctl{max-height:none;width:auto;columns:auto;display:flex;flex-direction:column;gap:6px;overflow:visible}
+ body.dual:not(.tab):not(.showv) .fvbox{display:none}
+ body.dual:not(.tab):not(.showv) #tl{height:130px}
+ body:not(.tab) #vidB{display:inline-flex;align-items:center}
+}
+
 /* one-screen layout on large screens: videos as wide as possible, panels underneath */
 @media(min-width:1000px) and (min-height:620px){
 @media(max-width:1560px){.ttl .sub{display:none}}
@@ -294,7 +313,7 @@ body.tab.phone .fvctl label{flex:1 1 100%;min-height:38px}
     <button id="showAll" aria-pressed="false" title="Montrer les notes de toutes les images">Toutes</button>
     <button id="marks" aria-pressed="true" title="Repères sur le 360">Repères</button>
     <button id="tabB" aria-pressed="false" title="Mode tablette : tout sur un écran, compteurs et boutons réduits">Tablette</button>
-    <button id="vidB" aria-pressed="false" title="Afficher le plan monté et le 360">🎞</button>
+    <button id="vidB" aria-pressed="false" title="Afficher aussi le Plan v1 et le 360 brut (ancienne disposition)">🎞</button>
     <button id="openB" title="Ouvrir un autre plan">📂</button>
     <button id="helpB" aria-expanded="false" title="Raccourcis clavier (?)">?</button>
   </div>
@@ -2067,7 +2086,7 @@ function restoreState() {
 addEventListener('pagehide', saveState); document.addEventListener('visibilitychange', () => { if (document.hidden) saveState(); else checkUpdate(); });
 $('gResume').onclick = () => { $('gResume').hidden = true; gyroStart(); };
 /* new version published? reload by itself (keeps files, time and view), never in the middle of playing or recording */
-const BUILD = '20261227105920';
+const BUILD = '20261227110536';
 { // version label, bottom right, also in full screen: v + date and time of the build (BUILD, stamped by the pre-commit hook)
   const b = BUILD, e = document.createElement('div'); e.id = 'verLbl';
   e.textContent = `v${b.slice(0, 4)}.${b.slice(4, 6)}.${b.slice(6, 8)}-${b.slice(8, 12)}`; e.title = 'Version de l’éditeur (date et heure de publication)';
@@ -2112,7 +2131,9 @@ function viewTick(now) {
     if (document.hasFocus()) { let p = null; try { p = [...(realGP() || [])].find(p => p && p.connected); } catch {} if (p) bc.postMessage({ k: 'pad', p: padCopy(p) }); }
     return;
   }
-  if (now - viewSeen > 3000) return; // no view window open
+  const dual = now - viewSeen < 3000; // a view window is open: this screen keeps the tools, the video is there
+  if (dual !== document.body.classList.contains('dual')) { document.body.classList.toggle('dual', dual); requestAnimationFrame(() => { draw(); fvDraw(); }); }
+  if (!dual) return; // no view window open
   const a = aimNow(), r = v => Math.round(v * 100) / 100, dia = trk ? trkTarget(frame()) || trkBase : null;
   const m = { k: 'state', clip: CLIP, t: Math.round(vs.currentTime * 1000) / 1000, play: !vs.paused, rate: vs.playbackRate, fvs: { ...fvs },
     aim: a && { hdg: r(a.hdg), pitch: r(a.pitch) }, dia: dia && { hdg: r(dia.hdg), pitch: r(dia.pitch) }, am: aimMode, ski: skiLn, tc: $('fvTc').textContent,

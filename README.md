@@ -41,6 +41,14 @@ tient ; sortir du cercle fait tourner plus vite. Rester appuyé sur l'image sans
 reste posé. Safari demande l'accès « Mouvement et
 orientation » au premier appui sur 📱 Gyroscope (sinon : Réglages › Apps › Safari › Mouvement et orientation).
 
+## Disposition (écran d'ordinateur)
+
+Seule la vue d'édition (la vue libre) est affichée : le Plan v1 et le 360 brut ne se voient plus (🎞 les remet, ancienne
+disposition). **Un écran** : la vue libre et ses réglages en haut, la timeline, puis les 4 instruments des capteurs en
+ligne. **Deux écrans** : dès que la fenêtre de la vue est ouverte (🖥 2ᵉ écran), cet écran-ci ne garde que les
+instruments (en grand, 2 × 2), les réglages et la timeline ; la vidéo est sur l'autre écran. Fermer la fenêtre de la vue
+remet la disposition à un écran (après ~3 s).
+
 ## Deux écrans
 
 Bouton **🖥 2ᵉ écran** (ou Maj+F) : la vue libre s'ouvre seule dans une fenêtre, sur l'autre écran si Chrome le permet
