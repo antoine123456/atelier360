@@ -7,6 +7,7 @@ import { trkTarget, trkBase } from './track.js';
 let cv = null, ov = null, gl = null, prog = null, tex = null, U = {};
 let texT = -1, texF = 0, cbT = 0, dirty = true;
 export const texFrame = () => texF;
+export const shownFrame = () => RVFC && !vid.paused && performance.now() - cbT < 250 ? texF : frame(); // playing: the frame on screen, not the audio clock (follow / Rec on the image seen)
 const RVFC = 'requestVideoFrameCallback' in HTMLVideoElement.prototype;
 
 export function init(canvas, overlay) {

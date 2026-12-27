@@ -5,7 +5,7 @@
 import { S, emit, fmt } from './state.js';
 import { wrap, clamp, sph, unsph, slerp, ease } from './util.js';
 import { frame, seek, play, playing, jump, seeking } from './video.js';
-import { fvSet, viewToAim } from './view.js';
+import { fvSet, viewToAim, shownFrame } from './view.js';
 
 export const GCH = 300, G_SM = .2;
 export const recFrames = () => Object.keys(S.G).map(Number).filter(f => S.G[f]);
@@ -55,7 +55,7 @@ function fill(a, b) { // frames skipped while recording (slow display): straight
 }
 export function recTick(now) { // called every screen frame
   if (S.rec) {
-    const f = frame();
+    const f = shownFrame(); // the frame on screen while playing: the take matches the image the view was aimed on
     if (S.recWait && (f === S.recWait.f || now - S.recWait.t > 2000)) S.recWait = null;
     if (!seeking() && !S.recWait) {
       const v = S.fvs; S.G[f] = [v.hdg, v.pitch, v.roll, v.fov, v.d];

@@ -103,7 +103,7 @@ let tlDirty = true, instDirty = true, lastF = -1, instT = 0;
 function loop(now) {
   requestAnimationFrame(loop);
   try {
-    if (!S.viewer) { controls.poll(now); recTick(now); follow(frame()); }
+    if (!S.viewer) { controls.poll(now); recTick(now); follow(view.shownFrame()); }
     screens.tick(now); settings.tick(now);
     const f = frame(); if (f !== lastF) { lastF = f; tlDirty = true; instDirty = true; view.redraw(); notes.render(); }
     if (!S.dual || S.viewer) view.drawNow();
