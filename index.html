@@ -1818,7 +1818,10 @@ function hotasPoll(now) { // the HOTAS and the radio (NX8) together: the sticks 
   const span = Math.min(fvs.fov, 180) * .9 * dt; // full deflection: about one field of view per second
   const spr = (trk || $('fvTarget').checked) && !gyroOn && !aimMode && !hoRec; // the stick is a spring around the tracked point or the recorded view
   const S = { aimDx: 0, aimDy: 0, stH: 0, stP: 0, stZ: 0 };
-  for (const [p, MAP, nx] of devs) hotasDev(now, dt, p, MAP, nx, S, span, spr);
+  // Chrome freezes the pad's last values in a window without the focus: a stick held while the focus left would turn forever
+  const live = document.hasFocus() || (typeof fwdPad !== 'undefined' && fwdPad && performance.now() - fwdPad.at < 250);
+  if (live) for (const [p, MAP, nx] of devs) hotasDev(now, dt, p, MAP, nx, S, span, spr);
+  else gpStatus('· manettes en pause : cliquez dans la fenêtre de l’éditeur');
   const { aimDx, aimDy, stH, stP, stZ } = S;
   const zoomBy = dz => { const f = Math.max(20, Math.min(300, fvs.fov * Math.exp(dz))); hoZoom += Math.log(f / fvs.fov); fvSet({ ...fvs, fov: f }, false); };
   if (spr && hoSticky) { // collant: the stick and the twist move the offsets at a rate, and they stay
@@ -1853,7 +1856,8 @@ function hotasDev(now, dt, p, MAP, nx, S, span, spr) { // one device: its axes a
       if (nx && !hoRest[c.id] && p.axes[c.bind.i] === 0) return 0; // the radio's first report is its rest position (trims can put it off centre)
       const st = hoRest[c.id] ||= { v: nx && Math.abs(v) < .4 ? v : 0, last: v, t: now };
       if (Math.abs(v - st.last) > .03) { st.last = v; st.t = now; }
-      else if (now - st.t > 1200 && Math.abs(v - st.v) < (nx ? .4 : .25)) st.v = v; // the radio's rest can sit off centre (trims) // still for 1.2 s near the centre: that is the centre
+      else if (now - st.t > 1200 && Math.abs(v - st.v) < (nx ? .4 : .25) && (nx || Math.abs(v) < .2)) st.v = v; // the radio's rest can sit off centre (trims) // still for 1.2 s near the centre: that is the centre
+      if (!nx && Math.abs(v) < .1) v = st.v; // back at the hardware centre: still (a rest learnt off centre must not turn the view)
       v -= st.v;
     }
     const dz = HO_CTR.has(c.id) ? .1 : .06;
@@ -2036,7 +2040,7 @@ function restoreState() {
 addEventListener('pagehide', saveState); document.addEventListener('visibilitychange', () => { if (document.hidden) saveState(); else checkUpdate(); });
 $('gResume').onclick = () => { $('gResume').hidden = true; gyroStart(); };
 /* new version published? reload by itself (keeps files, time and view), never in the middle of playing or recording */
-const BUILD = '20261227103650';
+const BUILD = '20261227103821';
 let updWait = null;
 function checkUpdate() {
   if (location.protocol === 'file:') return;
