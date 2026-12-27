@@ -51,7 +51,7 @@ l'attribution v1 telle que la v1 la calcule ; seul un changement fait dans les r
   - gantt: 15-19
 - [X] tests headless + captures (#1 #2 #3) @claude
   - gantt: 19-25
-- [_] REFERENCE.md, hotas.html, README, commit (#4) @claude
+- [X] REFERENCE.md, hotas.html, README, commit 96c8b58 (#4) @claude
   - gantt: 25-30
 - [ ] essayer sur le vrai HOTAS et les deux écrans @toi
   - gantt: 30-35
