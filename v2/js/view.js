@@ -93,13 +93,13 @@ function skiLines(x, w, h) { // parallel lines on the snow along the skis (pavé
 function overlay() {
   const [x, w, h] = fit(ov); x.clearRect(0, 0, w, h);
   if (S.skiLines && S.D) skiLines(x, w, h);
-  const p = aimToView(aimNow(texF)); if (seen(p)) {
-  const px = (1 + p[0]) * w / 2, py = h / 2 - p[1] * w / 2, R = Math.max(10, w * .014);
-  x.beginPath(); x.arc(px, py, R, 0, 7); x.fillStyle = '#000'; x.fill(); x.strokeStyle = '#ffffffd0'; x.lineWidth = 2.5; x.stroke(); }
+  const p = aimToView(aimNow(texF)); if (seen(p)) { // hollow, as in v1: the image stays visible through them
+    const px = (1 + p[0]) * w / 2, py = h / 2 - p[1] * w / 2, R = Math.max(12, w * .03);
+    x.beginPath(); x.arc(px, py, R, 0, 7); x.strokeStyle = '#ffffffb0'; x.lineWidth = 6; x.stroke(); x.strokeStyle = '#000'; x.lineWidth = 4; x.stroke(); }
   const dia = cible(texF);
-  if (dia) { const t = aimToView(dia); if (seen(t)) { const px = (1 + t[0]) * w / 2, py = h / 2 - t[1] * w / 2, R = Math.max(8, w * .012);
+  if (dia) { const t = aimToView(dia); if (seen(t)) { const px = (1 + t[0]) * w / 2, py = h / 2 - t[1] * w / 2, R = Math.max(8, w * .018);
     x.beginPath(); x.moveTo(px, py - R); x.lineTo(px + R, py); x.lineTo(px, py + R); x.lineTo(px - R, py); x.closePath();
-    x.strokeStyle = '#000a'; x.lineWidth = 5; x.stroke(); x.fillStyle = '#29c46b'; x.fill(); x.strokeStyle = '#0b3d22'; x.lineWidth = 1.5; x.stroke(); } }
+    x.strokeStyle = '#000a'; x.lineWidth = 5; x.stroke(); x.strokeStyle = '#3dff8a'; x.lineWidth = 2.5; x.stroke(); } }
 }
 export function drawNow() {
   if (!gl || !S.Q || !dirty) return; dirty = false;

@@ -1,0 +1,59 @@
+# Atelier 360 v2 — idées
+
+## Règles
+- agents: claude, toi
+- unit: 1 min
+- start: 2026-12-27 13:14
+- version: v2.02
+- Tester en headless sur une COPIE du dossier du segment (`?src=…&nosave`), jamais sur le vrai serveur.
+- Chaque changement de commande ou d'élément : hotas.html + README dans le même commit (CLAUDE.md du pipeline).
+- Ce qui a marché est gardé dans `REFERENCE.md` (à relire avant de toucher à la stabilisation ou aux attributions).
+
+## Tags
+| @hotas | HOTAS T.Flight X : boutons, axes, attribution | bleu |
+| @pave | pavé numérique | orange |
+| @vue | la vue éditée (WebGL, stabilisation, Viseur / Cible) | vert |
+| @rec | enregistrement du suivi, bande verte | rouge |
+| @ui | mise en page, schémas, annotations | violet |
+| @ecrans | deux écrans | cyan |
+| @doc | documentation, références | gris |
+| @bug | correction | rouge |
+
+## Idées
+- [X] v2.01 « peau neuve » : modules ES, une vue, HUD discret, REC dans la barre, 2 écrans, réglages avec axes en direct, annotations de timeline, clair / sombre @ui
+- [X] bouton « image actuelle » dans le formulaire d'annotation (début, et fin d'une coupe) (#1) @ui
+- [X] instruments et annotations empilés, à gauche de la vidéo (#1) @ui
+- [X] schéma du HOTAS X d'après le manuel (gaz à gauche, manche à droite, socle SE ST 11 12, HOME / PRESET / MAPPING), action écrite à côté de chaque commande, commande pressée en bleu, clic = sa liste (#1) @hotas @ui
+- [X] schéma du pavé numérique comme sur la photo (Num, ⇥ / * ⌫, 7 8 9 −, 4 5 6 +, 1 2 3 Entrée, 0 00 .) ; « 00 » ne compte qu'une fois (#1) @pave @ui
+- [X] 2ᵉ écran = extension de l'éditeur : n'ouvre aucun fichier, reçoit données, rotations, cibles et la vidéo de la fenêtre des outils (#1) @ecrans
+- [X] 12 maintenu 2 s dans une zone enregistrée la supprime, barre de progression, lâcher = non (sinon : annule la prise demandée) (#2) @rec @hotas
+- [X] ST : début de l’enregistrement courant, appui suivant le précédent… ; 8 : le suivant (repris de la v1 : 8 lecture / pause devient enregistrement suivant ; lecture / pause = pavé 0, Espace, gaz) ; ST et 8 lancent la lecture, même sans enregistrement ; clavier Début / Fin (#3) @rec @hotas
+- [X] REFERENCE.md : dernière version qui a marché de chaque chose (stabilisation, lissage, attribution, axes, Rec, ST / 8, pavé, 2 écrans, fichier) avec ses commits (#4) @doc
+- [ ] version NX8 (plus tard) @hotas
+
+## Correction
+- [X] Viseur ⚫ et Cible ◆ creux comme en v1 (les formes pleines masquaient la vidéo) (#1) @vue @bug
+- [X] stabilisation de la prévisualisation : la vidéo était en display:none, plus de requestVideoFrameCallback, la texture ne correspondait plus à sa rotation ; remise comme en v1 (64 px, opacité .01) (#1) @vue @bug
+- [X] attribution des boutons et axes : la v2 repartait de valeurs par défaut ; elle reprend maintenant celle de la v1 (stockage `atelier360:hotas`, migrations m1–m14, bindings « Associer » compris) (#1) @hotas @bug
+
+## Réponses détaillées
+### Pourquoi l'attribution avait changé ?
+La v2 gardait ses réglages sous une autre clé (`atelier360v2:hotas`) et partait des valeurs par défaut du code, sans lire ce que la v1
+avait enregistré dans ce navigateur (actions choisies dans hotas.html, inversions d'axes, boutons ré-associés). Elle lit maintenant
+l'attribution v1 telle que la v1 la calcule ; seul un changement fait dans les réglages v2 passe devant, pour cette commande.
+
+## Plan
+- [X] retours 27/12 : formes creuses, image actuelle, outils à gauche, stabilisation, 2ᵉ écran, attribution v1, schémas (#1) @claude
+  - gantt: 0-12
+- [X] 12 long dans une zone enregistrée (#2) @claude
+  - gantt: 12-15
+- [X] ST / 8 : enregistrement précédent / suivant + lecture (#3) @claude
+  - gantt: 15-19
+- [X] tests headless + captures (#1 #2 #3) @claude
+  - gantt: 19-25
+- [_] REFERENCE.md, hotas.html, README, commit (#4) @claude
+  - gantt: 25-30
+- [ ] essayer sur le vrai HOTAS et les deux écrans @toi
+  - gantt: 30-35
+
+## Pending

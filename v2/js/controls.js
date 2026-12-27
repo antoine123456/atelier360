@@ -6,7 +6,7 @@ import { frame, seek, play, playing, setRate, seeking, vid } from './video.js';
 import { projCycle, projSet, fvSet } from './view.js';
 import { trkCycle, trkSet } from './track.js';
 import { stickInput, nudge, libreToggle, aimLinkSet } from './stick.js';
-import { recToggle, recAnswer, replayToggle, recStart } from './rec.js';
+import { recToggle, recAnswer, replayToggle, recStart, runNav, runHere, runDelete } from './rec.js';
 import { noteJump } from './notes.js';
 
 // raw controls of the HOTAS X in Chrome (Mac): b = button index, a = axis index, h = hat (axis 9 value)
@@ -14,12 +14,15 @@ export const BIND = { trig: ['b', 0], b2: ['b', 1], b3: ['b', 2], b4: ['b', 3], 
   hatU: ['h', 9, -1], hatR: ['h', 9, -.42857], hatD: ['h', 9, .14286], hatL: ['h', 9, .71429], sx: ['a', 0], sy: ['a', 1], tw: ['a', 5], thr: ['a', 2], rk: ['a', 6] };
 export const NAME = { trig: '1', b2: '2', b3: '3', b4: '4', b5: '5', b6: '6', b7: '7', b8: '8', se: 'SE', st: 'ST', b11: '11', b12: '12', hatU: 'hat ↑', hatR: 'hat →', hatD: 'hat ↓', hatL: 'hat ←', sx: 'X', sy: 'Y', tw: 'twist', thr: 'gaz', rk: 'bascule' };
 export const STICK = ['trig', 'b2', 'b3', 'b4', 'hatU', 'hatD', 'hatL', 'hatR', 'sx', 'sy', 'tw'], THROTTLE = ['b5', 'b6', 'b7', 'b8', 'se', 'st', 'b11', 'b12', 'thr', 'rk'];
-export const DEF = { trig: 'next', b2: 'hatMode', b3: 'libre', b4: 'aimOpp', b5: 'projCycle', b6: 'trk', b7: 'aimLink', b8: 'play', se: 'replay', st: 'recStart', b11: 'rec', b12: 'recKeep',
+export const DEF = { trig: 'next', b2: 'hatMode', b3: 'libre', b4: 'aimOpp', b5: 'projCycle', b6: 'trk', b7: 'aimLink', b8: 'runNext', se: 'replay', st: 'recStart', b11: 'rec', b12: 'recKeep',
   hatU: 'hat', hatD: 'hat', hatL: 'hat', hatR: 'hat', sx: 'hdg', sy: 'pitch', tw: 'fov', thr: 'speed', rk: 'proj' };
 export const DEF_INV = { sy: true, tw: true };
 export const ACT_BT = { '': 'Rien', next: 'Image suivante', prev: 'Image précédente', fwd1: '+1 s', back1: '−1 s', hat: 'Flèches (selon le mode du 2)', hatMode: 'Flèches : mouvement / 1 s / image',
   libre: 'Vue libre ↔ vue ressort', aimLink: '⚫ Viseur suit la ◆ Cible', aimOpp: '⚫ Viseur opposé à la ◆ Cible', projCycle: 'Projection suivante', trk: 'Suivi suivant',
-  play: 'Lecture / pause (vue au manche)', replay: 'Relire l’enregistrement / pause', recStart: 'Début de l’enregistrement', rec: 'Rec · arrêt → boucle', recKeep: 'Garder · maintenu 2 s : annuler', skiLines: 'Lignes des skis' };
+  play: 'Lecture / pause (vue au manche)', replay: 'Relire l’enregistrement / pause', recStart: 'Début de l’enregistrement (puis le précédent) + lecture', runNext: 'Début de l’enregistrement suivant + lecture', rec: 'Rec · arrêt → boucle', recKeep: 'Garder · maintenu 2 s : annuler la prise / supprimer le passage', skiLines: 'Lignes des skis', trkPrev: 'Suivi précédent', trkFree: 'Suivi libre', 'proj:flat': 'Projection : normale', 'proj:fish': 'Projection : fisheye', 'proj:planet': 'Projection : petite planète', 'proj:tunnel': 'Projection : tunnel',
+  hdgL: 'Tourner à gauche (maintenu)', hdgR: 'Tourner à droite (maintenu)', pitchU: 'Regarder plus haut (maintenu)', pitchD: 'Regarder plus bas (maintenu)', zoomIn: 'Zoomer (maintenu)', zoomOut: 'Dézoomer (maintenu)', level: 'Horizon à plat', noteNext: 'Annotation suivante', notePrev: 'Annotation précédente' };
+// v1 actions that v2 no longer has (keys, aim mode, scenes…): shown as such, they do nothing
+export const V1_GONE = { aim: 'Mode viser', key: 'Poser une clé', keyDel: 'Supprimer la clé', recDel: 'Supprimer l’enregistrement', follow: 'Suivre l’enregistrement', plan: 'Suivre le plan', center: 'Recentrer', sIn: 'Début de scène', sOut: 'Fin de scène', note: 'Note', esc: 'Échap', shift: 'Modificateur', other: 'Autre', scrub: 'Position dans le temps', aimX: 'Viseur ↔', aimY: 'Viseur ↕' };
 export const ACT_AX = { '': 'Rien', hdg: 'Cap', pitch: 'Assiette', roll: 'Roulis', fov: 'Zoom', proj: 'Projection', speed: 'Vitesse de lecture' };
 export const HAT = { move: ['Flèches : mouvement', { hatL: 'hdgL', hatR: 'hdgR', hatU: 'pitchU', hatD: 'pitchD' }], sec: ['Flèches : 1 s', { hatL: 'back1', hatR: 'fwd1', hatU: 'noteNext', hatD: 'notePrev' }],
   frame: ['Flèches : image', { hatL: 'prev', hatR: 'next', hatU: 'noteNext', hatD: 'notePrev' }] };
@@ -30,14 +33,53 @@ export const ACT_NP = { '': 'Rien', 'trk:head': 'Suivi : tête', 'trk:gaze': 'Su
   'proj:tunnel': 'Tunnel', keep: 'Garder la prise', play: 'Lecture / pause', replay: 'Relire l’enregistrement', rec: 'Rec', libre: 'Vue libre ↔ ressort', projCycle: 'Projection suivante' };
 export const NP_KEYS = { Numpad7: '7', Numpad8: '8', Numpad9: '9', Numpad4: '4', Numpad5: '5', Numpad6: '6', Numpad1: '1', Numpad2: '2', Numpad3: '3', Numpad0: '0', NumpadDecimal: '.', NumpadDivide: '/', NumpadMultiply: '*', NumpadSubtract: '−', NumpadAdd: '+', NumpadEnter: '⏎' };
 
-const LS = 'atelier360v2:hotas', LSN = 'atelier360v2:numpad';
-export function mapping() { let M = {}; try { M = JSON.parse(localStorage.getItem(LS) || '{}'); } catch {} return Object.fromEntries(Object.keys(BIND).map(id => [id, { act: M[id]?.act ?? DEF[id], inv: M[id]?.inv ?? !!DEF_INV[id] }])); }
-export function setMapping(id, o) { const M = mapping(); M[id] = { ...M[id], ...o }; try { localStorage.setItem(LS, JSON.stringify(M)); } catch {} HM = M; emit('mapping'); }
+const LS = 'atelier360v2:hotas', LSN = 'atelier360v2:numpad', LS1 = 'atelier360:hotas';
+// v1's assignment (same site, same browser storage): what the user set in hotas.html / the v1 editor, with v1's migrations
+// m1–m14 applied on a copy (nothing written back). v2 starts from it; a change made in the v2 settings wins for that control.
+export const V1_ACT = { sticky: 'libre', off: '', pFlat: 'proj:flat', pFish: 'proj:fish', pPlanet: 'proj:planet', pTunnel: 'proj:tunnel', keyNext: 'noteNext', keyPrev: 'notePrev' };
+function v1Migrate(M) {
+  const L = k => { try { return localStorage.getItem('atelier360:hotas:' + k); } catch { return '1'; } }, all = () => Object.values(M), b = (c, i) => c.bind?.t === 'b' && c.bind.i === i;
+  if (!L('m1') && M.sx?.act === 'roll' && M.sy?.act === 'pitch') { M.sx.act = 'pitch'; M.sy.act = 'roll'; }
+  if (!L('m2')) for (const c of all()) if (c.bind?.t === 'a' && (c.bind.i === 0 || c.bind.i === 1)) { c.act = c.bind.i === 0 ? 'hdg' : 'pitch'; c.inv = false; c.mode = 'rate'; }
+  if (!L('m3')) for (const c of all()) { if (b(c, 0)) c.act = 'next'; else if (b(c, 1)) c.act = 'aim'; else if (b(c, 2) && !c.act) c.act = 'rec'; if (c.act === 'fov') c.inv = !c.inv; }
+  if (!L('m4')) for (const c of all()) if (c.bind?.t === 'a' && c.bind.i === 1) c.inv = !c.inv;
+  if (!L('m5')) for (const c of all()) { if (b(c, 1)) c.act = 'hatMode'; else if (b(c, 3)) c.act = 'aim'; }
+  if (!L('m6')) for (const c of all()) { if (b(c, 6) && (!c.act || c.act === 'keyPrev')) c.act = 'trk'; else if (b(c, 7) && (!c.act || c.act === 'keyNext')) c.act = 'trkFree'; }
+  if (!L('m7')) for (const c of all()) if (b(c, 4) && (!c.act || c.act === 'play')) c.act = 'projCycle';
+  if (!L('m8')) for (const c of all()) if (b(c, 7)) c.act = 'play';
+  if (!L('m9')) for (const c of all()) { if (c.bind?.t !== 'b') continue; const a = { 10: 'rec', 11: 'recDel', 8: 'replay', 2: '', 3: '', 5: '' }[c.bind.i]; if (a !== undefined) c.act = a; }
+  if (!L('m10')) for (const c of all()) { if (b(c, 5)) c.act = 'trk'; else if (b(c, 6)) c.act = 'key'; }
+  if (!L('m11')) for (const c of all()) if (b(c, 9)) c.act = 'recStart';
+  if (!L('m12')) for (const c of all()) { if (b(c, 11)) c.act = 'aimLink'; else if (b(c, 3)) c.act = 'aimOpp'; }
+  if (!L('m13')) for (const c of all()) if (b(c, 2)) c.act = 'sticky';
+  if (!L('m14')) for (const c of all()) { if (b(c, 6)) c.act = 'aimLink'; else if (b(c, 11)) c.act = 'recKeep'; }
+  return M;
+}
+export function v1Mapping() { // -> {id: {act, inv, bind}} exactly as v1 resolves it (stored entry, else its defaults)
+  let M = null; try { M = JSON.parse(localStorage.getItem(LS1) || 'null'); } catch {}
+  if (!M) return null;
+  M = v1Migrate(M);
+  return Object.fromEntries(Object.keys(BIND).map(id => {
+    const m = M[id], hat = /^hat/.test(id);
+    let act = m ? (m.act || '') : DEF[id]; act = V1_ACT[act] ?? act;
+    if (hat) act = 'hat'; // v1: the arrows always follow the mode of the 2
+    if (id === 'b8' && act === 'play') act = 'runNext'; // 27/12: 8 = the next recorded passage (ST the previous); play / pause stays on 0, Space, the throttle
+    return [id, { act, inv: m ? !!m.inv : !!DEF_INV[id], bind: m?.bind ? [m.bind.t, m.bind.i, m.bind.v] : BIND[id] }];
+  }));
+}
+export function mapping() {
+  let M = {}; try { M = JSON.parse(localStorage.getItem(LS) || '{}'); } catch {}
+  const V = v1Mapping();
+  return Object.fromEntries(Object.keys(BIND).map(id => { const o = V?.[id] || { act: DEF[id], inv: !!DEF_INV[id], bind: BIND[id] };
+    return [id, { act: M[id]?.act ?? o.act, inv: M[id]?.inv ?? o.inv, bind: o.bind }]; }));
+}
+export const fromV1 = () => !!v1Mapping();
+export function setMapping(id, o) { let M = {}; try { M = JSON.parse(localStorage.getItem(LS) || '{}'); } catch {} M[id] = { ...M[id], ...o }; try { localStorage.setItem(LS, JSON.stringify(M)); } catch {} HM = mapping(); emit('mapping'); }
 export function npMapping() { let M = {}; try { M = JSON.parse(localStorage.getItem(LSN) || '{}'); } catch {} return { ...NUMPAD_DEF, ...M }; }
 export function setNp(code, act) { const M = npMapping(); M[code] = act; try { localStorage.setItem(LSN, JSON.stringify(M)); } catch {} emit('mapping'); }
 export function resetMappings() { try { localStorage.removeItem(LS); localStorage.removeItem(LSN); } catch {} HM = mapping(); emit('mapping'); }
-let HM = mapping(); addEventListener('storage', e => { if (e.key === LS) HM = mapping(); });
-try { const h = localStorage.getItem('atelier360v2:hat'); if (HAT[h]) S.hat = h; } catch {}
+let HM = mapping(); addEventListener('storage', e => { if (e.key === LS || e.key === LS1) { HM = mapping(); emit('mapping'); } });
+try { let h = localStorage.getItem('atelier360v2:hat') || localStorage.getItem('hotasHat'); if (h === 'time') h = 'sec'; if (HAT[h]) S.hat = h; } catch {} // v1's arrow mode until changed here
 
 // ---------- actions ----------
 const stepHold = { susp: false }; // a frame / second step pauses the throttle until it is moved again
@@ -50,10 +92,11 @@ export function act(a, ctx = {}) {
     case 'libre': return libreToggle();
     case 'aimLink': return aimLinkSet('same'); case 'aimOpp': return aimLinkSet('opp');
     case 'projCycle': return projCycle(1);
-    case 'trk': return trkCycle(1);
+    case 'trk': return trkCycle(1); case 'trkPrev': return trkCycle(-1); case 'trkFree': return trkSet(null);
+    case 'level': return fvSet({ ...S.fvs, roll: 0 });
     case 'play': if (S.replay && !S.recLoop) { S.replay = false; emit('mode'); } return play();
     case 'replay': return replayToggle();
-    case 'recStart': return recStart();
+    case 'recStart': return recStart(); case 'runNext': return runNav(1);
     case 'rec': return recToggle();
     case 'keep': return S.recAsk ? recAnswer(true) : emit('chip', 'Rien à garder : ⏎ / 12 servent après une prise');
     case 'cancel': return S.recAsk ? recAnswer(false) : null;
@@ -68,7 +111,7 @@ export function act(a, ctx = {}) {
 const pick = pads => pads.find(p => p && p.connected && p.mapping !== 'standard' && /hotas|thrustmaster|044f/i.test(p.id)) || null;
 export let fwdPad = null; export const setFwdPad = p => { fwdPad = { p, at: performance.now() }; };
 let prev = {}, T = 0, rep = {}, hold = {}, rest = {}, thr0 = null, thrOn = false, thrV0 = null, thrPos = null, thrPlay = false;
-export const live = { pad: null, ax: {}, hot: null, hotT: 0 }; // for the settings view
+export const live = { pad: null, ax: {}, hot: null, hotT: 0, npHot: null, npT: 0 }; // for the settings view
 const CTR = new Set(['sx', 'sy', 'tw', 'rk']);
 export const REC_LONG = 2000;
 export function poll(now) {
@@ -81,7 +124,7 @@ export function poll(now) {
   if (!document.hasFocus() && !useFwd) { S.devOn = false; emit('status', 'HOTAS en pause : cliquez dans une fenêtre de l’éditeur'); return; } // Chrome freezes a pad's values in a window without the focus
   S.devOn = true;
   const M = HM;
-  const raw = id => { const [t, i, v] = BIND[id]; if (t === 'b') return p.buttons[i]?.pressed ? 1 : 0; const x = p.axes[i] ?? 0; if (t === 'h') return Math.abs(x - v) < .08 ? 1 : 0; return x; };
+  const raw = id => { const [t, i, v] = M[id].bind || BIND[id]; if (t === 'b') return p.buttons[i]?.pressed ? 1 : 0; const x = p.axes[i] ?? 0; if (t === 'h') return Math.abs(x - v) < .08 ? 1 : 0; return x; };
   const ax = id => { // dead zone around the rest point the stick really comes back to (learnt near the centre only)
     let v = raw(id); if (Math.abs(v) > 1.01) return 0;
     const st = rest[id] ||= { v: 0, last: v, t: now };
@@ -100,9 +143,9 @@ export function poll(now) {
     else if (a === 'roll') { const o = S.fvs; emitView({ ...o, roll: clamp(o.roll + v * 45 * dt, -60, 60) }); }
     else if (a === 'proj') { const o = S.fvs; emitView({ ...o, d: clamp(o.d + v * .8 * dt, 0, 1) }); }
   }
-  for (const [id, k] of [['hatL', -1], ['hatR', 1], ['hatU', 1], ['hatD', -1]]) { // arrows in move mode: held = turn
-    if (!cur[id] || M[id].act !== 'hat' || S.hat !== 'move') continue;
-    if (id === 'hatL' || id === 'hatR') h += k; else pt += k;
+  for (const id in cur) { // held buttons that move the view (the arrows in move mode, or any button given these actions)
+    if (!cur[id]) continue; let a = M[id].act; if (a === 'hat') a = HAT[S.hat][1][id];
+    if (a === 'hdgL') h -= 1; else if (a === 'hdgR') h += 1; else if (a === 'pitchU') pt += 1; else if (a === 'pitchD') pt -= 1; else if (a === 'zoomIn') z -= 1; else if (a === 'zoomOut') z += 1;
   }
   stickInput(dt, h, pt, z);
   throttle(now, dt, M.thr.act === 'speed' ? raw('thr') * (M.thr.inv ? -1 : 1) : null);
@@ -111,11 +154,13 @@ export function poll(now) {
     let a = M[id].act; if (a === 'hat') a = HAT[S.hat][1][id];
     const on = cur[id], hit = on && !was[id];
     if (hit) { live.hot = id; live.hotT = now; }
-    if (!a || a === 'hdgL' || a === 'hdgR' || a === 'pitchU' || a === 'pitchD') continue;
+    if (!a || /^(hdg[LR]|pitch[UD]|zoom(In|Out))$/.test(a) || V1_GONE[a]) continue;
     if (a === 'recKeep') { // 12: short press keeps the take, held 2 s cancels it (only while « Garder ? » is asked)
-      if (hit) hold[id] = now;
-      else if (on && hold[id] != null && S.recAsk) { const t = now - hold[id]; S.holdP = t > 250 ? Math.min(1, t / REC_LONG) : 0; if (t > REC_LONG) { hold[id] = null; S.holdP = 0; recAnswer(false); } }
-      else if (!on && was[id] && hold[id] != null) { hold[id] = null; S.holdP = 0; act('keep'); }
+      if (hit) { hold[id] = now; hold.run = null; }
+      else if (on && hold[id] != null && (S.recAsk || hold.run || (hold.run = runHere()))) { // held: cancel the asked take, or delete the passage under the playhead
+        const t = now - hold[id]; S.holdP = t > 250 ? Math.min(1, t / REC_LONG) : 0; S.holdRun = S.recAsk ? null : hold.run;
+        if (t > REC_LONG) { hold[id] = null; S.holdP = 0; S.holdRun = null; if (S.recAsk) recAnswer(false); else runDelete(hold.run.a, hold.run.b); hold.run = null; } }
+      else if (!on && was[id] && hold[id] != null) { const t = now - hold[id]; hold[id] = null; S.holdP = 0; S.holdRun = null; hold.run = null; if (S.recAsk || t < 250) act('keep'); }
       continue;
     }
     const n = { next: 1, prev: -1, fwd1: 1, back1: -1 }[a];
@@ -150,13 +195,18 @@ function throttle(now, dt, v) { // throttle: forward plays forward, back plays b
 }
 
 // ---------- keyboard and numpad ----------
+let last0 = 0;
 export function key(e) {
   if (e.target?.matches?.('input,select,textarea')) return false;
   const np = npMapping()[e.code];
-  if (np !== undefined && e.code.startsWith('Numpad')) { e.preventDefault(); if (np) act(np); return true; }
+  if (np !== undefined && e.code.startsWith('Numpad')) {
+    e.preventDefault(); const t = performance.now(); live.npHot = e.code; live.npT = t;
+    if (e.code === 'Numpad0' && t - last0 < 120) return true; // the « 00 » key sends two 0s: once
+    if (e.code === 'Numpad0') last0 = t;
+    if (np) act(np); return true; }
   const k = e.key, sh = e.shiftKey;
   const A = { ' ': 'play', ArrowRight: sh ? 'fwd1' : 'next', ArrowLeft: sh ? 'back1' : 'prev', Enter: 'keep', Backspace: 'cancel', r: 'rec', R: 'rec', p: 'projCycle', P: 'projCycle',
-    s: 'trk', S: 'trk', l: 'libre', L: 'libre', g: 'skiLines', G: 'skiLines', e: 'replay', E: 'replay', Home: 'recStart' }[k];
+    s: 'trk', S: 'trk', l: 'libre', L: 'libre', g: 'skiLines', G: 'skiLines', e: 'replay', E: 'replay', Home: 'recStart', End: 'runNext' }[k];
   if (A) { e.preventDefault(); act(A); return true; }
   if (k === 'ArrowUp' || k === 'ArrowDown') { e.preventDefault(); nudge(0, k === 'ArrowUp' ? 3 : -3); return true; }
   return false;

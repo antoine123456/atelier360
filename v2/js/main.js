@@ -18,7 +18,10 @@ import * as store from './store.js';
 for (const e of document.querySelectorAll('.ver')) { e.textContent = VERSION; e.title = 'build ' + BUILD; }
 screens.init();
 view.init($('fv'), $('fvo'));
-document.body.append(vid); vid.style.display = 'none';
+// the video stays rendered (tiny, invisible), as in v1: a display:none video gets no frame callbacks, and the texture then
+// no longer matches its stabilising rotation (the preview shakes)
+vid.style.cssText = 'position:fixed;left:0;bottom:0;width:64px;height:36px;opacity:.01;pointer-events:none;z-index:-1';
+document.body.append(vid);
 notes.init(); timeline.init(); settings.init();
 
 // ---------- HUD ----------
@@ -46,8 +49,9 @@ function hud(now) {
   else if (S.recAsk) { const n = S.recTake ? S.recTake.b - S.recTake.a + 1 : 0;
     rh = `Garder la prise (${(n / S.fps).toFixed(1).replace('.', ',')} s) ? <span class="k">12</span> garder <span class="k">12 · 2 s</span> annuler <span class="k">11</span> continuer` + (S.holdP ? ` <span class="hold"><i style="width:${Math.round(S.holdP * 100)}%"></i></span>` : '');
     rv = 'Garder la prise ? 12 court · 12 2 s = annuler · Rec continuer'; }
+  else if (S.holdRun && S.holdP) { rh = `Supprimer le passage ${fmt(S.holdRun.a)} → ${fmt(S.holdRun.b)} ? lâcher = non <span class="hold"><i style="width:${Math.round(S.holdP * 100)}%"></i></span>`; rv = `Supprimer ce passage ? ${Math.round(S.holdP * 100)} %`; }
   if (R.innerHTML !== rh) R.innerHTML = rh; R.hidden = !rh; R.classList.toggle('live', S.rec);
-  set('chRecV', rv); RV.hidden = !(rv && S.dual);
+  set('chRecV', rv); RV.hidden = !(rv && (S.dual || S.holdRun));
   // status line (and the two-screen state line)
   const parts = [S.devOn ? 'HOTAS connecté' : controls.live.pad ? 'HOTAS en pause (focus)' : 'HOTAS non détecté', controls.HAT[S.hat][0], S.trk ? `Suivi : ${TRKN[S.trk]}` : 'Suivi : libre', S.libre ? 'Vue libre' : 'Vue ressort', `enregistré ${(recFrames().length / S.fps).toFixed(1).replace('.', ',')} s`];
   set('status', parts.join(' · ') + (statusMsg && now - statusT < 8000 ? ' · ' + statusMsg : ''));
@@ -81,7 +85,8 @@ on('mapping', () => settings.figures());
 on('layout', () => { view.redraw(); tlDirty = true; });
 on('loaded', tg => {
   trkLoad(tg); timeline.resetCache(); store.markClean();
-  load(store.mediaURL('orig.mp4'));
+  if (!S.viewer) S.mediaURL = new URL(store.mediaURL('orig.mp4'), location.href).href; // the video window loads the same file
+  load(S.mediaURL);
   view.fvSet({ hdg: S.D.f[0][S.D.meta.fields.indexOf('view_hdg')], pitch: S.D.f[0][S.D.meta.fields.indexOf('view_pitch')], roll: 0, fov: 80, d: 0 });
   document.title = `Atelier 360 · ${S.CLIP}`; $('clip').textContent = S.CLIP; $('loader').hidden = true;
   notes.render(); settings.figures(); tlDirty = true;
@@ -108,6 +113,6 @@ function loop(now) {
 }
 // ---------- open ----------
 $('files').onchange = async e => { try { await store.openFiles(e.target.files); } catch (err) { $('lmsg').textContent = err.message || String(err); } };
-store.open().then(ok => { if (!ok) $('loader').hidden = false; });
-addEventListener('pagehide', () => store.flush());
+if (!S.viewer) store.open().then(ok => { if (!ok) $('loader').hidden = false; }); // the video window gets everything from the editor (screens.js)
+addEventListener('pagehide', () => { if (!S.viewer) store.flush(); });
 window.__a360 = { S, seek, frame, controls, store, view }; // for the test harness and the console

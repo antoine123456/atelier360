@@ -33,6 +33,7 @@ export function delNote(id) { S.notes = S.notes.filter(x => x.id !== id); emit('
 export function init() {
   $('noteAdd').onclick = () => edit(null);
   $('nfKind').onchange = showF2;
+  $('nfNow').onclick = () => { $('nfF').value = frame(); }; $('nfNow2').onclick = () => { $('nfF2').value = frame(); }; // « image actuelle »
   $('nfCancel').onclick = close;
   $('nfDel').onclick = () => { if (editing) delNote(editing.id); close(); };
   $('noteForm').onsubmit = e => {
