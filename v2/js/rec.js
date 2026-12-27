@@ -19,13 +19,28 @@ export function gs(f) { // smoothed recorded view (runs split at holes > 15 fram
       const a = fs[i], b = fs[j], n = b - a + 1, A = [];
       for (let k = i; k <= j; k++) { const r = [...G[fs[k]]]; if (A.length) { const pr = A[A.length - 1][1]; r[0] = pr[0] + wrap(r[0] - pr[0]); } A.push([fs[k], r]); }
       const X = []; for (let k = 0, f = a; f <= b; f++) { while (A[k + 1] && A[k + 1][0] <= f) k++; const [f0, r0] = A[k], nx = A[k + 1]; X.push(!nx || f === f0 ? r0 : r0.map((v, c) => v + (nx[1][c] - v) * (f - f0) / (nx[0] - f0))); }
-      if (!(G_SM > 0)) { for (let t = 0; t < n; t++) GS[a + t] = X[t]; i = j + 1; continue; } // no smoothing: the recorded rows (holes ≤ 15 frames filled)
+      if (!(G_SM > 0)) { despike(X); for (let t = 0; t < n; t++) GS[a + t] = X[t]; i = j + 1; continue; } // no smoothing: the recorded rows (holes ≤ 15 frames filled)
       for (let t = 0; t < n; t++) { const o = [0, 0, 0, 0, 0]; let w = 0; for (let d = -R; d <= R; d++) { const r = X[clamp(t + d, 0, n - 1)]; for (let c = 0; c < 5; c++) o[c] += W[d + R] * r[c]; w += W[d + R]; }
         GS[a + t] = o.map((v, c) => c === 0 ? wrap(v / w) : v / w); }
       i = j + 1;
     }
   }
   return S.GS[f] || null;
+}
+// recording glitches (camera_solve.despike, same rule): 1–3 frames where the view jumps away (> 25°) from a path that otherwise
+// goes on smoothly (< 12° / frame from the frame before to the frame after) and is > 15° off that line → the line. A jump that stays is kept.
+const U = r => sph(r[0], r[1]), ang = (a, b) => { const x = U(a), y = U(b); return Math.acos(clamp(x[0] * y[0] + x[1] * y[1] + x[2] * y[2], -1, 1)) * 180 / Math.PI; };
+export function despike(X) {
+  for (let i = 1; i < X.length - 1; i++) {
+    if (ang(X[i - 1], X[i]) <= 25) continue;
+    for (let k = 1; k <= 3; k++) {
+      const j = i + k; if (j >= X.length || ang(X[i - 1], X[j]) / (k + 1) > 12) continue;
+      const d = X[j].map((v, c) => c === 0 ? wrap(v - X[i - 1][0]) : v - X[i - 1][c]);
+      const line = []; for (let m = i; m < j; m++) line.push(X[i - 1].map((v, c) => v + (m - i + 1) / (j - i + 1) * d[c]));
+      if (line.every((l, q) => ang(X[i + q], l) > 15)) { line.forEach((l, q) => { X[i + q] = [wrap(l[0]), ...l.slice(1)]; }); i = j - 1; break; }
+    }
+  }
+  return X;
 }
 // keys from v1 files (no key UI in v2): they still steer the replay and the render
 const keyAim = k => k.aim ? { hdg: +k.aim.hdg, pitch: +k.aim.pitch } : { hdg: +k.hdg, pitch: +k.pitch };
@@ -44,7 +59,7 @@ export function solveAt(f) {
   const man = manualAt(f), g = gs(f);
   if (!g) return man;
   const gv = { hdg: g[0], pitch: g[1], roll: g[2], fov: g[3], d: g[4] };
-  if (!man) return gv;
+  if (!man || !(G_SM > 0)) return gv; // 28/12: where it is recorded, the recording plays as it is (= camera_solve exact)
   const m = manualWeight(f), L = (x, y) => x + (y - x) * m;
   return { hdg: wrap(gv.hdg + wrap(man.hdg - gv.hdg) * m), pitch: L(gv.pitch, man.pitch), roll: L(gv.roll, man.roll), fov: L(gv.fov, man.fov), d: L(gv.d, man.d) };
 }

@@ -16,6 +16,9 @@ reprise, avec un **assistant « Refaire l'attribution »** (Réglages) : chaque 
 ou on l'appuie, l'éditeur enregistre l'axe / le bouton / la valeur du chapeau qui a vraiment bougé, et le sens. Aucun nom d'axe
 deviné : les dessins montrent l'index Chrome de chaque axe. Détails : `v2/UI-v2.md`. Suite : `v2/idee.md`.
 
+v2.13 (28/12) : relecture = rendu au degré près : là où c'est enregistré, l'enregistrement gagne sur les anciennes clés v1 ; les « éclairs » d'enregistrement
+(1 à 3 images où la vue saute ailleurs puis revient) sont remplacés par la ligne entre les deux côtés (même règle que `camera_solve.despike`) ; un saut qui reste est gardé.
+
 v2.12 (28/12) : le HUD affiche l'image sur le total et ce qui reste (« img 430 / 491 · reste 61 »).
 
 v2.11 (28/12) : la **relecture joue exactement l'enregistrement** : direction, horizon, zoom et projection de chaque image telles qu'enregistrées
