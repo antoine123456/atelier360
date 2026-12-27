@@ -78,7 +78,7 @@ droite de l'écran (`vAAAA.MM.JJ-HHMM`, aussi en plein écran) pour vérifier qu
 
 ## Noms
 
-- **⚫ Viseur** (rond noir) : où le plan regarde ; enregistré dans les clés ; en Rec il reste au centre ; sans rien d'enregistré (ni clé ni suivi), il suit le Plan v1 (le plan pré-traité).
+- **⚫ Viseur** (rond noir) : où le plan regarde ; enregistré dans les clés ; en Rec, et dès que le HOTAS ou la radio pilote (vue libre / ressort), il reste au centre (sauf mode viser, 12 et Tête 4) ; sans manette et sans rien d'enregistré (ni clé ni suivi), il suit le Plan v1 (le plan pré-traité).
 - **◆ Cible** (losange vert) : le point suivi par les modes 🎯 (tête, mouvement, skis, pente, regard, personne).
 - **Enregistrement** : la vue pilotée image par image (Rec), lissée ; « suivre l'enregistrement » / socle SE la relit.
   Sur la timeline c'est la bande verte : un clic sélectionne le passage enregistré (cadre blanc), Suppr / ⌫ l'efface, SE le relit.
@@ -124,7 +124,7 @@ donc lu directement par l'éditeur). Correspondance actuelle :
 | Gaz 5 | projection suivante : plat → fisheye → planète → tunnel (touche P) |
 | Socle 11 | ● Rec : lancer / arrêter l'enregistrement du suivi (le ⚫ Viseur reste au centre ; « ● REC » en gros sur la vue) ; à l'arrêt : « Garder l'enregistrement ? » — la prise se relit en boucle (vue sur le suivi) ; Entrée garde, ⌫ (retour arrière) annule la prise, Rec à nouveau revient à sa dernière image (avec sa vue) pour la continuer |
 | Socle 12 | ⚫ Viseur suit la ◆ Cible (on / off) |
-| Tête 3 | vue **ressort** ↔ **collante** : ressort (en suivi et en relecture) = manche et rotation (zoom) décalent la vue et elle revient sur le point au neutre ; collante = dans tous les modes (sauf Rec, mode viser, gyroscope, « suivre le plan ») la vue reste centrée sur le ⚫ Viseur — sans enregistrement il suit le Plan v1, avec 12 il suit la ◆ Cible — et tout décalage (manche, souris, clavier, zoom) reste |
+| Tête 3 | **vue libre** ↔ **vue ressort** (le ⚫ Viseur reste au centre de la vue dans les deux, dès que le HOTAS ou la radio pilote) : vue libre = le manche et la rotation (zoom) déplacent la vue et le Viseur, ils restent où on les laisse (en suivi et en relecture, comme décalage autour du point / de l'enregistrement) ; vue ressort = la vue et le Viseur reviennent toujours là où le mode ressort a été activé (en suivi / relecture : ce même décalage autour du point ; choisir un suivi, lancer une relecture ou la lecture libre remet ce point de retour à la position du moment) |
 | Tête 4 | ⚫ Viseur à l'opposé de la ◆ Cible (on / off) : en suivi, la vue tourne vers l'opposé et le suit ; en Rec le Viseur reste au centre |
 | Socle SE | lire le suivi enregistré ; pendant la lecture, pause / reprise en restant sur le suivi ; le manche décale la vue autour du suivi et elle y revient au neutre |
 | Socle ST | revenir au début de l'enregistrement (sa première image ; sans enregistrement, le début du clip) |
