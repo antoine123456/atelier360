@@ -15,6 +15,8 @@ ceux de `index.html` (v1) ; interface et commandes v2 : `v2/UI-v2.md`.
 | **Attribution HOTAS** | celle de `hotas.html` (localStorage `atelier360:hotas`, migrations m1–m14), lue par la v1 et la v2 ; copie de référence `v2/hotas-binding.json` | `hotasMap` / `hotasMigrate` / `hotasSeed` (v2) | e8a8959 (m14), #5 |
 | Axes, gaz, torsion, bascule | repos appris près du centre (1,2 s, < 0,1 depuis v2.08) ; zone morte 0,04 sur le manche X / Y (v2.07 : 0,1 faisait un angle mort), 0,1 torsion / bascule ; gaz : cran ±20 %, attend un premier mouvement | `controls.poll` `ax` | 6e0ae93, ba8440a, a22ff7d, v2.07 |
 | Journal (v2) | `log.js` : boutons, axes, seek / play / rate avec l'appelant, état 1 /s, anomalies (axe sans effet, lecture partie seule → arrêtée, image qui bouge sans commande), B / 🐞 = bug ici ; POST /log → `logs/AAAAMMJJ.jsonl` | `log.js`, `serve_atelier.py post_log` | v2.08 |
+| Viseur libre (v2) | un mode de suivi affiche la ◆ Cible sans que la vue la suive ; 7 / 4 lient le Viseur et la vue suit | `stick.base` | v2.10 |
+| Suivi personne (pré-traitement) | une personne à la fois (la plus longtemps dans le champ), attendue là où elle a disparu jusqu'à son retour (chaînage par position ≤ 8 s), glissement 1 s vers la suivante | `track_targets.py select` | 28/12 |
 | Manche Y en suivi (v2) | décalage vertical borné au zénith / nadir ; en planète / tunnel le Y bouge autour de l'assiette de la projection | `stick.follow` | v2.08 |
 | Veille (v2) | `navigator.wakeLock` 'screen', repris au retour sur la page | `main.wake` | v2.08 |
 | Sensibilité des axes (v2) | 2 → « Flèches : sensibilité » : ↑ ↓ manche, → ← zoom, ×0,25 … ×4, affichée dans le HUD, gardée dans le navigateur | `controls.sensStep` | v2.07 |

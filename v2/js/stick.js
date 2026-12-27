@@ -1,6 +1,7 @@
 // how the stick, the mouse and the arrows move the view.
 // Vue libre (3): the view goes where it is pushed and stays there. Vue ressort: it comes back to where ressort was switched on.
-// While the view follows something (🎯 Cible, or the recording in replay) the moves are offsets around that point.
+// While the view follows something (the ◆ Cible once 7 / 4 links the Viseur to it, or the recording in replay) the moves are offsets
+// around that point. Viseur libre: a tracking mode only shows the Cible.
 import { S, emit } from './state.js';
 import { wrap, clamp } from './util.js';
 import { fvSet, fovMax } from './view.js';
@@ -12,7 +13,8 @@ let anchView = null, fovBase = null;
 const ZR = 1.4; // zoom rate at full twist (e-folds / s)
 function base(f) {
   if (S.replay) { const v = solveAt(f); if (v) return v; }
-  if (S.trk) { const t = trkView(f); if (t) return { hdg: t.hdg, pitch: t.pitch, roll: 0, fov: fovBase ?? S.fvs.fov, d: S.fvs.d }; }
+  // Viseur libre: the ◆ Cible is only shown, the view does not follow it (28/12)
+  if (S.trk && S.aimLink) { const t = trkView(f); if (t) return { hdg: t.hdg, pitch: t.pitch, roll: 0, fov: fovBase ?? S.fvs.fov, d: S.fvs.d }; }
   if (!S.libre && anchView) return anchView;
   return null;
 }

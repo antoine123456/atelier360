@@ -40,7 +40,7 @@ export function trkSet(m) {
   if (m && !trkHas(m)) { emit('chip', `Pas de suivi « ${TRKN[m]} » sur ce segment`); m = null; }
   S.trk = m; base = null; S.look = [0, 0]; S.zoom = 0; S.anch = [0, 0, 0];
   if (m) trkView(frame());
-  emit('chip', m ? `Suivi : ${TRKN[m]}` : 'Suivi : libre'); emit('mode');
+  emit('chip', m ? `Suivi : ${TRKN[m]}` + (S.aimLink ? '' : ' · ◆ Cible affichée, la vue ne la suit pas (7 : le Viseur la suit)') : 'Suivi : libre'); emit('mode');
 }
 export function trkCycle(dir = 1) { // HOTAS 6: libre → tête → … (only the modes this segment has)
   const all = [null, ...TRK.map(t => t[0]).filter(trkHas)], i = all.indexOf(S.trk);

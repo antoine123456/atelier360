@@ -82,7 +82,7 @@ document.addEventListener('keydown', e => {
 });
 // ---------- events ----------
 let sig = '';
-on('mode', () => { const s = `${S.trk}|${S.replay}|${S.libre}`; if (s !== sig) { sig = s; modeChanged(); } view.redraw(); });
+on('mode', () => { const s = `${S.trk}|${S.aimLink}|${S.replay}|${S.libre}`; if (s !== sig) { sig = s; modeChanged(); } view.redraw(); });
 on('save', () => store.save()); on('changed', () => { tlDirty = true; }); on('frame', () => { tlDirty = true; }); on('view', () => { instDirty = true; });
 on('mapping', () => settings.figures());
 on('layout', () => { view.redraw(); tlDirty = true; });

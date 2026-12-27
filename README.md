@@ -16,6 +16,10 @@ reprise, avec un **assistant « Refaire l'attribution »** (Réglages) : chaque 
 ou on l'appuie, l'éditeur enregistre l'axe / le bouton / la valeur du chapeau qui a vraiment bougé, et le sens. Aucun nom d'axe
 deviné : les dessins montrent l'index Chrome de chaque axe. Détails : `v2/UI-v2.md`. Suite : `v2/idee.md`.
 
+v2.10 (28/12) : **Viseur libre** = la vue ne suit plus la ◆ Cible : un mode de suivi l'affiche seulement ; **7** (Viseur suit la Cible) ou **4** (opposé) fait suivre la vue.
+Suivi « personne » (pré-traitement) : une seule personne à la fois, celle qui reste le plus longtemps dans le champ ; cachée ou sortie du champ, la Cible
+l'attend là où elle a disparu jusqu'à ce qu'elle revienne (retrouvée par la position, jusqu'à 8 s) ; quand elle est partie pour de bon, glissement de 1 s vers la suivante.
+
 v2.09 (28/12) : **ST** / **8** en pause vont à l'image visée et restent en pause ; en lecture, la lecture continue depuis là.
 
 v2.08 (27/12) : **journal** pour traquer les derniers bugs : boutons, axes (valeur brute, repos appris, après zone morte), lectures / pauses / sauts
