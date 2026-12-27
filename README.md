@@ -73,7 +73,8 @@ Les derniers fichiers ouverts restent sur l'appareil (IndexedDB) : recharger la 
 La page vérifie toutes les 20 s (et au retour dans l'onglet) si une nouvelle version est publiée. Si oui, elle se
 recharge d'elle-même dès que la lecture est en pause, en gardant fichiers, instant, cadrage et notes. Si le mode
 gyroscope était actif, un bouton « Reprendre le gyroscope » apparaît (iOS exige un appui pour rendre les capteurs).
-Le numéro `BUILD` de index.html est mis à jour à chaque commit par le hook `.git/hooks/pre-commit`.
+Le numéro `BUILD` de index.html est mis à jour à chaque commit par le hook `.git/hooks/pre-commit` ; il s'affiche en bas à
+droite de l'écran (`vAAAA.MM.JJ-HHMM`, aussi en plein écran) pour vérifier quelle version est ouverte.
 
 ## Noms
 
@@ -123,7 +124,7 @@ donc lu directement par l'éditeur). Correspondance actuelle :
 | Gaz 5 | projection suivante : plat → fisheye → planète → tunnel (touche P) |
 | Socle 11 | ● Rec : lancer / arrêter l'enregistrement du suivi (le ⚫ Viseur reste au centre ; « ● REC » en gros sur la vue) ; à l'arrêt : « Garder l'enregistrement ? » — la prise se relit en boucle (vue sur le suivi) ; Entrée garde, ⌫ (retour arrière) annule la prise, Rec à nouveau revient à sa dernière image (avec sa vue) pour la continuer |
 | Socle 12 | ⚫ Viseur suit la ◆ Cible (on / off) |
-| Tête 3 | vue **ressort** ↔ **collante** (en suivi et en relecture) : ressort = manche et rotation (zoom) décalent la vue et elle revient sur le point au neutre ; collante = ils la déplacent et elle reste (en relecture, tout décalage — manche, souris, clavier, zoom — est gardé ; changer de projection en suivi le garde aussi) |
+| Tête 3 | vue **ressort** ↔ **collante** : ressort (en suivi et en relecture) = manche et rotation (zoom) décalent la vue et elle revient sur le point au neutre ; collante = dans tous les modes (sauf Rec, mode viser, gyroscope, « suivre le plan ») la vue reste centrée sur le ⚫ Viseur — sans enregistrement il suit le Plan v1, avec 12 il suit la ◆ Cible — et tout décalage (manche, souris, clavier, zoom) reste |
 | Tête 4 | ⚫ Viseur à l'opposé de la ◆ Cible (on / off) : en suivi, la vue tourne vers l'opposé et le suit ; en Rec le Viseur reste au centre |
 | Socle SE | lire le suivi enregistré ; pendant la lecture, pause / reprise en restant sur le suivi ; le manche décale la vue autour du suivi et elle y revient au neutre |
 | Socle ST | revenir au début de l'enregistrement (sa première image ; sans enregistrement, le début du clip) |
