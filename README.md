@@ -16,6 +16,8 @@ reprise, avec un **assistant « Refaire l'attribution »** (Réglages) : chaque 
 ou on l'appuie, l'éditeur enregistre l'axe / le bouton / la valeur du chapeau qui a vraiment bougé, et le sens. Aucun nom d'axe
 deviné : les dessins montrent l'index Chrome de chaque axe. Détails : `v2/UI-v2.md`. Suite : `v2/idee.md`.
 
+v2.21 (28/12) : **7 (⚫ Viseur suit la ◆ Cible) marche dans toutes les projections** : en petite planète / tunnel la vue gardait la hauteur fixe (nadir / zénith) et ne faisait que tourner vers la Cible ; maintenant la Cible est au centre. Si le manche a écarté la vue de la Cible (vue libre), **7** la remet d'abord sur la Cible, un nouvel appui libère (pareil pour 4).
+
 v2.20 (28/12) : en deux écrans, le bouton **2 écrans** devient **1 écran** : il ferme la fenêtre vidéo et l'éditeur reprend la vidéo tout de suite.
 
 v2.19 (28/12) : **deux écrans avec plusieurs éditeurs ouverts** : la fenêtre vidéo suit un seul éditeur (celui qui a eu le focus en dernier) ; avant, un vieil onglet sur un autre segment lui répondait aussi et elle se rechargeait toutes les 5 s (écran noir, « img 0 »).

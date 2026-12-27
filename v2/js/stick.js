@@ -27,7 +27,9 @@ export function follow(f) { // every screen frame: the view = what it follows + 
   S.zoom = clamp(S.zoom, Math.log(20 / f0), Math.log(hi / f0)); // the zoom offset stops at the limits (no hidden zoom to unwind)
   // the vertical offset stops at the zenith / nadir too: no hidden offset that the stick must unwind before the view moves again
   // (planet / tunnel while following: the stick Y moves around the projection's pitch, which used to be locked)
-  const p0 = P?.pitch != null ? P.pitch : b.pitch; S.look[1] = clamp(S.look[1], -90 - p0, 90 - p0);
+  // v2.21: the ⚫ Viseur on the ◆ Cible (7 / 4) centres it in every projection: planet / tunnel kept their fixed pitch (nadir /
+  // zenith) and only turned towards the Cible, so with 7 on the Viseur was not on it (« ne marche pas toujours »)
+  const p0 = P?.pitch != null && !(S.trk && S.aimLink) ? P.pitch : b.pitch; S.look[1] = clamp(S.look[1], -90 - p0, 90 - p0);
   fvSet({ hdg: wrap(b.hdg + S.look[0]), pitch: clamp(p0 + S.look[1], -90, 90), roll: b.roll ?? S.fvs.roll, fov: f0 * Math.exp(S.zoom), d });
 }
 export function resetOffsets() { S.look = [0, 0]; S.zoom = 0; S.anch = [0, 0, 0]; fovBase = S.fvs.fov; if (!S.libre) anchView = { ...S.fvs }; }
@@ -59,6 +61,9 @@ export function libreToggle() {
   emit('chip', S.libre ? 'Vue libre : le manche déplace la vue et le Viseur, ils restent' : 'Vue ressort : retour ici au neutre'); emit('mode');
 }
 export function aimLinkSet(m) { // 7: Viseur suit la Cible · 4: opposé — the same button again: free
+  // v2.21: already on but pushed off the Cible (Vue libre keeps the stick's offset): the same button first puts it back on the Cible
+  if (S.aimLink === m && S.trk && (Math.abs(S.look[0]) > 3 || Math.abs(S.look[1]) > 3)) {
+    S.look = [0, 0]; S.anch = [0, 0, 0]; emit('chip', m === 'same' ? 'Viseur recentré sur la Cible (encore 7 : libre)' : 'Viseur recentré à l’opposé de la Cible'); emit('mode'); return; }
   S.aimLink = S.aimLink === m ? null : m;
   if (S.trk) { S.look = [0, 0]; S.anch = [0, 0, 0]; }
   emit('chip', S.aimLink === 'same' ? 'Viseur → Cible' : S.aimLink === 'opp' ? 'Viseur ↔ opposé de la Cible' : 'Viseur libre (au centre)');
