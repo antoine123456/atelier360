@@ -77,7 +77,7 @@ Le numéro `BUILD` de index.html est mis à jour à chaque commit par le hook `.
 
 ## Noms
 
-- **⚫ Viseur** (rond noir) : où le plan regarde ; enregistré dans les clés ; en Rec il reste au centre.
+- **⚫ Viseur** (rond noir) : où le plan regarde ; enregistré dans les clés ; en Rec il reste au centre ; sans rien d'enregistré (ni clé ni suivi), il suit le Plan v1 (le plan pré-traité).
 - **◆ Cible** (losange vert) : le point suivi par les modes 🎯 (tête, mouvement, skis, pente, regard, personne).
 - **Enregistrement** : la vue pilotée image par image (Rec), lissée ; « suivre l'enregistrement » / socle SE la relit.
   Sur la timeline c'est la bande verte : un clic sélectionne le passage enregistré (cadre blanc), Suppr / ⌫ l'efface, SE le relit.

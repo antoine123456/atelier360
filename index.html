@@ -1004,7 +1004,8 @@ function rotM(y, p, r) { // same as shots.rot: Rz(yaw) Ry(pitch) Rx(roll), degre
 /* aim setpoint: a direction in the levelled scene, drawn as a black circle on the free view */
 let aim = null, aimMode = false; // null: not set yet, the circle sits where the shot looks
 const aimNow = () => (VIEW && viewAim) || (hoRec && viewToAim(0, 0)) || linkAim() || (aimMode && aim) || // Rec HOTAS: the target is the centre, whatever the keys say
-   recAim($('fvTarget').checked && fvTgtF >= 0 ? fvTgtF : frame()) || manualAt(frame())?.aim || aim || { hdg: val(frame(), 'view_hdg'), pitch: val(frame(), 'view_pitch') };
+   recAim($('fvTarget').checked && fvTgtF >= 0 ? fvTgtF : frame()) || manualAt(frame())?.aim ||
+   (keys.length || G.some(Boolean) ? aim : null) || { hdg: val(frame(), 'view_hdg'), pitch: val(frame(), 'view_pitch') }; // nothing recorded: the Viseur follows the pre-processed shot (Plan v1)
 const fvFocal = () => { const hh = rad(Math.min(fvs.fov, 359) / 2); return (fvs.d + Math.cos(hh)) / Math.sin(hh); };
 /* names: the black circle = « le Viseur » (where the shot aims, saved in the keys); the green diamond = « la Cible »
    (the tracked point of the 🎯 modes: head, skis, slope, gaze, person). HOTAS 12 / 4: the Viseur sticks to the Cible / to its opposite */
@@ -2059,7 +2060,7 @@ function restoreState() {
 addEventListener('pagehide', saveState); document.addEventListener('visibilitychange', () => { if (document.hidden) saveState(); else checkUpdate(); });
 $('gResume').onclick = () => { $('gResume').hidden = true; gyroStart(); };
 /* new version published? reload by itself (keeps files, time and view), never in the middle of playing or recording */
-const BUILD = '20261227104204';
+const BUILD = '20261227104540';
 let updWait = null;
 function checkUpdate() {
   if (location.protocol === 'file:') return;
