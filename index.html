@@ -1416,7 +1416,7 @@ function trkGyroRef() { // gyro: the device motion becomes an offset around the 
 }
 function trkSet(m, quiet) {
   if (m && !trkHas(m)) m = null;
-  trk = m; trkBase = null; hoLook = [0, 0]; hoZoom = 0;
+  trk = m; trkBase = null; hoLook = [0, 0]; hoZoom = 0; if (m && typeof recLoop !== 'undefined') recLoop = null;
   if (m) { $('fvFollow').checked = false; $('fvTarget').checked = false; }
   const b = trkView(frame());
   if (m && b) { trkBase = b; if (!gyroOn) fvSet({ ...fvs, hdg: b.hdg, pitch: b.pitch }, false); else { fvs.hdg = b.hdg; fvs.pitch = b.pitch; } }
@@ -1786,7 +1786,7 @@ function recHud(msg, ask) { // big REC banner over the free view while recording
   if (!msg && recAsk) { msg = 'Garder l’enregistrement ?'; ask = true; }
   const on = hoRec || !!msg;
   e.style.display = on ? 'block' : 'none';
-  e.innerHTML = msg ? `<b>${msg}</b>` + (ask ? '<small>Entrée : garder · ⌫ Retour arrière : annuler</small><span class="ask"><button id="recYes">✓ Garder</button><button id="recNo">✕ Annuler</button></span>' : '')
+  e.innerHTML = msg ? `<b>${msg}</b>` + (ask ? '<small>lecture en boucle · Entrée : garder · ⌫ Retour arrière : annuler · Rec : continuer depuis la fin</small><span class="ask"><button id="recYes">✓ Garder</button><button id="recNo">✕ Annuler</button></span>' : '')
     : '<b>● REC</b><small>11 : arrêter · ⚫ Viseur au centre</small>';
   e.classList.toggle('warn', !!msg); e.classList.toggle('asking', !!ask);
   if (ask) { $('recYes').onclick = () => recAnswer(true); $('recNo').onclick = () => recAnswer(false); }
@@ -1794,16 +1794,27 @@ function recHud(msg, ask) { // big REC banner over the free view while recording
 let recSnap = null, recAsk = false; // the recorded track before this Rec, to give it back when the take is refused
 function recAnswer(keep) { // after Rec: Entrée keeps the take, Retour arrière (⌫) gives back the track as it was
   if (!recAsk) return; recAsk = false;
-  if (!keep && recSnap) { G = recSnap; GS = null; for (let c = 0; c * GCH < N; c++) gyroDirty.add(c); }
+  if (!keep && recSnap) { G = recSnap; GS = null; for (let c = 0; c * GCH < N; c++) gyroDirty.add(c); recTake = null; if (recLoop) { recLoop = null; if (!vs.paused) $('play').click(); } }
   recSnap = null; gyroFlush(); draw(); fvDraw();
   recHud(keep ? 'Enregistrement gardé' : 'Enregistrement annulé'); setTimeout(() => recHud(), 1300);
 }
+var recTake = null, recLoop = null, recWait = null; // frames of the last take; after Rec stops, that take plays in a loop
 function hotasRec(on) {
+  const cont = on && (recAsk || recLoop) && recTake ? recTake.b : null; // Rec again right after a take: continue it from its last frame
   if (on && recAsk) recAnswer(true); // a new take: the previous one is kept
+  recLoop = null;
+  recWait = cont != null ? { f: cont, t: performance.now() } : null;
+  if (cont != null) { if (!vs.paused) $('play').click(); const g = G[cont]; seek(cont); if (g) fvSet({ hdg: g[0], pitch: g[1], roll: g[2], fov: g[3], d: g[4] }, false); }
   hoRec = on; hoRecF = -1;
-  if (on) { recSnap = G.slice(); }
-  if (on) { if (aimMode) aimToggle(); $('fvFollow').checked = false; $('fvTarget').checked = false; $('fvmsg').textContent = '● REC : pilotez, la cible reste au centre ; lancez la lecture ou les gaz'; }
-  else { recAsk = true; if (!vs.paused) $('play').click(); }
+  if (on) { recSnap = G.slice(); recTake = null; }
+  if (on) { if (aimMode) aimToggle(); $('fvFollow').checked = false; $('fvTarget').checked = false; $('fvmsg').textContent = cont != null ? `● REC : suite de la prise depuis ${fmt(cont)} ; lancez la lecture ou les gaz` : '● REC : pilotez, la cible reste au centre ; lancez la lecture ou les gaz'; }
+  else {
+    recAsk = true;
+    if (recTake && recTake.b > recTake.a) { // play the take in a loop, the view on the recorded track, while the question is up
+      recLoop = { a: recTake.a, b: recTake.b, t: performance.now() }; hoLook = [0, 0]; hoZoom = 0; fvOffV = null;
+      $('fvFollow').checked = false; $('fvTarget').checked = true; seek(recLoop.a); if (vs.paused) $('play').click();
+    } else if (!vs.paused) $('play').click();
+  }
   fvDraw(); drawPane('orig');
   recHud(recAsk && !on ? 'Garder l’enregistrement ?' : undefined, recAsk && !on);
   setTimeout(() => $('fvmsg').textContent = '', 2500);
@@ -1841,8 +1852,12 @@ function hotasPoll(now) { // the HOTAS and the radio (NX8) together: the sticks 
   if (hoRec) { // Rec: the target sits at the centre of the view, and the view is recorded frame by frame (weak track, like the gyro)
     aim = viewToAim(0, 0);
     const f = frame();
-    G[f] = [fvs.hdg, fvs.pitch, fvs.roll, fvs.fov, fvs.d]; gDirty(Math.floor(f / GCH)); // latest view wins on a still frame
-    if (f !== hoRecF) { if (hoRecF >= 0 && f > hoRecF) gyroFill(hoRecF, f); hoRecF = f; }
+    if (recWait && (f === recWait.f || performance.now() - recWait.t > 2000)) recWait = null;
+    if (!vs.seeking && !recWait) { // not while the video is still on its way to another frame (the view would land on the old one)
+      G[f] = [fvs.hdg, fvs.pitch, fvs.roll, fvs.fov, fvs.d]; gDirty(Math.floor(f / GCH)); // latest view wins on a still frame
+      if (f !== hoRecF) { if (hoRecF >= 0 && f > hoRecF) gyroFill(hoRecF, f); hoRecF = f; }
+      recTake = recTake ? { a: Math.min(recTake.a, f), b: Math.max(recTake.b, f) } : { a: f, b: f };
+    }
     gpStatus(`· ● REC HOTAS (viseur au centre) · img ${f}`);
   }
   const r = devs.find(d => d[2]); if (r) nxSwitches(r[0]);
@@ -1991,6 +2006,10 @@ function loop(now) {
   requestAnimationFrame(loop); // first: an error below must not stop the app
   try {
     if (D && !VIEW) { gpPoll(now); hotasPoll(now); joyTick(now); trkTick(); }
+    if (D && !VIEW && recLoop && !vs.paused && !vs.seeking) { // the last take in a loop; going elsewhere (timeline, arrows) ends it
+      const f = frame(), busy = now - recLoop.t < 800; // just after its own jump back, the frame number lags
+      if (!busy && (f > recLoop.b + 10 || f < recLoop.a - 10)) recLoop = null; else if (!busy && (f >= recLoop.b || f < recLoop.a)) { seek(recLoop.a); recLoop.t = now; }
+    }
     if (D) viewTick(now);
     if (D && gyroOn) gyroTick(now); else if (D && voNew) fvDraw(); // a new 360 frame: show it with its own rotation
     if (D && !vs.paused) {
@@ -2040,7 +2059,7 @@ function restoreState() {
 addEventListener('pagehide', saveState); document.addEventListener('visibilitychange', () => { if (document.hidden) saveState(); else checkUpdate(); });
 $('gResume').onclick = () => { $('gResume').hidden = true; gyroStart(); };
 /* new version published? reload by itself (keeps files, time and view), never in the middle of playing or recording */
-const BUILD = '20261227103821';
+const BUILD = '20261227104204';
 let updWait = null;
 function checkUpdate() {
   if (location.protocol === 'file:') return;

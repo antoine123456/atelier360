@@ -121,7 +121,7 @@ donc lu directement par l'éditeur). Correspondance actuelle :
 | Gaz 7 | poser une clé à l'image courante (vue libre actuelle) |
 | Gaz 8 | lecture / pause libre : quitte « suivre le plan » et « suivre l'enregistrement », le manche pilote la vue |
 | Gaz 5 | projection suivante : plat → fisheye → planète → tunnel (touche P) |
-| Socle 11 | ● Rec : lancer / arrêter l'enregistrement du suivi (le ⚫ Viseur reste au centre ; « ● REC » en gros sur la vue) ; à l'arrêt : « Garder l'enregistrement ? » — Entrée garde, ⌫ (retour arrière) annule la prise |
+| Socle 11 | ● Rec : lancer / arrêter l'enregistrement du suivi (le ⚫ Viseur reste au centre ; « ● REC » en gros sur la vue) ; à l'arrêt : « Garder l'enregistrement ? » — la prise se relit en boucle (vue sur le suivi) ; Entrée garde, ⌫ (retour arrière) annule la prise, Rec à nouveau revient à sa dernière image (avec sa vue) pour la continuer |
 | Socle 12 | ⚫ Viseur suit la ◆ Cible (on / off) |
 | Tête 3 | vue **ressort** ↔ **collante** (en suivi et en relecture) : ressort = manche et rotation (zoom) décalent la vue et elle revient sur le point au neutre ; collante = ils la déplacent et elle reste (en relecture, tout décalage — manche, souris, clavier, zoom — est gardé ; changer de projection en suivi le garde aussi) |
 | Tête 4 | ⚫ Viseur à l'opposé de la ◆ Cible (on / off) : en suivi, la vue tourne vers l'opposé et le suit ; en Rec le Viseur reste au centre |
