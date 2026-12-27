@@ -21,7 +21,7 @@ ceux de `index.html` (v1) ; interface et commandes v2 : `v2/UI-v2.md`.
 | Rec / « Garder ? » | Rec → prise ; arrêt → boucle + question ; 12 court / ⏎ garder ; 12 maintenu 2 s / ⌫ annuler la prise ; Rec reprend à la fin de la prise | `hotasRec`, `recAnswer` | af3ff14, a22ff7d |
 | Sauvegarde du suivi | toutes les tranches modifiées sont copiées avant d'enregistrer (sinon les tranches suivantes se perdaient) | `gyroFlush` | v2.03 (v1 aussi) |
 | 12 maintenu sur un passage (v2) | supprime le passage sous la tête de lecture (barre, lâcher = non) | `recKeepLong` | v2.03 |
-| ST / 8 (v2) | ST = début du passage courant puis le précédent… ; 8 = le suivant ; les deux lancent la lecture | `runNav` | v2.03 |
+| ST / 8 (v2) | ST = début du passage courant, puis du précédent…, puis début de la séquence ; 8 = fin du passage courant, puis du suivant…, puis fin de la séquence ; les deux lancent la lecture | `runNav` | v2.06 |
 | Bande verte | clic = sélectionner le passage (Suppr = effacer, SE = relire) | `tlHit` / `recRun` | 2841961 |
 | Pavé numérique | 7 tête · 8 regard · 9 personne · 4 skis · 5 libre · 6 mouvement · 1 pente · 2 lignes skis · 3 ⚫ opposé · . ⚫ suit la ◆ · / * − + projections · 0 (et 00) lecture | `NUMPAD` (v1) | — |
 | Fichier enregistré | `atelier360_<clip>.json` : notes, scenes, keys, gyro `{id, clip, c, rows[300]}` arrondis 0,1 ; POST /save + versions datées | `srvSave`, `scripts/serve_atelier.py` | — |
@@ -46,9 +46,9 @@ d'après une supposition (les noms « gaz », « torsion »… de mes schémas �
 | Gâchette (1) | image suivante | Gaz 5 | projection suivante |
 | 2 (pouce) | mode des flèches (mouvement / 1 s / image) | Gaz 6 | suivi suivant |
 | 3 | vue libre ↔ ressort | Gaz 7 | ⚫ Viseur suit la ◆ Cible |
-| 4 | ⚫ Viseur opposé à la ◆ Cible | Gaz 8 | v1 : lecture / pause · v2 : enregistrement suivant + lecture |
+| 4 | ⚫ Viseur opposé à la ◆ Cible | Gaz 8 | v1 : lecture / pause · v2 : fin de l'enregistrement, puis du suivant + lecture |
 | Chapeau | selon le mode du 2 | SE | relire l'enregistrement / pause |
-| axe 0 | cap | ST | début de l'enregistrement, puis le précédent, + lecture |
+| axe 0 | cap | ST | début de l'enregistrement, puis du précédent, puis de la séquence, + lecture |
 | axe 1 | assiette (non inversé) | 11 | Rec |
 | axe 5 | zoom (inversé) | 12 | garder (court) · annuler / supprimer (2 s) |
 | axe 2 | vitesse de lecture | axe 6 | projection continue |

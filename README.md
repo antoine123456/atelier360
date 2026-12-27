@@ -16,6 +16,9 @@ reprise, avec un **assistant « Refaire l'attribution »** (Réglages) : chaque 
 ou on l'appuie, l'éditeur enregistre l'axe / le bouton / la valeur du chapeau qui a vraiment bougé, et le sens. Aucun nom d'axe
 deviné : les dessins montrent l'index Chrome de chaque axe. Détails : `v2/UI-v2.md`. Suite : `v2/idee.md`.
 
+v2.06 (27/12) : **ST** = début de l'enregistrement, appui suivant = début du précédent…, puis début de la séquence (aussi sans enregistrement) ;
+**8** = l'inverse : fin de l'enregistrement, puis fin du suivant…, puis fin de la séquence. Les deux lancent la lecture (sauf à la toute fin).
+
 La v1 (`index.html`) est revenue au commit e031141 (26/12 23:48, écran encore divisé : Plan v1, 360 brut, vue libre) ; la tentative v2.03 (copie de la v1) est dans l'historique git (340a6ca).
 
 ## Utilisation

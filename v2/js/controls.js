@@ -21,7 +21,7 @@ export const DEF = Object.fromEntries(Object.entries(REF).map(([id, c]) => [id, 
 export const DEF_INV = Object.fromEntries(Object.entries(REF).map(([id, c]) => [id, c.inv]));
 export const ACT_BT = { '': 'Rien', next: 'Image suivante', prev: 'Image précédente', fwd1: '+1 s', back1: '−1 s', hat: 'Flèches (selon le mode du 2)', hatMode: 'Flèches : mouvement / 1 s / image',
   libre: 'Vue libre ↔ vue ressort', aimLink: '⚫ Viseur suit la ◆ Cible', aimOpp: '⚫ Viseur opposé à la ◆ Cible', projCycle: 'Projection suivante', trk: 'Suivi suivant',
-  play: 'Lecture / pause (vue au manche)', replay: 'Relire l’enregistrement / pause', recStart: 'Début de l’enregistrement (puis le précédent) + lecture', runNext: 'Début de l’enregistrement suivant + lecture', rec: 'Rec · arrêt → boucle', recKeep: 'Garder · maintenu 2 s : annuler la prise / supprimer le passage', skiLines: 'Lignes des skis', trkPrev: 'Suivi précédent', trkFree: 'Suivi libre', 'proj:flat': 'Projection : normale', 'proj:fish': 'Projection : fisheye', 'proj:planet': 'Projection : petite planète', 'proj:tunnel': 'Projection : tunnel',
+  play: 'Lecture / pause (vue au manche)', replay: 'Relire l’enregistrement / pause', recStart: 'Début de l’enregistrement (puis du précédent… puis de la séquence) + lecture', runNext: 'Fin de l’enregistrement (puis du suivant… puis de la séquence) + lecture', rec: 'Rec · arrêt → boucle', recKeep: 'Garder · maintenu 2 s : annuler la prise / supprimer le passage', skiLines: 'Lignes des skis', trkPrev: 'Suivi précédent', trkFree: 'Suivi libre', 'proj:flat': 'Projection : normale', 'proj:fish': 'Projection : fisheye', 'proj:planet': 'Projection : petite planète', 'proj:tunnel': 'Projection : tunnel',
   hdgL: 'Tourner à gauche (maintenu)', hdgR: 'Tourner à droite (maintenu)', pitchU: 'Regarder plus haut (maintenu)', pitchD: 'Regarder plus bas (maintenu)', zoomIn: 'Zoomer (maintenu)', zoomOut: 'Dézoomer (maintenu)', level: 'Horizon à plat', noteNext: 'Annotation suivante', notePrev: 'Annotation précédente' };
 // v1 actions that v2 no longer has (keys, aim mode, scenes…): shown as such, they do nothing
 export const V1_GONE = { aim: 'Mode viser', key: 'Poser une clé', keyDel: 'Supprimer la clé', recDel: 'Supprimer l’enregistrement', follow: 'Suivre l’enregistrement', plan: 'Suivre le plan', center: 'Recentrer', sIn: 'Début de scène', sOut: 'Fin de scène', note: 'Note', esc: 'Échap', shift: 'Modificateur', other: 'Autre', scrub: 'Position dans le temps', aimX: 'Viseur ↔', aimY: 'Viseur ↕' };
@@ -65,7 +65,7 @@ export function v1Mapping() { // -> {id: {act, inv, bind}} exactly as v1 resolve
     const m = M[id], hat = /^hat/.test(id);
     let act = m ? (m.act || '') : DEF[id]; act = V1_ACT[act] ?? act;
     if (hat) act = 'hat'; // v1: the arrows always follow the mode of the 2
-    if (id === 'b8' && act === 'play') act = 'runNext'; // 27/12: 8 = the next recorded passage (ST the previous); play / pause stays on 0, Space, the throttle
+    if (id === 'b8' && act === 'play') act = 'runNext'; // 27/12: 8 = end of the recorded passage, then the next one (ST: start, then the previous one); play / pause stays on 0, Space, the throttle
     return [id, { act, inv: m ? !!m.inv : !!DEF_INV[id], bind: m?.bind ? [m.bind.t, m.bind.i, m.bind.v] : BIND[id] }];
   }));
 }
