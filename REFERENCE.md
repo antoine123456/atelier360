@@ -5,7 +5,7 @@ Pour chaque chose, la dernière version validée par l'utilisateur (ou par les t
 
 **27/12, v2.04 : la v2 est de nouveau la v2.02 en modules (`v2/js/`)**, la copie de la v1 (v2.03, 340a6ca) ne marchait pas sur le
 vrai HOTAS. L'attribution HOTAS de la v2 se refait avec l'assistant (Réglages → Refaire l'attribution, `v2/js/wizard.js`) : ce qui
-bouge vraiment est gardé, jamais un nom d'axe deviné. La v1 (`index.html`) est revenue à ac33471 (avant 7 / 12 du 27/12). Les emplacements ci-dessous sont
+bouge vraiment est gardé, jamais un nom d'axe deviné. La v1 (`index.html`) est revenue à e031141 (26/12 au soir, écran divisé). Les emplacements ci-dessous sont
 ceux de `index.html` (v1) ; interface et commandes v2 : `v2/UI-v2.md`.
 
 | Chose | Version qui marche | Où | Commit |

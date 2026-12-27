@@ -16,7 +16,7 @@ reprise, avec un **assistant « Refaire l'attribution »** (Réglages) : chaque 
 ou on l'appuie, l'éditeur enregistre l'axe / le bouton / la valeur du chapeau qui a vraiment bougé, et le sens. Aucun nom d'axe
 deviné : les dessins montrent l'index Chrome de chaque axe. Détails : `v2/UI-v2.md`. Suite : `v2/idee.md`.
 
-La v1 (`index.html`) est revenue au commit ac33471 (27/12 11:05, avant les changements 7 / 12) ; la tentative v2.03 (copie de la v1) est dans l'historique git (340a6ca).
+La v1 (`index.html`) est revenue au commit e031141 (26/12 23:48, écran encore divisé : Plan v1, 360 brut, vue libre) ; la tentative v2.03 (copie de la v1) est dans l'historique git (340a6ca).
 
 ## Utilisation
 
@@ -50,14 +50,6 @@ tient ; sortir du cercle fait tourner plus vite. Rester appuyé sur l'image sans
 reste posé. Safari demande l'accès « Mouvement et
 orientation » au premier appui sur 📱 Gyroscope (sinon : Réglages › Apps › Safari › Mouvement et orientation).
 
-## Disposition (écran d'ordinateur)
-
-Seule la vue d'édition (la vue libre) est affichée : le Plan v1 et le 360 brut ne se voient plus (🎞 les remet, ancienne
-disposition). **Un écran** : la vue libre et ses réglages en haut, la timeline, puis les 4 instruments des capteurs en
-ligne. **Deux écrans** : dès que la fenêtre de la vue est ouverte (🖥 2ᵉ écran), cet écran-ci ne garde que les
-instruments (en grand, 2 × 2), les réglages et la timeline ; la vidéo est sur l'autre écran. Fermer la fenêtre de la vue
-remet la disposition à un écran (après ~3 s).
-
 ## Deux écrans
 
 Bouton **🖥 2ᵉ écran** (ou Maj+F) : la vue libre s'ouvre seule dans une fenêtre, sur l'autre écran si Chrome le permet
@@ -90,12 +82,11 @@ Les derniers fichiers ouverts restent sur l'appareil (IndexedDB) : recharger la 
 La page vérifie toutes les 20 s (et au retour dans l'onglet) si une nouvelle version est publiée. Si oui, elle se
 recharge d'elle-même dès que la lecture est en pause, en gardant fichiers, instant, cadrage et notes. Si le mode
 gyroscope était actif, un bouton « Reprendre le gyroscope » apparaît (iOS exige un appui pour rendre les capteurs).
-Le numéro `BUILD` de index.html est mis à jour à chaque commit par le hook `.git/hooks/pre-commit` ; il s'affiche en bas à
-droite de l'écran (`vAAAA.MM.JJ-HHMM`, aussi en plein écran) pour vérifier quelle version est ouverte.
+Le numéro `BUILD` de index.html est mis à jour à chaque commit par le hook `.git/hooks/pre-commit`.
 
 ## Noms
 
-- **⚫ Viseur** (rond noir) : où le plan regarde ; enregistré dans les clés ; en Rec, et dès que le HOTAS ou la radio pilote (vue libre / ressort), il reste au centre (sauf mode viser, 12 et Tête 4) ; sans manette et sans rien d'enregistré (ni clé ni suivi), il suit le Plan v1 (le plan pré-traité).
+- **⚫ Viseur** (rond noir) : où le plan regarde ; enregistré dans les clés ; en Rec il reste au centre.
 - **◆ Cible** (losange vert) : le point suivi par les modes 🎯 (tête, mouvement, skis, pente, regard, personne).
 - **Enregistrement** : la vue pilotée image par image (Rec), lissée ; « suivre l'enregistrement » / socle SE la relit.
   Sur la timeline c'est la bande verte : un clic sélectionne le passage enregistré (cadre blanc), Suppr / ⌫ l'efface, SE le relit.
@@ -139,9 +130,9 @@ donc lu directement par l'éditeur). Correspondance actuelle :
 | Gaz 7 | poser une clé à l'image courante (vue libre actuelle) |
 | Gaz 8 | lecture / pause libre : quitte « suivre le plan » et « suivre l'enregistrement », le manche pilote la vue |
 | Gaz 5 | projection suivante : plat → fisheye → planète → tunnel (touche P) |
-| Socle 11 | ● Rec : lancer / arrêter l'enregistrement du suivi (le ⚫ Viseur reste au centre ; « ● REC » en gros sur la vue) ; à l'arrêt : « Garder l'enregistrement ? » — la prise se relit en boucle (vue sur le suivi) ; Entrée garde, ⌫ (retour arrière) annule la prise, Rec à nouveau revient à sa dernière image (avec sa vue) pour la continuer |
+| Socle 11 | ● Rec : lancer / arrêter l'enregistrement du suivi (le ⚫ Viseur reste au centre ; « ● REC » en gros sur la vue) ; à l'arrêt : « Garder l'enregistrement ? » — Entrée garde, ⌫ (retour arrière) annule la prise |
 | Socle 12 | ⚫ Viseur suit la ◆ Cible (on / off) |
-| Tête 3 | **vue libre** ↔ **vue ressort** (le ⚫ Viseur reste au centre de la vue dans les deux, dès que le HOTAS ou la radio pilote) : vue libre = le manche et la rotation (zoom) déplacent la vue et le Viseur, ils restent où on les laisse (en suivi et en relecture, comme décalage autour du point / de l'enregistrement) ; vue ressort = la vue et le Viseur reviennent toujours là où le mode ressort a été activé (en suivi / relecture : ce même décalage autour du point ; choisir un suivi, lancer une relecture ou la lecture libre remet ce point de retour à la position du moment) |
+| Tête 3 | vue **ressort** ↔ **collante** (en suivi et en relecture) : ressort = manche et rotation (zoom) décalent la vue et elle revient sur le point au neutre ; collante = ils la déplacent et elle reste |
 | Tête 4 | ⚫ Viseur à l'opposé de la ◆ Cible (on / off) : en suivi, la vue tourne vers l'opposé et le suit ; en Rec le Viseur reste au centre |
 | Socle SE | lire le suivi enregistré ; pendant la lecture, pause / reprise en restant sur le suivi ; le manche décale la vue autour du suivi et elle y revient au neutre |
 | Socle ST | revenir au début de l'enregistrement (sa première image ; sans enregistrement, le début du clip) |
@@ -161,7 +152,7 @@ s'additionnent). Mêmes rôles que le HOTAS ; tableau aussi dans hotas.html.
 | Manche droit ↔ (ailerons, axe 3) | cap : à droite = tourner à droite |
 | Manche droit ↕ (profondeur, axe 4) | assiette : en avant = regarder plus haut |
 | Manche gauche ↔ (dérive, axe 0) | zoom : à droite = zoomer |
-| Manche gauche ↕ (gaz, axe 1) | vitesse de lecture : bas = arrêt, plus haut = avance plus vite (pas de cran au milieu) |
+| Manche gauche ↕ (gaz, axe 1) | vitesse de lecture : haut = avance, bas = recule, milieu = arrêt |
 | Voie 5 (axe 7) | ● Rec : haut / milieu = enregistrer, bas = arrêter (puis « Garder l'enregistrement ? ») |
 | Voie 6 (axe 2) | — (suit les gaz dans le modèle actuel) |
 | Voie 7, inter 3 positions (axe 5) | 🎯 suivi : bas = libre, milieu = tête, haut = skis |
