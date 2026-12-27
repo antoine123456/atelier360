@@ -67,6 +67,15 @@ function gauss(x, s) { // scipy gaussian_filter1d(mode nearest, truncate 4) on x
   const o = []; for (let i = k; i < k + n; i++) { let v = 0; for (let d = -R; d <= R; d++) v += W[d + R] * P[clamp(i + d, 0, P.length - 1)]; o.push(v / Ws); }
   return o;
 }
+// the heading's left-right bounce (28/12, = camera_solve.steady_heading): a dead band of ±6 % of the field (2–10°), run forwards
+// and backwards and averaged (no lag in a pan, a bounce inside the band is gone, a turn settles at once), then a 0.1 s gaussian
+function steadyHeading(h, fov) {
+  const n = h.length; if (n < 8) return h;
+  const B = fov.map(f => clamp(.06 * f, 2, 10));
+  const run = (x, bb) => { const o = []; let c = x[0]; for (let i = 0; i < x.length; i++) { const d = x[i] - c; if (Math.abs(d) > bb[i]) c = x[i] - Math.sign(d) * bb[i]; o.push(c); } return o; };
+  const f = run(h, B), r = run([...h].reverse(), [...B].reverse()).reverse();
+  return gauss(f.map((v, i) => .5 * (v + r[i])), .1 * S.fps);
+}
 export function polish(X, dirS = .5, zoomS = .3) {
   let cuts = viewCuts(X); const w = Math.round(dirS * S.fps) | 1, sz = zoomS * S.fps;
   // 1–2 stray frames at the very start / end (a row left from another take) → the neighbour (= camera_solve.polish)
@@ -75,6 +84,7 @@ export function polish(X, dirS = .5, zoomS = .3) {
   for (const [a, b] of [0, ...cuts].map((c, i) => [c, i < cuts.length ? cuts[i] : X.length])) {
     const P = X.slice(a, b).map(r => [...r]); for (let t = 1; t < P.length; t++) P[t][0] = P[t - 1][0] + wrap(P[t][0] - P[t - 1][0]);
     if (b - a > w) for (const c of [0, 1, 2]) { const y = savgol2(P.map(r => r[c]), w); P.forEach((r, t) => { r[c] = y[t]; }); }
+    { const hh = steadyHeading(P.map(r => r[0]), X.slice(a, b).map(r => r[3])); P.forEach((r, t) => { r[0] = hh[t]; }); }
     const z = gauss(P.map(r => Math.log(Math.max(1, r[3]))), sz); P.forEach((r, t) => { r[3] = Math.exp(z[t]); r[0] = wrap(r[0]); r[1] = clamp(r[1], -90, 90); });
     for (let t = 0; t < P.length; t++) X[a + t] = P[t];
   }

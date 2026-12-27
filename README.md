@@ -16,6 +16,8 @@ reprise, avec un **assistant « Refaire l'attribution »** (Réglages) : chaque 
 ou on l'appuie, l'éditeur enregistre l'axe / le bouton / la valeur du chapeau qui a vraiment bougé, et le sens. Aucun nom d'axe
 deviné : les dessins montrent l'index Chrome de chaque axe. Détails : `v2/UI-v2.md`. Suite : `v2/idee.md`.
 
+v2.18 (28/12) : **cap stabilisé** en relecture comme au rendu : le petit va-et-vient gauche-droite du cap disparaît (bande morte de ±6 % du champ, 2 à 10°, passée dans les deux sens : pas de retard dans un panoramique, un virage net se pose tout de suite).
+
 v2.17 (28/12) : 1–2 images égarées au tout début / à la fin d'un passage (reste d'une autre prise : 014_s02 image 0) prennent la vue voisine, en relecture comme au rendu.
 
 v2.16 (28/12) : **relecture = le rendu** : la relecture joue la trajectoire lissée exactement comme `render_atelier.py`
