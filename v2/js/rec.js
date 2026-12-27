@@ -76,17 +76,26 @@ function steadyHeading(h, fov) {
   const f = run(h, B), r = run([...h].reverse(), [...B].reverse()).reverse();
   return gauss(f.map((v, i) => .5 * (v + r[i])), .1 * S.fps);
 }
+// v2.22 (= camera_solve.polish): a projection switch without a jump of direction (≤ 45°) is no longer a cut: direction smoothed
+// across it, zoom eased, d morphed over 0.4 s (smoothstep centred on the switch) — the « saccade » of 008_s02 at 3.2 s
 export function polish(X, dirS = .5, zoomS = .3) {
   let cuts = viewCuts(X); const w = Math.round(dirS * S.fps) | 1, sz = zoomS * S.fps;
   // 1–2 stray frames at the very start / end (a row left from another take) → the neighbour (= camera_solve.polish)
   if (cuts.length && cuts[0] <= 2) { for (let t = 0; t < cuts[0]; t++) X[t] = [...X[cuts[0]]]; cuts = cuts.slice(1); }
   if (cuts.length && X.length - cuts.at(-1) <= 2) { const c = cuts.at(-1); for (let t = c; t < X.length; t++) X[t] = [...X[c - 1]]; cuts = cuts.slice(0, -1); }
+  const C = X.map(r => [...r]), sw = cuts.filter(c => ang(C[c - 1], C[c]) <= 45); cuts = cuts.filter(c => ang(C[c - 1], C[c]) > 45);
   for (const [a, b] of [0, ...cuts].map((c, i) => [c, i < cuts.length ? cuts[i] : X.length])) {
     const P = X.slice(a, b).map(r => [...r]); for (let t = 1; t < P.length; t++) P[t][0] = P[t - 1][0] + wrap(P[t][0] - P[t - 1][0]);
     if (b - a > w) for (const c of [0, 1, 2]) { const y = savgol2(P.map(r => r[c]), w); P.forEach((r, t) => { r[c] = y[t]; }); }
     { const hh = steadyHeading(P.map(r => r[0]), X.slice(a, b).map(r => r[3])); P.forEach((r, t) => { r[0] = hh[t]; }); }
     const z = gauss(P.map(r => Math.log(Math.max(1, r[3]))), sz); P.forEach((r, t) => { r[3] = Math.exp(z[t]); r[0] = wrap(r[0]); r[1] = clamp(r[1], -90, 90); });
     for (let t = 0; t < P.length; t++) X[a + t] = P[t];
+  }
+  const h = Math.round(.4 * S.fps / 2);
+  for (const c of sw) {
+    const a = Math.max(0, ...cuts.filter(x => x <= c)), b = Math.min(X.length, ...cuts.filter(x => x > c));
+    const i0 = Math.max(a, c - h), i1 = Math.min(b, c + h), d0 = C[c - 1][4], d1 = C[c][4];
+    for (let i = i0; i < i1; i++) X[i][4] = d0 + (d1 - d0) * ease((i - i0 + .5) / (i1 - i0));
   }
   return X;
 }

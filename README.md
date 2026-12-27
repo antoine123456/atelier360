@@ -16,6 +16,8 @@ reprise, avec un **assistant « Refaire l'attribution »** (Réglages) : chaque 
 ou on l'appuie, l'éditeur enregistre l'axe / le bouton / la valeur du chapeau qui a vraiment bougé, et le sens. Aucun nom d'axe
 deviné : les dessins montrent l'index Chrome de chaque axe. Détails : `v2/UI-v2.md`. Suite : `v2/idee.md`.
 
+v2.22 (28/12) : **vue ressort + image suivante** (gâchette, flèches, ←/→) : la vue du moment devient le nouveau centre du ressort ; le manche ne compte plus tant qu'il n'est pas revenu au neutre (la vue reste en place quand on le lâche), puis repart de là. **Changement de projection** (bouton 5) sans saut de direction : fondu de 0,4 s au lieu d'une coupe nette, en relecture comme au rendu.
+
 v2.21 (28/12) : **7 (⚫ Viseur suit la ◆ Cible) marche dans toutes les projections** : en petite planète / tunnel la vue gardait la hauteur fixe (nadir / zénith) et ne faisait que tourner vers la Cible ; maintenant la Cible est au centre. Si le manche a écarté la vue de la Cible (vue libre), **7** la remet d'abord sur la Cible, un nouvel appui libère (pareil pour 4).
 
 v2.20 (28/12) : en deux écrans, le bouton **2 écrans** devient **1 écran** : il ferme la fenêtre vidéo et l'éditeur reprend la vidéo tout de suite.
@@ -186,7 +188,7 @@ donc lu directement par l'éditeur). Correspondance actuelle :
 | Rotation du manche | zoom (sens inversé) |
 | Manette des gaz | vitesse de défilement : en avant = avance, en arrière = recule, au milieu = arrêt (inactive tant qu'elle n'a pas bougé) |
 | Bascule | projection plat → planète |
-| Gâchette (bouton 0) | image suivante (répété si maintenu) |
+| Gâchette (bouton 0) | image suivante (répété si maintenu) ; en vue ressort, la vue du moment devient le centre du ressort |
 | Pouce (« 2 » du schéma) | mode des flèches, en boucle, affiché en gros au changement : **mouvement** (← → tourner, ↑ ↓ haut / bas) → **saut 1 s** (← → −1 s / +1 s) → **saut image** (← → image par image) ; dans les deux modes de saut, ↑ ↓ vont de clé en clé |
 | Chapeau, mode temps | ↑ ↓ : +1 s / −1 s · ← → : clé précédente / suivante |
 | Chapeau, mode mouvement | ← → : tourner · ↑ ↓ : regarder plus haut / plus bas |

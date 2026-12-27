@@ -5,7 +5,7 @@ import { clamp } from './util.js';
 import { frame, seek, play, playing, setRate, seeking, vid } from './video.js';
 import { projCycle, projSet, fvSet } from './view.js';
 import { trkCycle, trkSet } from './track.js';
-import { stickInput, nudge, libreToggle, aimLinkSet, following, baseFov } from './stick.js';
+import { stickInput, nudge, libreToggle, aimLinkSet, following, baseFov, ressortHere } from './stick.js';
 import { recToggle, recAnswer, replayToggle, recStart, runNav, runHere, runDelete, runPlay, leaveReplay, punchIn } from './rec.js';
 import { noteJump } from './notes.js';
 import { log, anomaly, mark } from './log.js';
@@ -110,7 +110,7 @@ export const sensTxt = () => `sens. manche ×${String(S.sens.xy).replace('.', ',
 
 // ---------- actions ----------
 const stepHold = { susp: false }; // a frame / second step pauses the throttle until it is moved again
-function step(n) { seek(frame() + n); stepHold.susp = true; thrPos = null; }
+function step(n) { ressortHere(); seek(frame() + n); stepHold.susp = true; thrPos = null; }
 export function act(a, ctx = {}) {
   if (a) { log('act', { a, by: ctx.by }); live.input = performance.now(); }
   switch (a) {

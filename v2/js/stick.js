@@ -37,6 +37,7 @@ export function stickInput(dt, h, p, z) { // deflections −1..1 (summed over th
   const span = Math.min(S.fvs.fov, 180) * .9 * dt, b = base(frame());
   if (S.replay && b) { if (h || p || z) { if (!S.recLoop && punchIn()) return stickInput(dt, h, p, z); if (performance.now() - warnT > 3000) { warnT = performance.now(); emit('chip', 'Garder la prise ? 12 garder · 12 maintenu annuler · 11 continuer'); } } return; } // RELECTURE: a move = Rec over it
   if (b && !S.libre) { // ressort: spring offsets around the anchor (full deflection 100° / 60° / ×2.5 zoom)
+    if (ratchet) { if (Math.abs(h) < .02 && Math.abs(p) < .02 && Math.abs(z) < .02) ratchet = false; else h = p = z = 0; } // after an image step: the stick counts again once back at neutral
     const k = 1 - Math.exp(-dt * 10), want = [S.anch[0] + h * 100, S.anch[1] + p * 60, S.anch[2] + z * Math.log(2.5)];
     const near = (a, w, e) => Math.abs(a - w) < e ? w : a + (w - a) * k;
     S.look = [near(S.look[0], want[0], .05), near(S.look[1], want[1], .05)]; S.zoom = near(S.zoom, want[2], .002);
@@ -46,7 +47,14 @@ export function stickInput(dt, h, p, z) { // deflections −1..1 (summed over th
   if (b) { S.look = [S.look[0] + h * span, S.look[1] + p * span]; S.zoom += z * ZR * dt; return; } // libre around the point: the offset stays
   const v = S.fvs; fvSet({ ...v, hdg: v.hdg + h * span, pitch: v.pitch + p * span, fov: v.fov * Math.exp(z * ZR * dt) });
 }
-let warnT = 0;
+let warnT = 0, ratchet = false;
+// v2.22, the user: « passing to the next frame with the trigger and having the sticky on set the new sticky center where it was
+// when pressing the trigger ». Vue ressort + an image step (trigger, hat, arrows): the view's position becomes the ressort's rest;
+// the stick is then ignored until it is back at neutral (so the view stays put while you let go), and moves from there again.
+export function ressortHere() {
+  if (S.libre || S.replay || !base(frame())) return;
+  S.anch = [S.look[0], S.look[1], S.zoom]; ratchet = true;
+}
 export function nudge(dh, dp, dz = 0) { // mouse drag, wheel, arrows in move mode
   if (S.replay && base(frame())) { if (!S.recLoop && punchIn()) return nudge(dh, dp, dz); return; }
   if (base(frame())) { S.look = [S.look[0] + dh, S.look[1] + dp]; S.zoom += dz; if (!S.libre) S.anch = [S.anch[0] + dh, S.anch[1] + dp, S.anch[2] + dz]; return; }
