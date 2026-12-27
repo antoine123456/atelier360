@@ -106,8 +106,14 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { tl
 new ResizeObserver(() => { view.redraw(); tlDirty = true; instDirty = true; }).observe(document.body);
 // ---------- the loop ----------
 let tlDirty = true, instDirty = true, lastF = -1, instT = 0;
-function loop(now) {
-  requestAnimationFrame(loop);
+function loop(now) { requestAnimationFrame(loop); step(now); }
+// the editor hidden (its screen blanked by the video window in full screen, another Space, minimised): no animation frames
+// any more, and Chrome throttles its timers; a worker's timer is not throttled, so it keeps the editor (HOTAS, Rec, sync) going
+let lastStep = 0;
+try { const w = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 16)'], { type: 'text/javascript' })));
+  w.onmessage = () => { const now = performance.now(); if (S.D && document.hidden && now - lastStep > 12) step(now); }; } catch {}
+function step(now) {
+  if (now - lastStep < 2) return; lastStep = now;
   try {
     if (!S.viewer) { controls.poll(now); recTick(now); follow(view.shownFrame()); }
     screens.tick(now); settings.tick(now);

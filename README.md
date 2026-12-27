@@ -16,6 +16,11 @@ reprise, avec un **assistant « Refaire l'attribution »** (Réglages) : chaque 
 ou on l'appuie, l'éditeur enregistre l'axe / le bouton / la valeur du chapeau qui a vraiment bougé, et le sens. Aucun nom d'axe
 deviné : les dessins montrent l'index Chrome de chaque axe. Détails : `v2/UI-v2.md`. Suite : `v2/idee.md`.
 
+v2.15 (28/12) : **deux écrans** : le HOTAS passe par la fenêtre vidéo sans trous (envoi sur minuterie, appuis brefs retenus,
+tolérance 0,8 s au lieu de 0,25 s : avant, « HOTAS en pause » clignotait et des appuis se perdaient) ; l'éditeur continue de tourner
+quand sa fenêtre est cachée (écran noirci par la vue en plein écran, autre bureau) et sa vidéo n'est plus mise en pause par Chrome ;
+**12** en Rec : lâché avant 2 s = arrêter et garder (entre 0,6 et 2 s il ne faisait rien).
+
 v2.14 (28/12) : **machine à états** de l'enregistrement, décrite dans [`v2/etats.html`](v2/etats.html) (diagramme + table bouton × état) :
 **SE** = lecture / pause seulement (affectation changée dans `v2/hotas-binding.json`) ; **12** court hors enregistrement = relire le passage sous la tête
 (sinon le suivant) depuis son début ; en relecture, **bouger** (manche, torsion, bascule, flèches, souris) ou 11 = **Rec par-dessus** depuis l'image affichée ;

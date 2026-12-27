@@ -17,7 +17,8 @@ export function init() {
     addEventListener('pointerdown', () => { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {}); });
     addEventListener('keydown', e => { if (e.key === 'f' || e.key === 'F') return; e.preventDefault(); bc?.postMessage({ k: 'key', key: e.key, code: e.code, shift: e.shiftKey }); }); }
   if (!bc) return;
-  if (VIEW) { const iv = setInterval(() => { if (got) clearInterval(iv); else tick(performance.now()); }, 400); } // before the editor answers, the loop is not running
+  if (VIEW) { const iv = setInterval(() => { if (got) clearInterval(iv); else tick(performance.now()); }, 400); // before the editor answers, the loop is not running
+    setInterval(sendPad, 16); }
   bc.onmessage = ({ data: m }) => {
     if (VIEW) { if (m.k === 'init') boot(m); else if (m.k === 'state') apply(m); return; }
     if (m.k === 'hello') { seen = performance.now(); if (!m.has || m.has !== S.CLIP) sendInit(); }
@@ -30,8 +31,8 @@ export function tick(now) {
   if (VIEW) {
     if (now - hello > (got ? 1000 : 400)) { hello = now; bc.postMessage({ k: 'hello', has: got ? S.CLIP : null });
       if (!got) { const t = $('toast'); t.hidden = false; t.style.opacity = '1'; t.textContent = bc ? 'En attente de l’éditeur : ouvrez un segment dans la fenêtre des outils' : 'Ce navigateur ne relie pas les fenêtres'; } }
-    if (document.hasFocus()) { let p = null; try { p = [...(navigator.getGamepads?.() || [])].find(p => p && p.connected && p.mapping !== 'standard'); } catch {} if (p) bc.postMessage({ k: 'pad', p: padCopy(p) }); }
-    return;
+    return; // the pad goes on its own timer (sendPad), not on the frames: a busy or throttled frame loop dropped presses
+
   }
   const dual = now - seen < 3000;
   if (dual !== S.dual) { S.dual = dual; document.body.classList.toggle('dual', dual); emit('layout'); }
@@ -41,6 +42,11 @@ export function tick(now) {
     aim: a && { hdg: r(a.hdg), pitch: r(a.pitch) }, dia: d && { hdg: r(d.hdg), pitch: r(d.pitch) }, ski: S.skiLines, trk: S.trk,
     chips: ['chTc', 'chMode', 'chTrkT', 'chHat', 'chSens', 'chThr', 'chView', 'chRecV', 'toast'].map(id => { const e = $(id); return [e.textContent, e.hidden, e.style.opacity]; }) };
   const s = JSON.stringify(m); if (s !== lastMsg) { lastMsg = s; bc.postMessage(m); }
+}
+function sendPad() { // the video window has the focus: Chrome gives the pad to it only, so it forwards it to the editor
+  if (!document.hasFocus()) return;
+  let p = null; try { p = [...(navigator.getGamepads?.() || [])].find(p => p && p.connected && p.mapping !== 'standard'); } catch {}
+  if (p) bc.postMessage({ k: 'pad', p: padCopy(p) });
 }
 function sendInit() { // the tools window: what the video window needs to show the same view
   if (!S.D || !S.mediaURL) return;

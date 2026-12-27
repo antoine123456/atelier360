@@ -142,7 +142,9 @@ export function act(a, ctx = {}) {
 const pick = pads => { // the HOTAS whatever Chrome's mapping, else the pad the attribution assistant was done with
   const c = pads.filter(p => p && p.connected); let id = null; try { id = localStorage.getItem('atelier360v2:padId'); } catch {}
   return c.find(p => /hotas|thrustmaster|044f/i.test(p.id)) || (id && c.find(p => p.id === id)) || null; };
-export let fwdPad = null; export const setFwdPad = p => { fwdPad = { p, at: performance.now() }; };
+export let fwdPad = null; let fwdLatch = []; // a press that comes and goes between two polls (editor busy, messages in a burst) still counts
+export const setFwdPad = p => { fwdPad = { p, at: performance.now() }; p.buttons.forEach((b, i) => { if (b.pressed) fwdLatch[i] = true; }); };
+const FWD_FRESH = 800; // ms: the video window's pad is still the one in use (250 dropped it at every hiccup: « HOTAS en pause »)
 let prev = {}, T = 0, rep = {}, hold = {}, rest = {}, thr0 = null, thrOn = false, thrV0 = null, thrPos = null, thrPlay = false;
 export const live = { pad: null, ax: {}, hot: null, hotT: 0, npHot: null, npT: 0, input: 0 }; // for the settings view
 const CTR = new Set(['sx', 'sy', 'tw', 'rk']);
@@ -150,8 +152,10 @@ export const REC_LONG = 2000, TRK_LONG = 600;
 export function poll(now) {
   const dt = Math.min(.05, (now - T) / 1000 || 0); T = now;
   let pads = []; try { pads = [...(navigator.getGamepads?.() || [])]; } catch {}
-  const useFwd = !document.hasFocus() && fwdPad && now - fwdPad.at < 250; // the video window has the focus: it forwards the pad
-  const p = useFwd ? fwdPad.p : pick(pads);
+  const useFwd = !document.hasFocus() && fwdPad && now - fwdPad.at < FWD_FRESH; // the video window has the focus: it forwards the pad
+  let p = useFwd ? fwdPad.p : pick(pads);
+  if (useFwd) p = { ...p, buttons: p.buttons.map((b, i) => fwdLatch[i] && !b.pressed ? { pressed: true, value: 1 } : b) }; // released since: seen once, up next poll
+  fwdLatch = [];
   live.pad = p;
   if ((p?.id || null) !== padSeen) { padSeen = p?.id || null; log('padPick', { id: padSeen, fwd: useFwd, n: pads.filter(Boolean).length, mapping: p?.mapping, axes: p?.axes.length, sy: Object.fromEntries(['sx', 'sy', 'tw', 'thr', 'rk'].map(k => [k, HM[k]])) }); }
   if (!p) { S.devOn = false; prev = {}; return; }
@@ -206,7 +210,8 @@ export function poll(now) {
         if (t > REC_LONG) { hold[id] = null; S.holdP = 0; S.holdRun = null; log('act', { a: '12 maintenu', rec: S.rec, ask: S.recAsk });
           if (S.rec) { recToggle(false); recAnswer(false); } else if (S.recAsk) recAnswer(false); else { if (S.replay) leaveReplay(); runDelete(hold.run.a, hold.run.b); } hold.run = null; } }
       else if (!on && was[id] && hold[id] != null) { const t = now - hold[id]; hold[id] = null; S.holdP = 0; S.holdRun = null; hold.run = null;
-        if (S.recAsk) act('keep'); else if (t < 600) { if (S.rec) { log('act', { a: '12 en Rec' }); recToggle(false); recAnswer(true); } else act('runPlay', { by: '12' }); } }
+        if (S.recAsk) act('keep'); else if (S.rec) { log('act', { a: '12 en Rec', t: Math.round(t) }); recToggle(false); recAnswer(true); } // REC: released before 2 s = stop + keep (600 ms–2 s did nothing)
+        else if (t < 600) act('runPlay', { by: '12' }); }
       continue;
     }
     if (a === 'trk') { // 6: short press = next tracking mode (on release); held 0.6 s = no tracking (28/12)

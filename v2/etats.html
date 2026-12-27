@@ -21,7 +21,7 @@ td:first-child{white-space:nowrap;font-weight:600}
 <body>
 <main>
 <h1>Atelier 360 v2 · machine à états de l’enregistrement</h1>
-<p class="mut">v2.14 (28/12). Quatre états. Lecture / pause (<span class="k">SE</span>, pavé <span class="k">0</span>, Espace, gaz) est indépendante : elle ne change jamais d’état.
+<p class="mut">v2.15 (28/12). Quatre états. Lecture / pause (<span class="k">SE</span>, pavé <span class="k">0</span>, Espace, gaz) est indépendante : elle ne change jamais d’état.
 La pastille en haut à gauche de la vidéo dit toujours l’état.</p>
 
 <div class="card"><pre class="mermaid">
@@ -36,7 +36,7 @@ stateDiagram-v2
   RELECTURE --> LIBRE : fin du passage (pause) · ST / 8 · clic timeline · Échap
   RELECTURE --> LIBRE : 12 maintenu 2 s / supprimer le passage
   REC --> GARDER : 11 / la prise joue en boucle
-  REC --> LIBRE : 12 court / arrêter et garder
+  REC --> LIBRE : 12 lâché avant 2 s / arrêter et garder
   REC --> LIBRE : 12 maintenu 2 s / arrêter et annuler
   GARDER --> LIBRE : 12 court ou Entrée / garder
   GARDER --> LIBRE : 12 maintenu 2 s ou ⌫ / annuler
@@ -47,7 +47,7 @@ stateDiagram-v2
 <table>
 <tr><th>Commande</th><th><span class="st">LIBRE</span><br><span class="mut">vue au manche</span></th><th><span class="st rec">REC</span><br><span class="mut">la vue s’enregistre</span></th><th>GARDER ?<br><span class="mut">la prise en boucle</span></th><th><span class="st re">RELECTURE</span><br><span class="mut">la vue = l’enregistrement</span></th></tr>
 <tr><td><span class="k">11</span></td><td>→ REC depuis l’image affichée</td><td>→ GARDER ? (boucle de la prise)</td><td>→ REC, suite depuis la fin de la prise</td><td>→ REC par-dessus depuis l’image affichée</td></tr>
-<tr><td><span class="k">12</span> court</td><td>→ RELECTURE du passage sous la tête (sinon le suivant, sinon le dernier), depuis son début, en lecture</td><td>arrêter et <b>garder</b> → LIBRE, en pause sur la dernière image de la prise</td><td><b>garder</b> → LIBRE, en pause sur la fin de la prise</td><td>repart du début du passage</td></tr>
+<tr><td><span class="k">12</span> court</td><td>→ RELECTURE du passage sous la tête (sinon le suivant, sinon le dernier), depuis son début, en lecture</td><td>arrêter et <b>garder</b> (lâché avant 2 s) → LIBRE, en pause sur la dernière image de la prise</td><td><b>garder</b> → LIBRE, en pause sur la fin de la prise</td><td>repart du début du passage</td></tr>
 <tr><td><span class="k">12</span> maintenu 2 s</td><td>sur un passage : le <b>supprimer</b> (barre de progression ; lâcher avant = rien)</td><td>arrêter et <b>annuler</b> la prise (l’enregistrement d’avant revient)</td><td><b>annuler</b> la prise</td><td>supprimer le passage → LIBRE</td></tr>
 <tr><td>Bouger<br><span class="mut">manche, torsion, bascule, flèches en mode mouvement, souris</span></td><td>la vue bouge</td><td>la vue bouge et s’enregistre</td><td>rien (la question est posée)</td><td>→ <b>REC par-dessus</b> : l’enregistrement repart de la vue enregistrée à cette image ; ce qui suit est remplacé jusqu’à l’arrêt</td></tr>
 <tr><td><span class="k">SE</span> · <span class="k">0</span> · Espace</td><td colspan="4">lecture / pause, sans changer d’état (en RELECTURE la vue reste sur l’enregistrement ; en REC, en pause, l’image arrêtée s’enregistre)</td></tr>
