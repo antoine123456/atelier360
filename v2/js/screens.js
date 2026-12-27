@@ -11,18 +11,31 @@ import { setFwdPad } from './controls.js';
 export const VIEW = new URLSearchParams(location.search).get('ecran') === 'vue';
 const bc = 'BroadcastChannel' in window ? new BroadcastChannel('atelier360v2-vue') : null;
 let seen = 0, hello = 0, lastMsg = '', got = false;
+// v2.19: several editor windows may be open (an old tab on another segment): each has an id, the video window follows ONE
+// (the one that last had the focus, claimed on focus), ignores the others; before, two editors on two segments answered
+// its hello in turn and it reloaded every 5 s (black screen, « img 0 »)
+const EID = Math.random().toString(36).slice(2, 8);
+let bound = null; try { bound = sessionStorage.getItem('atelier360v2:eid'); } catch {}
+let boundSeen = 0;
+const bind = id => { boundSeen = performance.now(); bound = id; try { sessionStorage.setItem('atelier360v2:eid', id); } catch {} };
 const padCopy = p => ({ id: p.id, connected: true, mapping: p.mapping, axes: [...p.axes], buttons: [...p.buttons].map(b => ({ pressed: b.pressed, value: b.value })) });
 export function init() {
   S.viewer = VIEW;
   if (VIEW) { document.body.classList.add('viewer'); document.title = 'Atelier 360 · vue';
     addEventListener('pointerdown', () => { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {}); });
-    addEventListener('keydown', e => { if (e.key === 'f' || e.key === 'F') return; e.preventDefault(); bc?.postMessage({ k: 'key', key: e.key, code: e.code, shift: e.shiftKey }); }); }
+    addEventListener('keydown', e => { if (e.key === 'f' || e.key === 'F') return; e.preventDefault(); bc?.postMessage({ k: 'key', eid: bound, key: e.key, code: e.code, shift: e.shiftKey }); }); }
   if (!bc) return;
   if (VIEW) { const iv = setInterval(() => { if (got) clearInterval(iv); else tick(performance.now()); }, 400); // before the editor answers, the loop is not running
     setInterval(sendPad, 16); }
+  else { const claim = () => bc.postMessage({ k: 'claim', eid: EID, clip: S.CLIP }); addEventListener('focus', claim); on('loaded', () => setTimeout(claim, 50)); }
   bc.onmessage = ({ data: m }) => {
-    if (VIEW) { if (m.k === 'init') boot(m); else if (m.k === 'state') apply(m); else if (m.k === 'track' && m.clip === S.CLIP) { S.G = m.G; S.keys = m.keys || []; S.GS = null; } return; }
-    if (m.k === 'hello') { seen = performance.now(); if (!m.has || m.has !== S.CLIP) sendInit(); }
+    if (VIEW) {
+      if (m.k === 'claim') { if (m.eid !== bound) { const wasGot = got; bind(m.eid); if (wasGot && m.clip !== S.CLIP) location.reload(); } return; }
+      if (bound && m.eid !== bound) return; // another editor window
+      boundSeen = performance.now(); if (m.k === 'here') return;
+      if (m.k === 'init') { if (!bound) bind(m.eid); boot(m); } else if (m.k === 'state') apply(m); else if (m.k === 'track' && m.clip === S.CLIP) { S.G = m.G; S.keys = m.keys || []; S.GS = null; } return; }
+    if (m.eid && m.eid !== EID) return; // the video window follows another editor
+    if (m.k === 'hello') { seen = performance.now(); bc.postMessage({ k: 'here', eid: EID }); if (!m.has || m.has !== S.CLIP) sendInit(); }
     else if (m.k === 'pad') setFwdPad(m.p);
     else if (m.k === 'key') document.dispatchEvent(new KeyboardEvent('keydown', { key: m.key, code: m.code, shiftKey: m.shift, bubbles: true, cancelable: true }));
   };
@@ -30,7 +43,8 @@ export function init() {
 export function tick(now) {
   if (!bc) return;
   if (VIEW) {
-    if (now - hello > (got ? 1000 : 400)) { hello = now; bc.postMessage({ k: 'hello', has: got ? S.CLIP : null });
+    if (bound && now - boundSeen > 3000) { bound = null; try { sessionStorage.removeItem('atelier360v2:eid'); } catch {} } // that editor is gone
+    if (now - hello > (got ? 1000 : 400)) { hello = now; bc.postMessage({ k: 'hello', eid: bound, has: got ? S.CLIP : null });
       if (!got) { const t = $('toast'); t.hidden = false; t.style.opacity = '1'; t.textContent = bc ? 'En attente de l’éditeur : ouvrez un segment dans la fenêtre des outils' : 'Ce navigateur ne relie pas les fenêtres'; } }
     if (got && S.replay && follows()) redraw();
     return; // the pad goes on its own timer (sendPad), not on the frames: a busy or throttled frame loop dropped presses
@@ -40,7 +54,7 @@ export function tick(now) {
   if (dual !== S.dual) { S.dual = dual; document.body.classList.toggle('dual', dual); emit('layout'); }
   if (!dual) return;
   const a = aimNow(), d = cible(), r = v => Math.round(v * 100) / 100;
-  const m = { k: 'state', clip: S.CLIP, replay: !!S.replay, t: Math.round(vid.currentTime * 1000) / 1000, play: !vid.paused, at: vid.paused ? 0 : Date.now(), rate: vid.playbackRate, fvs: { ...S.fvs },
+  const m = { k: 'state', eid: EID, clip: S.CLIP, replay: !!S.replay, t: Math.round(vid.currentTime * 1000) / 1000, play: !vid.paused, at: vid.paused ? 0 : Date.now(), rate: vid.playbackRate, fvs: { ...S.fvs },
     aim: a && { hdg: r(a.hdg), pitch: r(a.pitch) }, dia: d && { hdg: r(d.hdg), pitch: r(d.pitch) }, ski: S.skiLines, trk: S.trk,
     chips: ['chTc', 'chMode', 'chTrkT', 'chHat', 'chSens', 'chThr', 'chView', 'chRecV', 'toast'].map(id => { const e = $(id); return [e.textContent, e.hidden, e.style.opacity]; }) };
   const s = JSON.stringify(m); if (s !== lastMsg) { lastMsg = s; bc.postMessage(m); }
@@ -51,15 +65,15 @@ function follows() { // the video window in RELECTURE: the view of the recording
 function sendPad() { // the video window has the focus: Chrome gives the pad to it only, so it forwards it to the editor
   if (!document.hasFocus()) return;
   let p = null; try { p = [...(navigator.getGamepads?.() || [])].find(p => p && p.connected && p.mapping !== 'standard'); } catch {}
-  if (p) bc.postMessage({ k: 'pad', p: padCopy(p) });
+  if (p) bc.postMessage({ k: 'pad', eid: bound, p: padCopy(p) });
 }
 function sendInit() { // the tools window: what the video window needs to show the same view
   if (!S.D || !S.mediaURL) return;
-  bc.postMessage({ k: 'init', clip: S.CLIP, D: S.D, Q: S.Q, TG: S.TG, url: S.mediaURL }); lastMsg = ''; sendTrack(true);
+  bc.postMessage({ k: 'init', eid: EID, clip: S.CLIP, D: S.D, Q: S.Q, TG: S.TG, url: S.mediaURL }); lastMsg = ''; sendTrack(true);
 }
 // the recorded track goes to the video window too: in RELECTURE it computes the view for the image IT shows (its own frame
 // callbacks), instead of the editor's view for the editor's frame — the two videos are never on exactly the same image
-function sendTrack(force) { if (bc && !VIEW && (force || S.dual)) bc.postMessage({ k: 'track', clip: S.CLIP, G: S.G, keys: S.keys }); }
+function sendTrack(force) { if (bc && !VIEW && (force || S.dual)) bc.postMessage({ k: 'track', eid: EID, clip: S.CLIP, G: S.G, keys: S.keys }); }
 let trackT = 0; on('changed', () => { clearTimeout(trackT); trackT = setTimeout(sendTrack, 150); });
 function boot(m) { // the video window: same data as the editor, no file to open
   if (got && m.clip === S.CLIP) return;
