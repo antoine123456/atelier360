@@ -4,7 +4,7 @@
 - agents: claude, toi
 - unit: 1 min
 - start: 2026-12-27 13:14
-- version: v2.02
+- version: v2.03 (= v1 + petites étapes, voir « Plan »)
 - Tester en headless sur une COPIE du dossier du segment (`?src=…&nosave`), jamais sur le vrai serveur.
 - Chaque changement de commande ou d'élément : hotas.html + README dans le même commit (CLAUDE.md du pipeline).
 - Ce qui a marché est gardé dans `REFERENCE.md` (à relire avant de toucher à la stabilisation ou aux attributions).
@@ -29,6 +29,13 @@
 - [X] 12 maintenu 2 s dans une zone enregistrée la supprime, barre de progression, lâcher = non (sinon : annule la prise demandée) (#2) @rec @hotas
 - [X] ST : début de l’enregistrement courant, appui suivant le précédent… ; 8 : le suivant (repris de la v1 : 8 lecture / pause devient enregistrement suivant ; lecture / pause = pavé 0, Espace, gaz) ; ST et 8 lancent la lecture, même sans enregistrement ; clavier Début / Fin (#3) @rec @hotas
 - [X] REFERENCE.md : dernière version qui a marché de chaque chose (stabilisation, lissage, attribution, axes, Rec, ST / 8, pavé, 2 écrans, fichier) avec ses commits (#4) @doc
+- [X] v2.03 : la v2 repart de la dernière v1 (même code et même attribution HOTAS, palier et twist compris) + ST / 8 / 12 long seulement ; la réécriture v2.01–v2.02 est dans `archive/` (#6) @hotas @rec
+  → voir Réponses détaillées
+- [ ] annotations de timeline (instruction / coupe a→b / transition / texte) + « image actuelle », sur la base v1 @ui
+- [ ] instruments et annotations empilés à gauche de la vidéo, HUD discret, REC dans la barre @ui
+- [ ] réglages : schémas HOTAS / pavé, cases d'axes en direct (libellés = index d'axe, jamais de nom deviné) @hotas @pave @ui
+- [ ] thème clair / sombre automatique @ui
+- [ ] 2ᵉ écran = extension de l'éditeur (vérifier celui de la v1) @ecrans
 - [ ] version NX8 (plus tard) @hotas
 
 ## Correction
@@ -45,6 +52,14 @@ l'attribution v1 telle que la v1 la calcule ; seul un changement fait dans les r
 Mise à jour (#5) : la v2.01 avait enregistré dans ce navigateur toute sa table par défaut (manche ↕ inversé…), qui passait devant.
 L'attribution réelle est maintenant gardée dans `v2/hotas-binding.json` (dépôt git), et c'est elle qui fait foi.
 
+### Pourquoi le palier derrière les gaz et le twist ne marchaient plus ? (#6)
+La réécriture en modules (v2.01–v2.02) avait recopié l'attribution au lieu de reprendre le code de la v1, et nommé les axes
+d'après des suppositions (« gaz », « assiette »…) : les index réels (manche 0 / 1, gaz 2, twist 5, palier 6, chapeau 9),
+les points de repos et zones mortes de `hotasDev` n'étaient plus ceux de la v1. Plutôt que corriger erreur après erreur,
+la v2 est repartie du fichier de la v1 (27/12, a22ff7d) : même code HOTAS, même stockage `atelier360:hotas`. Seuls changent
+ST / 8 / 12 long ; le reste de la v2 sera ajouté une chose à la fois, chacune testée. Corrigé aussi dans les deux versions :
+un enregistrement sur plusieurs blocs de 300 images pouvait perdre les derniers blocs à la sauvegarde (`gyroFlush`).
+
 ## Plan
 - [X] retours 27/12 : formes creuses, image actuelle, outils à gauche, stabilisation, 2ᵉ écran, attribution v1, schémas (#1) @claude
   - gantt: 0-12
@@ -58,7 +73,9 @@ L'attribution réelle est maintenant gardée dans `v2/hotas-binding.json` (dép�
   - gantt: 25-30
 - [X] attribution de référence dans `v2/hotas-binding.json` (#5) @claude
   - gantt: 30-38
-- [ ] essayer sur le vrai HOTAS et les deux écrans @toi
-  - gantt: 38-43
+- [X] v2 repartie de la v1 + ST / 8 / 12, tests headless 9/9 (#6) @claude
+  - gantt: 38-50
+- [ ] essayer v2 sur le vrai HOTAS (palier, twist, ST, 8, 12 long) @toi
+  - gantt: 50-55
 
 ## Pending

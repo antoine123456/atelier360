@@ -1482,10 +1482,9 @@ function gyroApply(docs) {
   draw();
 }
 const gyroDirty = new Set(), gDirty = c => { GS = null; gyroDirty.add(c); };
-async function gyroFlush() {
-  for (const c of [...gyroDirty]) {
-    gyroDirty.delete(c);
-    const rows = []; for (let i = 0; i < GCH; i++) { const r = G[c * GCH + i]; rows.push(r ? r.map(v => Math.round(v * 10) / 10) : null); }
+async function gyroFlush() { // the rows of every dirty chunk are taken first: each save re-applies the docs to G (gyroApply), which would drop the chunks not saved yet
+  const out = [...gyroDirty].map(c => { gyroDirty.delete(c); const rows = []; for (let i = 0; i < GCH; i++) { const r = G[c * GCH + i]; rows.push(r ? r.map(v => Math.round(v * 10) / 10) : null); } return { c, rows }; });
+  for (const { c, rows } of out) {
     await save('gyro', { id: `${CLIP}_${c}`, clip: CLIP, c, rows });
   }
 }
@@ -2111,7 +2110,7 @@ function restoreState() {
 addEventListener('pagehide', saveState); document.addEventListener('visibilitychange', () => { if (document.hidden) saveState(); else checkUpdate(); });
 $('gResume').onclick = () => { $('gResume').hidden = true; gyroStart(); };
 /* new version published? reload by itself (keeps files, time and view), never in the middle of playing or recording */
-const BUILD = '20261227120738';
+const BUILD = '20261227134300';
 { // version label, bottom right, also in full screen: v + date and time of the build (BUILD, stamped by the pre-commit hook)
   const b = BUILD, e = document.createElement('div'); e.id = 'verLbl';
   e.textContent = `v${b.slice(0, 4)}.${b.slice(4, 6)}.${b.slice(6, 8)}-${b.slice(8, 12)}`; e.title = 'Version de l’éditeur (date et heure de publication)';

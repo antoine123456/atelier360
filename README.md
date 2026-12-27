@@ -11,38 +11,18 @@ la cible se déplace sur la sphère et la vue la suit (« suivre la cible »).
 
 ## Version 2 (`v2/`)
 
-Réécriture complète, en petits modules (`v2/js/` : `store` fichiers et enregistrement, `view` vue WebGL, `video`, `controls` HOTAS + pavé + clavier,
-`stick` vue libre / ressort, `track` suivis 🎯, `rec` Rec / boucle / relecture, `timeline`, `notes` annotations, `instruments`, `screens` deux écrans,
-`settings` réglages des manettes). Thème clair / sombre automatique (celui du système).
+**Repartie le 27/12 de la dernière v1** (`index.html` au commit a22ff7d, celle qui marche sur le vrai HOTAS : stabilisation, axes, gaz,
+torsion, bascule, Rec…). La réécriture en modules (v2.01–v2.02) est archivée dans `archive/` : trop d'erreurs déjà réglées en v1 y revenaient.
+Les changements v2 sont ajoutés un par un sur cette base, chacun testé (liste et suite : `v2/idee.md`, ce qui a marché : `REFERENCE.md`).
 
-- **Une seule vidéo** : la vue d'édition (le 360 stabilisé et remis à niveau). Plus de Plan v1 / 360 brut à l'écran, plus de flèches sur les vidéos,
-  plus de clés à poser ni d'itérations ; les clés, scènes et notes déjà dans les fichiers sont gardées telles quelles (le rendu s'en sert toujours).
-- **v2.02 (27/12)** : ⚫ Viseur et ◆ Cible creux comme en v1 ; instruments et annotations à gauche de la vidéo ; bouton « image actuelle »
-  dans le formulaire d'annotation ; stabilisation de la prévisualisation remise comme en v1 (la vidéo reste rendue, minuscule, pour que
-  `requestVideoFrameCallback` donne la rotation de l'image affichée) ; **l'attribution du HOTAS est celle de `v2/hotas-binding.json`** (dans le dépôt : l'attribution v1 réelle ;
-  un changement fait dans les réglages v2 reste un écart local montré en orange, « Copier pour Claude » pour en faire la référence) ;
-  **ST** = début du passage enregistré courant, appui suivant le précédent… et lecture (même sans enregistrement) ; **8** = début du suivant et lecture
-  (lecture / pause : pavé 0, Espace, gaz) ; **12 maintenu 2 s** dans un passage enregistré le supprime (sinon il annule la prise demandée) ;
-  le 2ᵉ écran est une extension de l'éditeur (il n'ouvre aucun fichier) ; schémas du HOTAS X et du pavé numérique. Ce qui a marché : `REFERENCE.md`.
-- **Barre du haut** : v2.02, clip, ⚫ Viseur, projection et champ, vue libre / ressort, **REC** (point rouge + durée) puis la question
-  « Garder la prise ? » (12 court / ⏎ garder · 12 maintenu 2 s avec barre de progression / ⌫ annuler · 11 continuer depuis la fin).
-- **Pastilles discrètes** dans les coins de la vidéo : image et temps, suivi, mode des flèches, gaz / lecture ; les changements de mode passent en bref au centre.
-- **Instruments** (horizon, cap, caméra, forces G) de la vue éditée, masquables (bouton ou I).
-- **Timeline** : temps, mouvement, enregistrement (clic sur la bande verte = sélectionner le passage : Relire / Supprimer… avec confirmation), annotations.
-- **Annotations** (« + Annoter ici », N, ou double-clic sur la ligne Annotations) : Instruction, Coupe (img a → b), Transition, Texte ; glisser pour déplacer.
-  Enregistrées dans `notes` : `{target:'timeline', kind: instruction|cut|transition|text, frame, frame2?, text}` ; `render_atelier.py` les liste.
-- **Deux écrans** : « 2 écrans » ouvre la vidéo seule dans une fenêtre (sur l'autre écran si Chrome le permet), qui reçoit tout de l'éditeur ; cet écran-ci garde la ligne d'état,
-  les instruments, les annotations, le schéma du HOTAS et du pavé avec leurs actions, et la timeline.
-- **Réglages** : le schéma du HOTAS X (gaz à gauche, manche à droite, socle SE ST 11 12) et celui du pavé numérique, l'action écrite à côté de chaque commande
-  (la commande pressée s'allume ; clic = sa liste), une liste d'actions par commande, « inverser » pour les axes, et un petit rectangle par axe qui montre
-  l'entrée en direct (zone morte grise autour du point de repos, trait vert quand l'axe agit). Gardé dans ce navigateur (`atelier360v2:hotas`, `atelier360v2:numpad`).
-- **Gâchette** : un appui = une image, maintenu = répète ; relâcher arrête toujours. Un pas image met les gaz en pause jusqu'à ce qu'on les bouge ;
-  cran d'arrêt des gaz ±20 %. Les gaz en avant lisent la vidéo à cette vitesse (fluide), en arrière image par image.
-- Enregistrement : même fichier qu'avant (`atelier360_<clip>.json` via le serveur du Mac, versions datées), `editor: "v2.02 <build>"`.
-- Clavier : Espace lecture · ← → image (Maj : 1 s) · ↑ ↓ assiette · ⏎ garder · ⌫ annuler · R Rec · E relire · Début / Fin = passage enregistré précédent / suivant ·
-  P projection · S suivi · L libre / ressort · G lignes des skis · N annoter · I instruments · Suppr = supprimer le passage sélectionné.
-
-Page autonome, sans serveur ni compte : rien n'est envoyé, tout reste dans le navigateur (localStorage).
+v2.03 = la v1 +
+- **ST** = début du passage enregistré courant, l'appui suivant le précédent… ; **8** = début du suivant ; les deux lancent la lecture
+  (aussi sans enregistrement). 8 reste « lecture / pause » dans l'attribution enregistrée (partagée avec la v1) : seule la v2 le lit autrement.
+- **12 maintenu 2 s** : annule la prise demandée ; sinon, sur un passage enregistré, le supprime (barre de progression, lâcher = non).
+- L'attribution du HOTAS est celle de `hotas.html` (même navigateur, comme la v1) ; `v2/hotas-binding.json` en garde la copie de référence
+  et la remet dans un navigateur qui n'en a pas.
+- Corrigé (v1 aussi) : un enregistrement qui touchait plusieurs tranches de 10 s pouvait perdre les tranches suivantes à la sauvegarde.
+- Fenêtre vidéo à part (« 2ᵉ écran ») sur son propre canal (`atelier360v2-vue`) : la v1 et la v2 ouvertes en même temps ne se mélangent pas.
 
 ## Utilisation
 

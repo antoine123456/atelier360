@@ -1,96 +1,2251 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Atelier 360</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Atelier 360 v2</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#eef1f5,#0c0f14);--panel:light-dark(#ffffff,#151a22);--line:light-dark(#d7dde6,#262e3a);
+--ink:light-dark(#10141a,#e9edf3);--mute:light-dark(#5b6676,#8d98a8);
+--acc:#ff7a2f;--trv:#ff3b3b;--view:#3d9bff;--up:#29c46b;--cam:light-dark(#10141a,#ffffff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body,button{touch-action:manipulation} /* no double-tap zoom of the page */
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;padding:10px 16px 8px;max-width:1500px;margin:auto}
+.ttl{display:flex;flex-direction:column;line-height:1.15}.ttl .sub{font-size:12px}
+header .bar{flex:1;border:0;background:none;padding:0}
+header .bar button,header .bar select{white-space:nowrap;flex:none}
+h1{font:800 clamp(24px,3.2vw,36px)/1.05 Archivo,sans-serif;margin:0}
+h2{font:600 13px/1.3 Inter,sans-serif;color:var(--mute);margin:0 0 8px}
+.sub{color:var(--mute)}
+#status{margin:6px 0 0}
+main{max-width:1500px;margin:auto;padding:0 16px 32px;display:grid;gap:12px}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:12px}
+@media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}}
+.pane{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px}
+.box{position:relative;width:100%;background:#000;border-radius:6px;overflow:hidden;touch-action:none}
+.box video{display:block;width:100%;height:100%;object-fit:fill;opacity:0}
+.box canvas{position:absolute;inset:0;width:100%;height:100%}
+.shot .box{aspect-ratio:16/9}.orig .box{aspect-ratio:2/1}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute);margin-top:6px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px}
+button,select{font:500 14px Inter,sans-serif;min-height:40px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#111}
+.sep{width:1px;align-self:stretch;background:var(--line);margin:0 4px}
+#tc{font:600 15px/1 ui-monospace,Menlo,monospace;padding:0 8px;white-space:nowrap;flex:none}
+.grow{flex:1}
+#tl{display:block;width:100%;height:100px;background:var(--panel);border:1px solid var(--line);border-radius:10px;cursor:pointer;touch-action:none}
+body[data-tool=arrow] .box canvas,body[data-tool=text] .box canvas{cursor:crosshair}
+.dash{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media(max-width:1000px){.dash{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.g canvas{display:block;width:100%;aspect-ratio:1;max-height:260px}
+.g p{margin:6px 0 0;font-size:13px;color:var(--mute);min-height:2.6em}
+.lists{display:none;position:fixed;z-index:6;right:16px;top:64px;width:min(860px,calc(100vw - 32px));max-height:min(72vh,640px);overflow:auto;
+ grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px;padding:8px;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 36px #0008}
+.lists.open{display:grid}.lists>p{grid-column:1/-1}
+@media(max-width:700px){.lists.open{grid-template-columns:minmax(0,1fr)}}
+.free{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:10px}
+.fvbox{position:relative;background:#000;border-radius:6px;overflow:hidden;aspect-ratio:16/9;align-self:start}
+#fv{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
+#fvo{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+button:disabled{opacity:.4;cursor:default}
+.fvbox{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#joy{display:none;position:absolute;right:14px;bottom:14px;width:112px;height:112px;border-radius:50%;background:#0006;border:2px solid #fff6;touch-action:none;z-index:2}
+body.tab #joy,body.gyro #joy{display:block}
+body.tab:not(.gyro) #joy{width:84px;height:84px;right:8px;bottom:8px}
+#joy i{position:absolute;left:29%;top:29%;width:42%;height:42%;border-radius:50%;background:#fffc;box-shadow:0 1px 4px #0008;pointer-events:none}
+#joy.on{border-color:var(--acc)}
+#gpS{position:absolute;left:8px;top:6px;color:#fff;font-size:12px;text-shadow:0 1px 2px #000;pointer-events:none}
+#fvmsg{position:absolute;inset:auto 8px 8px;color:#fff;font-size:12px;text-shadow:0 1px 2px #000}
+#recBig{display:none;position:absolute;left:50%;top:10%;transform:translateX(-50%);padding:10px 22px;border-radius:12px;background:#000a;color:#ff3b3b;text-align:center;pointer-events:none;z-index:3}
+#recBig b{display:block;font-size:clamp(28px,6vw,64px);letter-spacing:.05em;animation:recBlink 1.2s steps(2) infinite}
+#recBig small{display:block;color:#fff;font-size:14px;margin-top:4px}
+#recBig.asking{pointer-events:auto}#recBig .ask{display:flex;gap:10px;justify-content:center;margin-top:10px}#recBig .ask button{font-size:16px;padding:6px 16px}
+#recBig.warn b{color:#ffd23d;font-size:clamp(18px,3vw,30px);animation:none}
+@keyframes recBlink{50%{opacity:.35}}
+#bigHud{display:none;position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);padding:12px 26px;border-radius:14px;background:#000b;color:#fff;text-align:center;pointer-events:none;z-index:4}
+#bigHud b{display:block;font-size:clamp(26px,5vw,56px)}
+body.viewer #fvHud,body.viewer #joy,body.viewer #gpS{display:none!important}
+#viewHint{position:fixed;z-index:11;left:50%;bottom:6%;transform:translateX(-50%);padding:10px 18px;border-radius:12px;background:#000c;color:#fff;font:15px system-ui;pointer-events:none}
+body.viewfs #viewHint{display:none}
+#bigHud small{display:block;font-size:15px;margin-top:6px;opacity:.85}
+.fvctl{display:flex;flex-direction:column;gap:0;font-size:13px}
+.fvctl .chk{display:flex;gap:6px;color:var(--ink)}
+.fvctl label{display:grid;grid-template-columns:62px minmax(0,1fr) 44px;align-items:center;gap:4px;color:var(--mute);min-height:24px}
+.fvctl label input[type=range]{grid-column:2;grid-row:1;width:100%;accent-color:var(--acc);margin:0}
+.fvctl output{grid-column:3;grid-row:1;text-align:right}
+.fvctl output{font:600 12px ui-monospace,Menlo,monospace;color:var(--ink)}
+.fvctl .pre{display:grid;grid-template-columns:repeat(4,auto);gap:3px;margin:4px 0}
+.fvctl button{min-height:30px;padding:0 6px;font-size:13px}
+#fvKey{background:var(--acc);border-color:var(--acc);color:#111;font-weight:600}
+@media(max-width:700px){.free{grid-template-columns:minmax(0,1fr)}}
+ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px;border:1px solid var(--line);border-radius:8px}
+li .k{font:600 13px ui-monospace,Menlo,monospace;color:var(--acc);background:none;border:0;padding:0 4px;min-height:36px}
+li input{font:16px Inter,sans-serif;width:100%;min-height:38px;border:1px solid transparent;background:transparent;color:var(--ink);border-radius:6px;padding:0 6px}
+li input:hover,li input:focus{border-color:var(--line);background:var(--bg)}
+li .x{min-height:36px;padding:0 10px}
+.empty{color:var(--mute);font-size:14px}
+#pop{position:absolute;z-index:5;display:none;background:var(--panel);border:1px solid var(--acc);border-radius:8px;padding:6px;box-shadow:0 8px 24px #0006}
+#pop input{font:16px Inter,sans-serif;width:240px;min-height:38px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);padding:0 8px}
+.keys{font-size:13px;color:var(--mute)}
+kbd{font:12px ui-monospace,Menlo,monospace;border:1px solid var(--line);border-radius:4px;padding:1px 5px;background:var(--panel)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+/* edit layout (27/12): only the free view; Plan v1 and 360 brut stay as tiny hidden players (the 360 feeds the free view,
+   its frame callback needs a painted video). 🎞 shows them again. One screen: view, timeline, instruments.
+   Two screens (view window open): this screen = controls + instruments + timeline, the video is on the other one. */
+@media(min-width:1000px) and (min-height:620px){
+ body:not(.tab):not(.showv) main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto clamp(120px,20vh,200px);grid-template-areas:"free" "tl" "dash"}
+ body:not(.tab):not(.showv) .stage{position:fixed;left:0;bottom:0;width:64px;height:36px;overflow:hidden;opacity:.01;pointer-events:none;z-index:-1;display:block}
+ body:not(.tab):not(.showv) .stage .pane{padding:0;border:0}
+ body:not(.tab):not(.showv) .stage h2,body:not(.tab):not(.showv) .stage .legend{display:none}
+ body:not(.tab):not(.showv) .shot .box,body:not(.tab):not(.showv) .orig .box{width:64px}
+ body:not(.tab):not(.showv) .dash{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:minmax(0,1fr)}
+ body.dual:not(.tab):not(.showv) main{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr) auto;grid-template-areas:"dash free" "tl tl"}
+ body.dual:not(.tab):not(.showv) .dash{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}
+ body.dual:not(.tab):not(.showv) .free{grid-template-columns:auto;container-type:normal;width:280px;overflow:auto}
+ body.dual:not(.tab):not(.showv) .fvctl{max-height:none;width:auto;columns:auto;display:flex;flex-direction:column;gap:6px;overflow:visible}
+ body.dual:not(.tab):not(.showv) .fvbox{display:none}
+ body.dual:not(.tab):not(.showv) #tl{height:130px}
+ body:not(.tab) #vidB{display:inline-flex;align-items:center}
+}
+
+/* one-screen layout on large screens: videos as wide as possible, panels underneath */
+@media(min-width:1000px) and (min-height:620px){
+@media(max-width:1560px){.ttl .sub{display:none}}
+@media(max-width:1500px){header .bar .lb{display:none}header .bar button{padding:0 7px}} /* narrower screens: icons only, so the right-hand buttons stay in view */
+header .bar{gap:4px}header .bar .sep{margin:0 1px}#tc{font-size:13px;padding:0 4px}
+.ttl .sub{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:root{--W:calc(100vw - 72px);--H:calc(100dvh - 480px)}
+body{height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+header{max-width:none;width:100%;padding:6px 16px 6px;flex-wrap:nowrap}
+h1{font-size:20px}
+header .bar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+main{flex:1;min-height:0;max-width:none;width:100%;padding:0 16px 10px;gap:8px;
+ grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);
+ grid-template-rows:auto auto minmax(0,1fr);
+ grid-template-areas:"stage stage" "tl tl" "dash free"}
+.stage{grid-area:stage;display:flex;justify-content:center;gap:8px}
+.pane{padding:8px}
+.shot .box{width:min(calc(var(--W)*16/34),calc(var(--H)*16/9))}
+.orig .box{width:min(calc(var(--W)*18/34),calc(var(--H)*2))}
+h2{margin-bottom:5px}
+.legend{margin-top:4px}
+button,select{min-height:34px;padding:0 9px}
+#tl{grid-area:tl;height:92px}
+.dash{grid-area:dash;min-height:0;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr));gap:8px}
+.g{container-type:size;min-height:0;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);column-gap:10px;padding:6px 8px}
+.g canvas{grid-row:1/3;height:calc(100cqh - 2px);width:auto;aspect-ratio:1;max-height:none;max-width:55cqw}
+.g h2{margin:2px 0 4px}
+.g p{font-size:12px;line-height:1.35;min-height:0;margin:0;overflow:hidden}
+.free{grid-area:free;min-height:0;container-type:size;grid-template-columns:minmax(0,1fr) auto}
+.fvbox{height:auto;width:min(100%,calc((100cqh - 2px)*16/9));max-width:100%;justify-self:center;align-self:center} /* stays 16:9 when the controls take the room */
+.fvctl{overflow:auto;min-height:0;max-height:calc(100cqh - 2px);width:250px}
+@container (max-height:380px){ /* short row: the controls go on two columns instead of falling out of view */
+ .fvctl{display:block;columns:2;column-gap:14px;width:470px;overflow:hidden}
+ .fvctl>*{break-inside:avoid}
+ .fvctl>button,.fvctl>.pre{width:100%}
+ .fvctl>button{margin:2px 0}
+}
+main>p.keys{display:none}
+}
+/* tablet mode: small buttons and gauges, free view large */
+body.tab .lb,body.tab .ttl,body.tab .stage h2,body.tab .legend,body.tab .g h2,body.tab .g p,body.tab .fvctl h2,body.tab main>p.keys{display:none}
+body.tab header{max-width:none;width:100%;padding:4px 8px;flex-wrap:nowrap}
+body.tab header .bar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:4px}
+body.tab header button,body.tab header select{min-height:36px;min-width:36px;padding:0 7px;font-size:13px}
+body.tab .bar .sep{margin:0}body.tab #tc+.sep{display:none}body.tab .bar #tc{order:-1;padding:0 6px 0 8px}
+#fvPlay:empty{display:none}#fvPlay{display:flex;gap:3px}
+body.tab #fvPlay button{min-width:34px;padding:0 4px;white-space:nowrap}
+body.tab #fvPlay #play{min-width:46px;background:var(--ink);border-color:var(--ink);color:var(--bg)}
+header .chk{display:flex;align-items:center;gap:6px;flex:none;font-size:13px;white-space:nowrap;padding:0 4px}
+#fvTools{display:contents}body.tab #fvTools{display:flex;gap:3px}body.tab #fvTools button{min-width:34px;padding:0 5px}body.tab #tc{font-size:12px;padding:0 2px}
+body.tab main{max-width:none;width:100%;padding:0 8px 8px;gap:6px;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-template-areas:"free" "stage" "tl" "dash"}
+body.tab .pane{padding:4px}
+body.tab .stage{grid-area:stage;display:grid;grid-template-columns:minmax(0,16fr) minmax(0,18fr);gap:6px}
+body.tab .shot .box,body.tab .orig .box{width:100%}
+body.tab #tl{grid-area:tl;height:92px}
+body.tab .dash{grid-area:dash;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:none;gap:6px}
+body.tab .g{container-type:normal;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3px}
+body.tab .g canvas{width:min(100%,100px);height:auto;max-width:none}
+body.tab .g::after{content:attr(data-t);font-size:11px;line-height:13px;color:var(--mute)}
+body.tab .free{grid-area:free;container-type:normal;display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+body.tab .fvbox{width:100%;height:auto;max-width:none;justify-self:center}
+body.tab .fvctl{display:flex;flex-flow:row wrap;gap:2px 8px;align-items:center;justify-content:space-between;font-size:12px;max-height:none;overflow:visible}
+body.tab .fvctl::before{content:'';order:1;flex:0 0 100%}
+body.tab #gyroB{order:2;min-height:36px}
+body.tab .fvctl label{order:2;flex:1 1 16%;grid-template-columns:minmax(0,1fr) auto;gap:0 4px;min-height:36px}
+body.tab .fvctl label output{grid-column:2;grid-row:1;font-size:11px}
+body.tab .fvctl label input[type=range]{grid-column:1/-1;grid-row:2;height:20px}
+body.tab .fvctl .pre{display:flex;gap:3px;margin:0}body.tab .fvctl .pre button{font-size:12px;padding:0 5px}
+body.tab .fvctl button{min-height:36px}
+@media(min-aspect-ratio:13/10){
+body.tab .bar .tr{order:3}
+body.tab{--h:calc(100dvh - 156px);height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+body.tab main{flex:1;min-height:0;grid-template-columns:min(34vw,calc((var(--h) - 26px)/1.0625 - 6px)) minmax(0,1fr) 80px;grid-template-rows:minmax(0,1fr) 92px;grid-template-areas:"stage free dash" "tl tl tl"}
+body.tab .stage{grid-template-columns:minmax(0,1fr);align-content:space-between;min-height:0}
+body.tab .dash{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(4,minmax(0,1fr));min-height:0}
+body.tab .g canvas{width:min(100%,calc((var(--h) - 18px)/4 - 22px))}
+body.tab .free{container-type:size;grid-template-rows:minmax(0,1fr) auto;min-height:0}
+body.tab .fvbox{align-self:center;aspect-ratio:auto}
+}
+
+#loader{position:fixed;inset:0;z-index:20;background:var(--bg);display:none;align-items:center;justify-content:center;padding:16px}
+#loader.open{display:flex}
+.lbox{max-width:560px;width:100%}.lbox h1{font-size:32px;margin-bottom:10px}.lbox p{color:var(--mute)}.lbox b,.lbox code{color:var(--ink)}
+.pick,.imp{display:inline-flex;align-items:center;min-height:52px;padding:0 20px;border-radius:12px;background:var(--acc);color:#111;font-weight:600;cursor:pointer;margin:8px 0}
+.imp{min-height:34px;padding:0 10px;border-radius:8px;font-size:14px;background:var(--bg);color:var(--ink);border:1px solid var(--line);margin:0}
+.small{font-size:14px}.small a{color:var(--view)}
+#lmsg{color:var(--trv)!important}
+#gyroUI{display:none}
+#itDlg{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;max-width:min(440px,calc(100vw - 32px))}
+#itDlg::backdrop{background:#0008}#itDlg label.chk{display:block;margin:4px 0}#itDlg button.pri{background:var(--acc);border-color:var(--acc);color:#111}
+#itSel{max-width:150px}
+/* free view full screen (F), with or without the HUD (H) */
+#fvHud{display:none}
+body.fvfull .free{container-type:normal!important;contain:none!important}
+body.fvfull .free .fvbox{position:fixed;z-index:9;inset:0;margin:auto;width:min(100vw,calc(100dvh*16/9));height:auto;max-width:none;aspect-ratio:16/9;border-radius:0}
+body.fvfull::after{content:'';position:fixed;inset:0;background:#000;z-index:8}
+body.fvfull #fvHud{display:flex;position:fixed;z-index:10;top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));gap:8px;transition:opacity .4s}
+body.fvfull #fvHud button{min-width:48px;min-height:44px;border-radius:12px;background:#000a;border:1px solid #fff4;color:#fff;font-size:16px}
+body.fvfull #fvTc{display:block;position:fixed;z-index:10;left:50%;transform:translateX(-50%);top:calc(10px + env(safe-area-inset-top));color:#fff;font:600 15px ui-monospace,monospace;text-shadow:0 1px 3px #000}
+#fvTc{display:none}
+body.fvfull.nohud #fvo,body.fvfull.nohud #gpS,body.fvfull.nohud #fvmsg,body.fvfull.nohud #joy,body.fvfull.nohud #fvTc{display:none!important}
+body.fvfull.nohud #fvHud{opacity:0}body.fvfull.nohud.hudpeek #fvHud{opacity:1}
+#gResume{position:fixed;z-index:15;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);min-height:56px;padding:0 22px;border-radius:28px;background:var(--acc);border:0;color:#111;font-size:18px;font-weight:600;box-shadow:0 6px 20px #0008}
+#gResume[hidden]{display:none}
+body.gyro .free{container-type:normal!important;contain:none!important}
+body.gyro #gyroUI{display:block;position:fixed;inset:0;z-index:8;pointer-events:none}
+body.gyro .free .fvbox{position:fixed;z-index:7;inset:0 calc(var(--rail) + env(safe-area-inset-right)) 0 env(safe-area-inset-left);margin:auto;width:min(calc(100vw - var(--rail) - env(safe-area-inset-right) - env(safe-area-inset-left)),calc(100dvh*16/9));height:auto;max-width:none;aspect-ratio:16/9;border-radius:0}
+body{--rail:150px}
+body.gyro::before{content:'';position:fixed;inset:0;background:#000;z-index:6}
+#gyroUI .grail{position:absolute;top:calc(8px + env(safe-area-inset-top));bottom:calc(8px + env(safe-area-inset-bottom));right:calc(6px + env(safe-area-inset-right));display:flex;gap:8px;pointer-events:auto}
+#gyroUI .gcol{display:flex;flex-direction:column;gap:6px;width:74px}
+#gyroUI .gcol button{flex:1 1 0;min-height:0;width:100%;border-radius:12px;background:#000b;border:1px solid #fff4;color:#fff;font-size:18px;padding:0 4px;line-height:1.05;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+#gyroUI .gcol .grow{flex:1 1 0;display:flex;gap:4px;min-height:0}#gyroUI .gcol .grow button{flex:1;height:100%;padding:0}
+#gyroUI .gcol button:active{background:#fff3}
+#gyroUI button[aria-pressed=true]{background:#d22;border-color:#f66}
+#gyroUI #gPlay{flex-grow:1.8;background:var(--acc);border-color:var(--acc);color:#111;font-size:26px}
+#gyroUI #gSmooth,#gyroUI #gStep,#gyroUI #gGain{font-size:13px}
+#gyroUI #gZero,#gyroUI #gKey{font-size:24px}
+#gFov{position:relative;width:60px;border-radius:14px;background:#000b;border:1px solid #fff4;touch-action:none;overflow:hidden;-webkit-user-select:none;user-select:none}
+#gFov .fill{position:absolute;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--acc) 55%,transparent)}
+#gFov .thumb{position:absolute;left:6px;right:6px;height:8px;margin-top:-4px;border-radius:4px;background:#fff;box-shadow:0 0 0 2px #0008}
+#gFov .lab{position:absolute;left:0;right:0;text-align:center;color:#fff;font-size:22px;text-shadow:0 1px 2px #000;pointer-events:none}
+#gFov .val{top:50%;margin-top:-9px;font-size:13px}
+#gFov.drag{border-color:var(--acc)}
+#gMsg{position:absolute;left:12px;top:12px;color:#fff;font-size:14px;text-shadow:0 1px 3px #000}
+/* ---------- phone (iPhone…) ---------- */
+#vidB{display:none}
+#toolStat{display:none;margin:0 0 6px;padding:6px 8px;border-radius:8px;background:var(--panel2,#0001);font-size:13px;line-height:1.35;min-height:2.7em}
+body.dual #toolStat{display:block}
+#toolStat b{color:#ff3b3b}
+body.phone #vidB{display:inline-flex;align-items:center}
+body.phone{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+body.tab.phone #tabB,body.tab.phone #showAll,body.tab.phone #marks,body.tab.phone #color,body.tab.phone .dash{display:none}
+body.tab.phone:not(.showv) .stage{display:grid;position:fixed;left:0;top:0;width:4px;height:4px;overflow:hidden;opacity:0;pointer-events:none} /* hidden but still decoding: the free view reads the 360 video */
+body.tab.phone.showv .stage{display:grid;grid-template-columns:minmax(0,16fr) minmax(0,18fr)}
+body.tab.phone main{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-template-areas:"free" "tl" "stage";padding:0 6px calc(8px + env(safe-area-inset-bottom));gap:6px}
+body.tab.phone #tl{height:84px}
+body.tab.phone .fvctl label{flex:1 1 40%;min-height:44px}
+body.tab.phone .fvctl input[type=range]{height:28px}
+body.tab.phone #fvPlay{width:100%;justify-content:space-between}
+body.tab.phone #fvPlay button,body.tab.phone #fvTools button{min-height:44px;min-width:42px;font-size:15px}
+body.tab.phone #fvPlay #play{min-width:58px}
+body.tab.phone header button,body.tab.phone header select{min-height:40px;min-width:40px}
+body.tab.phone .fvctl .pre{flex:1 1 100%;justify-content:space-between}body.tab.phone .fvctl .pre button{flex:1;min-height:40px}
+body.tab.phone #gyroB{flex:1 1 100%;min-height:48px;font-size:16px;background:var(--acc);border-color:var(--acc);color:#111;font-weight:600}
+body.tab.phone .lists{top:calc(52px + env(safe-area-inset-top));right:6px;left:6px;width:auto}
+@media(orientation:landscape){
+body.tab.phone{height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+body.tab.phone header{padding:2px 6px}
+body.tab.phone main{flex:1;min-height:0;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) 64px;grid-template-areas:"free" "tl"}
+body.tab.phone.showv .stage{position:fixed;left:0;top:0;width:4px;height:4px;overflow:hidden;opacity:0;pointer-events:none}
+body.tab.phone #fvPlay{flex-wrap:wrap;justify-content:flex-start}body.tab.phone #fvPlay button{min-width:40px}
+body.tab.phone #tl{height:64px}
+body.tab.phone .free{container-type:normal;display:grid;grid-template-columns:minmax(0,1fr) 250px;grid-template-rows:minmax(0,1fr);min-height:0;align-items:center}
+body.tab.phone .fvctl{max-height:100%;overflow-y:auto;align-self:stretch;align-content:flex-start}
+body.tab.phone .fvctl label{flex:1 1 100%;min-height:38px}
+}
+#gMsg{left:calc(12px + env(safe-area-inset-left))!important;top:calc(12px + env(safe-area-inset-top))!important;max-width:55vw}
+@media(orientation:portrait){body.gyro.phone #gyroUI::after{content:'↻ Tournez le téléphone en paysage';position:absolute;left:0;right:0;top:40%;text-align:center;color:#fff;font-size:20px;text-shadow:0 1px 3px #000}}
+#help{position:fixed;z-index:6;right:16px;top:56px;display:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 16px;box-shadow:0 10px 30px #0007;max-width:min(420px,calc(100vw - 32px))}
+#help table{border-collapse:collapse;font-size:14px}#help td{padding:3px 8px 3px 0;vertical-align:top}
+#help.open{display:block;max-height:calc(100dvh - 72px);overflow:auto}
+</style>
 </head>
 <body>
-<header id="top">
-  <strong class="brand">Atelier 360</strong>
-  <span id="ver" class="ver">v2.02</span>
-  <span id="clip" class="mutet"></span>
-  <span class="sep"></span>
-  <span class="tb"><span class="dotV" aria-hidden="true"></span><span id="tbAim">Viseur : au centre</span></span>
-  <span class="mutet">·</span><span id="tbProj" class="tb">Normale 80°</span>
-  <span class="mutet">·</span><span class="tb"><span id="tbLibreIc" class="libreIc" aria-hidden="true"></span><span id="tbLibre">Vue libre</span></span>
-  <span class="grow"></span>
-  <span id="rec" class="rec" hidden></span>
-  <button id="instB" class="btn on" type="button" aria-pressed="true">Instruments</button>
-  <button id="dualB" class="btn" type="button" title="Ouvrir la vidéo dans une fenêtre à part (autre écran)">2 écrans</button>
-  <button id="setB" class="btn" type="button">Réglages</button>
+<header>
+  <div class="ttl"><h1>Atelier 360</h1><span class="sub" id="what">Chargement…</span></div>
+  <div class="bar" role="toolbar" aria-label="Lecture et outils">
+    <button class="tr" id="play" title="Lecture / pause (espace)">▶<span class="lb"> Lire</span></button>
+    <button class="tr" id="b1s" title="−1 s (Maj+← ou J)">−1s</button>
+    <button class="tr" id="b1f" title="Image précédente (←)">◀</button>
+    <button class="tr" id="f1f" title="Image suivante (→)">▶</button>
+    <button class="tr" id="f1s" title="+1 s (Maj+→ ou L)">+1s</button>
+    <button class="tr" id="kPrev" title="Clé de caméra précédente" aria-label="Clé précédente">‹◆</button>
+    <button class="tr" id="kNext" title="Clé de caméra suivante" aria-label="Clé suivante">◆›</button>
+    <button class="tr" id="kDel" title="Supprimer la clé de cette image" aria-label="Supprimer la clé de cette image" disabled>◆✕</button>
+    <span class="tr" id="tc">0:00.00 · img 0</span>
+    <span class="sep"></span>
+    <span id="fvTools">
+    <button id="tSel" aria-pressed="true" title="Clic : sélectionner, déplacer, modifier (Échap ou V)"><svg width="13" height="15" viewBox="0 0 13 15" aria-hidden="true" style="vertical-align:-2px"><path d="M1 1v11l3-3 2 5 2-1-2-5h5z" fill="currentColor"/></svg><span class="lb"> Clic</span></button>
+    <button id="tArrow" aria-pressed="false" title="Dessiner une flèche (A)">↗<span class="lb"> Flèche</span></button>
+    <button id="tText" aria-pressed="false" title="Ajouter une note (T)">✎<span class="lb"> Note</span></button>
+    <button id="aimB" aria-pressed="false" title="Viser : déplacer la cible (cercle noir) et poser une clé à cette image">⌖<span class="lb"> Viser</span></button>
+    </span>
+    <select id="color" aria-label="Couleur">
+      <option value="#ff7a2f">Orange</option><option value="#ffe14d">Jaune</option>
+      <option value="#3d9bff">Bleu</option><option value="#ff3b3b">Rouge</option><option value="#ffffff">Blanc</option>
+    </select>
+    <span class="sep"></span>
+    <button id="mIn" title="Début de scène (I)">[<span class="lb"> Début</span></button>
+    <button id="mOut" title="Fin de scène (O)"><span class="lb">Fin </span>]</button>
+    <span class="grow"></span>
+    <select id="itSel" aria-label="Itération" title="Itération : chaque itération garde ses propres clés, notes, scènes et suivis"></select>
+    <button id="itNew" title="Nouvelle itération : repartir de zéro ou garder clés, notes, scènes…" aria-label="Nouvelle itération">＋</button>
+    <button id="wipeB" title="Tout supprimer : clés, notes, scènes et suivis de cette itération">🗑</button>
+    <button id="listsB" aria-expanded="false" title="Notes, scènes et clés de caméra">☰ Notes</button>
+    <button id="showAll" aria-pressed="false" title="Montrer les notes de toutes les images">Toutes</button>
+    <button id="marks" aria-pressed="true" title="Repères sur le 360">Repères</button>
+    <button id="tabB" aria-pressed="false" title="Mode tablette : tout sur un écran, compteurs et boutons réduits">Tablette</button>
+    <button id="vidB" aria-pressed="false" title="Afficher aussi le Plan v1 et le 360 brut (ancienne disposition)">🎞</button>
+    <button id="openB" title="Ouvrir un autre plan">📂</button>
+    <button id="helpB" aria-expanded="false" title="Raccourcis clavier (?)">?</button>
+  </div>
 </header>
-<div id="state" class="state" aria-live="polite"></div>
-<main id="main">
-  <aside id="side">
-    <div id="instBox">
-      <div class="row between"><span class="lab">Instruments · vue éditée</span><button id="instHide" class="btn sm" type="button">Masquer</button></div>
-      <div class="inst">
-        <figure><canvas id="g1"></canvas><figcaption><span class="lab">Horizon</span><span id="p1"></span></figcaption></figure>
-        <figure><canvas id="g2"></canvas><figcaption><span class="lab">Cap</span><span id="p2"></span></figcaption></figure>
-        <figure><canvas id="g3"></canvas><figcaption><span class="lab">Caméra</span><span id="p3"></span></figcaption></figure>
-        <figure><canvas id="g4"></canvas><figcaption><span class="lab">Forces G</span><span id="p4"></span></figcaption></figure>
+<main>
+  <section class="stage">
+    <div class="pane shot">
+      <h2>Plan monté (video1)</h2>
+      <div class="box" id="bshot"><video id="vshot" poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" playsinline preload="auto"></video><canvas id="cshot"></canvas></div>
+    </div>
+    <div class="pane orig">
+      <h2>360 d'origine, même instant</h2>
+      <div class="box" id="borig"><video id="vorig" poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" playsinline muted preload="auto"></video><canvas id="corig"></canvas></div>
+      <div class="legend">
+        <span><i class="dot" style="background:var(--trv)"></i>direction de déplacement (estimée)</span>
+        <span><i class="dot" style="background:var(--view)"></i>où regarde le plan</span>
+        <span><i class="dot" style="background:var(--up)"></i>haut (gravité)</span>
+        <span><i class="dot" style="background:#000;box-shadow:0 0 0 1px #fff8"></i>consigne de visée</span>
       </div>
     </div>
-    <div id="pads" class="pads">
-      <div class="pad"><span class="lab">HOTAS · boutons attribués</span><div id="hotasFig" class="hotasFig"></div></div>
-      <div class="pad np"><span class="lab">Pavé numérique</span><div id="npFig" class="npFig"></div><div class="mutet small">Clavier : Espace lecture · ← → image (⇧ : 1 s) · R Rec · ⏎ garder · ⌫ annuler la prise · N annoter</div></div>
-    </div>
-    <div class="notesBox">
-      <div class="row between"><span class="lab">Annotations</span><button id="noteAdd" class="btn sm" type="button">+ Annoter ici</button></div>
-      <form id="noteForm" class="noteForm" hidden>
-        <div class="row"><select id="nfKind" aria-label="Type d’annotation"><option value="instruction">Instruction</option><option value="cut">Coupe</option><option value="transition">Transition</option><option value="text">Texte</option></select>
-          <label class="small">img <input id="nfF" type="number" min="0" step="1" aria-label="Image de début"></label><button id="nfNow" class="btn sm" type="button" title="Mettre l’image affichée">image actuelle</button>
-          </div>
-        <div id="nfF2L" class="row"><label class="small">jusqu’à img <input id="nfF2" type="number" min="0" step="1" aria-label="Image de fin"></label><button id="nfNow2" class="btn sm" type="button" title="Mettre l’image affichée comme fin de la coupe">image actuelle</button></div>
-        <input id="nfText" placeholder="Ce qu’il faut faire ici (post-traitement, coupe, transition…)" aria-label="Texte de l’annotation">
-        <div class="row end"><button id="nfDel" class="btn sm" type="button" hidden>Supprimer</button><button id="nfCancel" class="btn sm" type="button">Annuler</button><button class="btn sm pri" type="submit">Enregistrer</button></div>
-      </form>
-      <ul id="noteList" class="noteList"></ul>
-    </div>
-  </aside>
-  <section id="stage" aria-label="Vue d’édition">
-    <canvas id="fv"></canvas><canvas id="fvo" aria-hidden="true"></canvas>
-    <div class="chips tl"><span id="chTc" class="chip mono">img 0 · 00:00,00</span></div>
-    <div class="chips tr"><span id="chRecV" class="chip recChip" hidden></span><span id="chTrk" class="chip"><span class="dia" aria-hidden="true"></span><span id="chTrkT">Suivi : libre</span></span></div>
-    <div class="chips bl"><span id="chHat" class="chip">Flèches : image</span><span id="chView" class="chip" hidden></span></div>
-    <div class="chips br"><span id="chThr" class="chip mono">gaz ■ arrêt</span></div>
-    <div id="toast" class="chip toast" hidden></div>
-    <div id="hint" class="hint" hidden></div>
   </section>
+
+
+  <canvas id="tl" aria-label="Timeline : scènes, notes, forces G latérales" title="Raccourcis : espace lecture · ←/→ image · Maj+←/→ seconde · A flèche · T note · I/O début/fin de scène · Échap annuler"></canvas>
+
+  <section class="dash" aria-label="Instruments">
+    <div class="pane g" data-t="Horizon"><h2>Horizon de la caméra</h2><canvas id="g1"></canvas><p id="p1"></p></div>
+    <div class="pane g" data-t="Cap"><h2>Cap, vu de dessus (déplacement en haut)</h2><canvas id="g2"></canvas><p id="p2"></p></div>
+    <div class="pane g" data-t="Champ"><h2>Caméra virtuelle du plan</h2><canvas id="g3"></canvas><p id="p3"></p></div>
+    <div class="pane g" data-t="Forces G"><h2>Forces G</h2><canvas id="g4"></canvas><p id="p4"></p></div>
+  </section>
+
+  <section class="pane free" aria-label="Vue libre">
+    <div class="fvbox"><canvas id="fv" aria-label="Vue libre du 360 : glisser pour orienter, molette pour zoomer"></canvas><canvas id="fvo"></canvas><span id="gpS"></span><span id="fvmsg"></span><div id="recBig" aria-live="polite"></div><div id="bigHud" aria-live="polite"></div><div id="joy" role="application" aria-label="Joystick : tourner la vue (le doigt hors du cercle continue de tourner)"><i></i></div></div>
+    <div class="fvctl">
+      <p id="toolStat" aria-live="polite"></p>
+      <h2 title="Glisser pour orienter, molette pour le champ">Vue libre</h2>
+      <label class="chk"><input type="checkbox" id="fvFollow" checked> suivre le plan</label>
+      <label class="chk"><input type="checkbox" id="fvTarget"> suivre l’enregistrement</label>
+      <button id="gyroB" title="Mode gyroscope : bouger la tablette pour cadrer, et enregistrer ce suivi">📱 Gyroscope</button>
+      <label>Cap <output id="oH"></output><input type="range" id="sH" min="-180" max="180" step="1"></label>
+      <label>Assiette <output id="oP"></output><input type="range" id="sP" min="-90" max="90" step="1"></label>
+      <label>Roulis <output id="oR"></output><input type="range" id="sR" min="-60" max="60" step="1"></label>
+      <label>Champ <output id="oF"></output><input type="range" id="sF" min="20" max="300" step="1"></label>
+      <label>Projection <output id="oD"></output><input type="range" id="sD" min="0" max="1" step="0.01"></label>
+      <span id="fvPlay"></span>
+      <div class="pre"><button data-p="flat">Plat</button><button data-p="fish">Fisheye</button><button data-p="planet">Planète</button><button data-p="tunnel">Tunnel</button></div>
+      <button id="trkB" title="Suivi d’un point d’intérêt (S) : libre → tête → mouvement → skis → pente → regard → personne. Les rotations se font autour de ce point">🎯 Suivi : libre</button>
+      <button id="skiB" aria-pressed="false" title="Lignes parallèles sur la neige dans l’axe des skis (G)">⫽ Lignes des skis</button>
+      <button id="replayB" title="Lire la vidéo avec le suivi enregistré (clés + gyroscope / Rec HOTAS)">▶ Lire le suivi</button>
+      <button id="fvFullB" title="Vue libre en plein écran (F) ; H : avec ou sans informations">⛶ Plein écran</button>
+      <button id="fv2B" title="Ouvrir la vue libre dans une fenêtre à part, sur le 2ᵉ écran ; les outils restent ici (Maj+F)">🖥 2ᵉ écran</button>
+      <button class="tr" id="fvKey" title="Enregistrer cette vue comme clé de caméra à cette image (C)">＋ Clé ici</button>
+    </div>
+  </section>
+
+  <section class="lists" id="lists" aria-label="Notes, scènes et clés">
+    <div class="pane"><h2>Notes sur images clés</h2><ul id="lNotes"></ul></div>
+    <div class="pane"><h2>Scènes à couper</h2><ul id="lScenes"></ul><p class="keys" id="pending"></p>
+      <h2 style="margin-top:10px">Clés de caméra (vue libre)</h2><ul id="lKeys"></ul>
+      <p class="keys">Suivi gyroscope : <span id="gInfo">aucun</span> <button id="gClear">Effacer le suivi</button></p></div>
+    <p class="keys"><button id="expB">⇩ Exporter les notes (.json)</button> <label class="imp">⇧ Importer<input type="file" id="impF" accept="application/json,.json" hidden></label></p>
+    <p class="keys" id="status">…</p>
+  </section>
+  <p class="keys"><kbd>?</kbd> tous les raccourcis · <kbd>1</kbd> début · <kbd>espace</kbd> lecture · <kbd>←</kbd><kbd>→</kbd> image · <kbd>Maj</kbd>+<kbd>←</kbd><kbd>→</kbd> seconde · <kbd>A</kbd> flèche · <kbd>T</kbd> note · <kbd>I</kbd>/<kbd>O</kbd> début/fin de scène · <kbd>Échap</kbd> outil clic (sélectionner, déplacer). Direction de déplacement : estimée par le flux optique de l'image (expérimental), pas par l'accéléromètre.</p>
 </main>
-<footer id="tl">
-  <div class="tlLabs"><span class="lab">Temps</span><span class="lab">Mouvement</span><span class="lab">Enregistrement</span><span class="lab">Annotations</span></div>
-  <canvas id="tlc" aria-label="Timeline : cliquer pour aller à une image, sur la bande verte pour sélectionner un passage enregistré"></canvas>
-  <div id="selBar" class="selBar" hidden><span id="selTxt"></span><button id="selPlay" class="btn sm" type="button">Relire</button><button id="selDel" class="btn sm" type="button">Supprimer ce passage…</button><button id="selClose" class="btn sm" type="button" aria-label="Désélectionner">✕</button></div>
-</footer>
-<div id="status" class="status"></div>
-
-<section id="settings" hidden aria-label="Réglages des manettes">
-  <header class="setTop"><strong class="brand">Atelier 360</strong><span class="ver">v2.02</span><span class="setT">Réglages des manettes</span><span class="grow"></span>
-    <button id="setCopy" class="btn" type="button">Copier pour Claude</button><button id="setDef" class="btn" type="button">Revenir à la référence</button><button id="setClose" class="btn pri" type="button">Retour à l’éditeur</button></header>
-  <div class="setBody">
-    <section class="panel grow1"><div class="row between"><span class="lab">HOTAS · Thrustmaster T.Flight HOTAS X</span><span id="setConn" class="small"></span></div>
-      <div id="setSrc" class="small mutet"></div>
-      <div id="setFig" class="setFig"></div>
-      <div class="setCols"><div class="setCol"><span class="lab">Manette des gaz</span><div id="setThr" class="setCol"></div></div><div class="setCol"><span class="lab">Manche et socle</span><div id="setStk" class="setCol"></div></div></div>
-      <div class="mutet small">Cliquez une commande sur le dessin pour choisir son action. Rectangle : zone grise = zone morte autour du point de repos appris · trait = position actuelle (vert quand elle agit). La commande pressée s’allume en bleu. HOME, PRESET et MAPPING ne sont pas vus par le navigateur.</div></section>
-    <section class="panel npSet"><span class="lab">Pavé numérique</span><div id="setNpFig" class="setNpFig"></div><div id="setNp" class="setNp"></div></section>
+<div id="help" role="dialog" aria-label="Raccourcis clavier"><table>
+<tr><td><kbd>espace</kbd> <kbd>K</kbd></td><td>lecture / pause</td></tr>
+<tr><td><kbd>1</kbd> <kbd>Début</kbd> · <kbd>0</kbd> <kbd>Fin</kbd></td><td>aller au début / à la fin</td></tr>
+<tr><td><kbd>2</kbd>…<kbd>9</kbd></td><td>aller à 10 %…80 % de la vidéo</td></tr>
+<tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>image précédente / suivante</td></tr>
+<tr><td><kbd>Maj</kbd>+<kbd>←</kbd> <kbd>→</kbd> · <kbd>J</kbd> <kbd>L</kbd></td><td>−1 s / +1 s</td></tr>
+<tr><td><kbd>↑</kbd> <kbd>↓</kbd></td><td>note précédente / suivante</td></tr>
+<tr><td><kbd>G</kbd></td><td>lignes parallèles sur la neige dans l’axe des skis</td></tr>
+<tr><td><kbd>P</kbd></td><td>projection suivante : plat → fisheye → planète → tunnel (Maj+P en arrière)</td></tr>
+<tr><td><kbd>S</kbd></td><td>suivi : libre → tête → mouvement → skis → pente → regard → personne (les rotations restent autour du point)</td></tr>
+<tr><td><kbd>F</kbd> · <kbd>H</kbd></td><td>vue libre en plein écran · informations à l’écran ou non</td></tr>
+<tr><td>deux doigts sur la timeline</td><td>faire défiler la vidéo</td></tr>
+<tr><td><kbd>Échap</kbd> · <kbd>V</kbd></td><td>outil clic : cliquer une flèche ou une note pour la sélectionner, la glisser pour la déplacer (bouts de flèche : les tirer), double-clic pour changer le texte</td></tr>
+<tr><td><kbd>Suppr</kbd> <kbd>⌫</kbd></td><td>supprimer la flèche, la note ou la scène sélectionnée</td></tr>
+<tr><td>timeline</td><td>clic sur un titre : aller à la note · glisser les barres de début / fin d’une scène pour les déplacer</td></tr>
+<tr><td><kbd>A</kbd> · <kbd>T</kbd></td><td>outil flèche · outil note</td></tr>
+<tr><td>double-clic sur la timeline</td><td>note dans la timeline (ou outil note + clic)</td></tr>
+<tr><td><kbd>I</kbd> · <kbd>O</kbd></td><td>début / fin de scène (fin sans début : depuis le début)</td></tr>
+<tr><td><kbd>Échap</kbd></td><td>annuler l’outil, fermer</td></tr>
+<tr><td><kbd>‹◆</kbd> <kbd>◆›</kbd></td><td>clé de caméra précédente / suivante</td></tr>
+<tr><td><kbd>◆✕</kbd></td><td>supprimer la clé de cette image ; ↶ pendant 5 s pour annuler</td></tr>
+<tr><td>bouton ⌖</td><td>pose une clé à cette image et permet de déplacer la cible (cercle noir) : glisser ou toucher dans la vue libre. La clé se met à jour toute seule. ⌖ à nouveau ou <kbd>Échap</kbd> pour finir</td></tr>
+<tr><td>vue libre au doigt</td><td>glisser pour tourner, pincer pour réduire ou agrandir le champ</td></tr>
+<tr><td colspan="2"><b>Manette</b></td></tr>
+<tr><td>stick droit</td><td>tourner la vue libre : haut, bas, gauche, droite</td></tr>
+<tr><td>stick gauche</td><td>↔ incliner l’horizon (roulis) · ↕ zoom</td></tr>
+<tr><td><kbd>R2</kbd> · <kbd>L2</kbd></td><td>avancer / reculer, plus vite si on appuie plus fort</td></tr>
+<tr><td><kbd>R1</kbd> · <kbd>L1</kbd></td><td>image suivante / précédente</td></tr>
+<tr><td>croix <kbd>←</kbd> <kbd>→</kbd></td><td>clé de caméra ou commentaire précédent / suivant</td></tr>
+<tr><td><kbd>△</kbd></td><td>ajouter un commentaire à cette image ; <kbd>△</kbd> ou <kbd>✕</kbd> valide (même vide), <kbd>○</kbd> annule</td></tr>
+<tr><td><kbd>Start</kbd></td><td>lecture / pause</td></tr>
+<tr><td><kbd>Select</kbd></td><td>comme le bouton ⌖ ; le stick gauche déplace la cible</td></tr>
+</table></div>
+<div id="loader" role="dialog" aria-label="Ouvrir un plan">
+  <div class="lbox">
+    <h1>Atelier 360</h1>
+    <p>Choisissez les 4 fichiers d’un plan, ensemble : <b>data.json</b>, <b>orient.json</b>, la vidéo 360 <b>orig….mp4</b> et le plan monté <b>shot….mp4</b> (produits par <code>editor_data.py</code>), et si vous les avez le fichier de notes <b>atelier360_….json</b> et les points de suivi <b>targets.json</b> (<code>track_targets.py</code>). Rien n’est envoyé : tout reste sur cet appareil.</p>
+    <label class="pick">Choisir les fichiers<input type="file" id="files" multiple accept=".json,.mp4,video/mp4,application/json" hidden></label>
+    <p id="lmsg"></p>
+    <p class="small"><a href="../capteurs.html">Tester les capteurs de mouvement</a> · <a href="https://github.com/antoine123456/atelier360">Code source</a></p>
   </div>
-</section>
-
-<section id="loader" hidden>
-  <div class="panel loadBox">
-    <h1>Atelier 360 <span class="ver">v2.02</span></h1>
-    <p>Ouvrez le dossier d’un segment (<code>output/atelier_&lt;clip&gt;/</code>) : <code>orig.mp4</code>, <code>data.json</code>, <code>orient.json</code>, et si possible <code>targets.json</code> et <code>atelier360_&lt;clip&gt;.json</code>.</p>
-    <p class="small mutet">Sur le Mac, <code>scripts/serve_atelier.py</code> les sert sur http://localhost:8360 : l’éditeur les ouvre alors tout seul et enregistre chaque changement dans le dossier.</p>
-    <input id="files" type="file" multiple aria-label="Fichiers du segment">
-    <p id="lmsg" class="small"></p>
+</div>
+<div id="fvHud"><button id="hudB" aria-pressed="true" title="Informations à l’écran (H)">HUD</button><button id="fvExitB" title="Quitter le plein écran (F ou Échap)">✕</button></div><span id="fvTc"></span>
+<button id="gResume" hidden>📱 Reprendre le gyroscope</button>
+<div id="gyroUI" aria-label="Commandes du mode gyroscope">
+  <div class="grail">
+    <div class="gcol">
+      <button id="gExit" title="Quitter le mode gyroscope">✕</button>
+      <button id="gRec" aria-pressed="false" title="Enregistrer le suivi pendant la lecture">● Rec</button>
+      <button id="gSmooth" title="Lissage du mouvement">〰<br>léger</button>
+      <button id="gTrk" title="Suivi : tête / skis / pente / regard / personne">🎯<br>libre</button>
+      <button id="gZero" title="Recentrer : la vue actuelle devient la direction de l’appareil">⟲</button>
+      <button id="gKey" title="Poser une clé manuelle ici">◆</button>
+      <button id="gGain" title="Démultiplication : la vue tourne N fois plus que le téléphone (et que le doigt)">gain<br>×2</button>
+      <button id="gStep" title="Pas : une image ou une seconde">pas<br>img</button>
+      <div class="grow"><button id="gPrev" aria-label="Reculer">◀</button><button id="gNext" aria-label="Avancer">▶</button></div>
+      <button id="gPlay" aria-label="Lecture / pause">▶</button>
+    </div>
+    <div id="gFov" role="slider" aria-label="Zoom : glisser vers le haut pour zoomer" aria-valuemin="20" aria-valuemax="170"><div class="fill"></div><div class="thumb"></div><span class="lab" style="top:6px">＋</span><span class="lab val"></span><span class="lab" style="bottom:6px">－</span></div>
   </div>
-</section>
-<script type="module" src="js/main.js"></script>
+  <span id="gMsg"></span>
+</div>
+<dialog id="itDlg" aria-label="Nouvelle itération">
+  <form method="dialog">
+    <h2 style="margin:0 0 8px">Nouvelle itération</h2>
+    <p class="small" style="margin:0 0 8px">Garder de l’itération actuelle :</p>
+    <label class="chk"><input type="checkbox" name="keys" checked> clés de caméra</label>
+    <label class="chk"><input type="checkbox" name="notes" checked> notes et flèches</label>
+    <label class="chk"><input type="checkbox" name="scenes" checked> scènes</label>
+    <label class="chk"><input type="checkbox" name="gyro" checked> suivis enregistrés (gyroscope, Rec HOTAS)</label>
+    <label style="display:block;margin-top:8px">Nom <input name="name" id="itName" style="width:100%"></label>
+    <p style="display:flex;gap:8px;justify-content:flex-end;margin:12px 0 0;flex-wrap:wrap">
+      <button value="cancel">Annuler</button><button value="empty">Partir de zéro</button><button value="keep" class="pri">Créer en gardant la sélection</button>
+    </p>
+  </form>
+</dialog>
+<div id="pop"><input id="popIn" placeholder="Note, puis Entrée" aria-label="Texte de la note"></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const vs = $('vshot'), vo = $('vorig');
+/* second screen: index.html?ecran=vue shows only the free view, driven by the main window (BroadcastChannel) */
+const VIEW = new URLSearchParams(location.search).get('ecran') === 'vue';
+const bc = 'BroadcastChannel' in window ? new BroadcastChannel('atelier360v2-vue') : null;
+let viewAim = null, viewDia = null, viewAimMode = false;
+let D = null, F = [], fps = 29.97, N = 1, CLIP = '';
+let V = null, ver = 'v1', sel = null, drag = null, tlHits = [];
+let keys = [], Q = null;
+let notes = [], scenes = [], db = null, tool = null, color = '#ff7a2f', pendingIn = null, draft = null;
+let local = { notes: [], scenes: [], keys: [], gyro: [] };
+const cssCache = new Map(), cssProbe = document.createElement('i'); // resolved colours (light-dark() is not a canvas colour)
+cssProbe.style.display = 'none'; document.documentElement.append(cssProbe);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => cssCache.clear());
+const css = n => { let c = cssCache.get(n); if (!c) { cssProbe.style.color = `var(${n})`; c = getComputedStyle(cssProbe).color; cssCache.set(n, c); } return c; };
+const fld = n => D.meta.fields.indexOf(n);
+const val = (i, n) => { i = Math.max(0, Math.min(N - 1, i)); return V && n in V.ix ? V.f[i][V.ix[n]] : F[i][fld(n)]; };
+const verOk = n => n.target !== 'shot' || (n.ver || 'v1') === ver;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+const frame = () => Math.max(0, Math.min(N - 1, Math.floor(vs.currentTime * fps + 1e-3)));
+const fmt = f => { const s = f / fps; return `${Math.floor(s / 60)}:${(s % 60).toFixed(2).padStart(5, '0')}`; };
+function seek(f) {
+  f = Math.max(0, Math.min(N - 1, f));
+  vs.pause(); vo.pause();
+  vs.currentTime = vo.currentTime = (f + 0.5) / fps;
+  setPlay(false); draw();
+}
+function setPlay(on) { $('play').innerHTML = on ? '❚❚<span class="lb"> Pause</span>' : '▶<span class="lb"> Lire</span>'; }
+$('play').onclick = () => {
+  if (vs.paused) { vo.currentTime = vs.currentTime; vs.play().catch(e => { if (e.name === 'NotAllowedError') { vo.pause(); setPlay(false); $('fvmsg').textContent = 'Cliquez une fois dans la page pour autoriser la lecture'; } }); vo.play().catch(() => {}); setPlay(true); }
+  else { vs.pause(); vo.pause(); setPlay(false); vo.currentTime = vs.currentTime; }
+};
+vs.onended = () => { vo.pause(); setPlay(false); };
+$('b1f').onclick = () => seek(frame() - 1); $('f1f').onclick = () => seek(frame() + 1);
+$('b1s').onclick = () => seek(frame() - Math.round(fps)); $('f1s').onclick = () => seek(frame() + Math.round(fps));
+
+function setTool(t) {
+  tool = t && tool !== t ? t : null; // a second press, Échap or ⌖ Clic: back to the click tool
+  for (const [id, v] of [['tSel', null], ['tArrow', 'arrow'], ['tText', 'text']]) $(id).setAttribute('aria-pressed', tool === v);
+  document.body.dataset.tool = tool || 'sel';
+}
+$('tSel').onclick = () => setTool(null); $('tArrow').onclick = () => setTool('arrow'); $('tText').onclick = () => setTool('text');
+$('color').onchange = e => color = e.target.value;
+for (const id of ['showAll', 'marks']) $(id).onclick = e => { const b = e.currentTarget; b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') !== 'true'); draw(); };
+const on = id => $(id).getAttribute('aria-pressed') === 'true';
+
+/* ---------- storage: this browser (localStorage), per clip; export / import as a JSON file ---------- */
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const COLS = ['notes', 'scenes', 'keys', 'gyro'];
+let IT = 1, ITS = null; // iteration number; ITS = { cur, list: [{ n, name, at }] } kept per clip
+const skey = () => 'atelier360:' + CLIP + (IT > 1 ? ':it' + IT : '');
+const itKey = () => 'atelier360:' + CLIP + ':its';
+function itLoad() {
+  try { ITS = JSON.parse(localStorage.getItem(itKey()) || 'null'); } catch {}
+  if (!ITS?.list?.length) ITS = { cur: 1, list: [{ n: 1, name: 'Itération 1', at: new Date().toISOString() }] };
+  IT = ITS.cur; itShow();
+}
+function itSave() { try { localStorage.setItem(itKey(), JSON.stringify(ITS)); } catch {} }
+function itShow() { $('itSel').innerHTML = ITS.list.map(i => `<option value="${i.n}">${i.name.replace(/</g, '&lt;')}</option>`).join(''); $('itSel').value = IT; }
+function itSwitch(n) { persist(); IT = ITS.cur = n; itSave(); itShow(); connect(true); status(`${ITS.list.find(i => i.n === n).name} ouverte`); }
+$('itSel').onchange = e => itSwitch(+e.target.value);
+$('itNew').onclick = () => { const n = Math.max(...ITS.list.map(i => i.n)) + 1; $('itName').value = 'Itération ' + n; $('itDlg').returnValue = ''; $('itDlg').showModal(); };
+$('itDlg').addEventListener('close', () => {
+  const how = $('itDlg').returnValue; if (how !== 'keep' && how !== 'empty') return;
+  const f = $('itDlg').querySelector('form'), n = Math.max(...ITS.list.map(i => i.n)) + 1;
+  const copy = {}; for (const c of COLS) copy[c] = how === 'keep' && f.elements[c].checked ? JSON.parse(JSON.stringify(local[c] || [])) : [];
+  persist();
+  ITS.list.push({ n, name: $('itName').value.trim() || 'Itération ' + n, at: new Date().toISOString(), from: how === 'keep' ? IT : null });
+  IT = ITS.cur = n; itSave(); itShow();
+  try { localStorage.setItem(skey(), JSON.stringify(copy)); } catch {}
+  connect(true); status(how === 'keep' ? `Nouvelle itération ${n}, copiée de la précédente` : `Nouvelle itération ${n}, vide`);
+});
+function persist() {
+  if (VIEW) return; // the view window never writes: the main window owns the notes
+  try { localStorage.setItem(skey(), JSON.stringify(local)); status(`Enregistré dans ce navigateur · ${new Date().toLocaleTimeString()}`); }
+  catch (e) { status('Échec de l’enregistrement local : ' + e.name + ' — exportez le fichier'); }
+  clearTimeout(srvT); srvT = setTimeout(() => srvSave(CLIP, IT, local), 1500);
+}
+/* the Mac's local server (scripts/serve_atelier.py) keeps a copy of the notes of every clip in output/atelier_<clip>/,
+   with dated versions in versions/ (every 10 min of changes, and on Export): a complete folder to come back to,
+   and what directed_shot.py renders */
+let srvT = 0, srvOn = false;
+async function srvSave(clip, it, data, snap) {
+  if (!srvOn || !clip) return false;
+  try {
+    const r = await fetch(LOCAL + 'save' + (snap ? '?snap=1' : ''), { method: 'POST', headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({ app: 'atelier360', clip, iteration: it, editor: typeof BUILD !== 'undefined' ? BUILD : '', saved: new Date().toISOString(), ...data }) });
+    const o = await r.json(); if (!o.ok) throw new Error(o.error);
+    if (clip === CLIP) status(`Enregistré sur le Mac (${o.file}${o.version ? ', + version datée' : ''}) · ${new Date().toLocaleTimeString()}`);
+    return true;
+  } catch (e) { if (clip === CLIP) status('Copie sur le Mac impossible : ' + e.message); return false; }
+}
+async function srvSyncAll() { // every clip / iteration this browser holds
+  let n = 0;
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i), m = k && k.match(/^atelier360:(\d{3}_s\d{2})(?::it(\d+))?$/); if (!m) continue;
+    try { if (await srvSave(m[1], +(m[2] || 1), JSON.parse(localStorage.getItem(k)))) n++; } catch {}
+  }
+  return n;
+}
+async function save(col, item) {
+  const arr = local[col], i = arr.findIndex(x => x.id === item.id);
+  i < 0 ? arr.push(item) : arr[i] = item; persist(); apply(col, arr);
+}
+async function remove(col, id) { local[col] = local[col].filter(x => x.id !== id); persist(); apply(col, local[col]); }
+function apply(col, arr) {
+  if (col === 'gyro') return gyroApply(arr);
+  const mine = arr.filter(x => x.clip === CLIP);
+  if (col === 'notes') notes = mine.sort((a, b) => a.frame - b.frame); else if (col === 'keys') keys = mine.sort((a, b) => a.frame - b.frame); else scenes = mine.sort((a, b) => a.in - b.in);
+  renderLists(); draw();
+}
+function status(t) { $('status').textContent = t; }
+function loadAll(o) { for (const c of COLS) { local[c] = Array.isArray(o?.[c]) ? o[c] : []; apply(c, local[c]); } }
+function connect(keepIt) {
+  if (!keepIt) itLoad();
+  let o = null; try { o = JSON.parse(localStorage.getItem(skey()) || 'null'); } catch {}
+  loadAll(o); status(o ? 'Notes retrouvées dans ce navigateur.' : 'Aucune note pour ce clip dans ce navigateur.');
+}
+function exportJSON() {
+  const it = ITS?.list.find(i => i.n === IT);
+  const blob = new Blob([JSON.stringify({ app: 'atelier360', clip: CLIP, iteration: IT, iteration_name: it?.name, saved: new Date().toISOString(), ...local }, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `atelier360_${CLIP}${IT > 1 ? '_it' + IT : ''}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  srvSave(CLIP, IT, local, true);
+}
+async function importJSON(file) {
+  try { const o = JSON.parse(await file.text()); if (o.clip && o.clip !== CLIP && !confirm(`Ce fichier est pour le clip ${o.clip}, pas ${CLIP}. L’importer quand même ?`)) return; loadAll(o); persist(); status('Notes importées.'); }
+  catch (e) { status('Fichier illisible : ' + e.message); }
+}
+
+/* ---------- drawing on the two videos ---------- */
+const panes = { shot: [$('bshot'), $('cshot')], orig: [$('borig'), $('corig')] };
+function fit(c) { const r = c.getBoundingClientRect(), k = devicePixelRatio || 1; if (c.width !== Math.round(r.width * k) || c.height !== Math.round(r.height * k)) { c.width = Math.round(r.width * k); c.height = Math.round(r.height * k); } const x = c.getContext('2d'); x.setTransform(k, 0, 0, k, 0, 0); if (c.closest('.g')) x.fillText = r.width < 120 ? () => {} : CanvasRenderingContext2D.prototype.fillText; return [x, r.width, r.height]; }
+function arrow(x, w, h, n, alpha) {
+  const x1 = n.x1 * w, y1 = n.y1 * h, x2 = n.x2 * w, y2 = n.y2 * h, a = Math.atan2(y2 - y1, x2 - x1), L = 14;
+  x.globalAlpha = alpha; x.strokeStyle = x.fillStyle = n.color || '#ff7a2f'; x.lineWidth = 4; x.lineCap = 'round';
+  x.shadowColor = '#000a'; x.shadowBlur = 4;
+  x.beginPath(); x.moveTo(x1, y1); x.lineTo(x2, y2); x.stroke();
+  x.beginPath(); x.moveTo(x2, y2); x.lineTo(x2 - L * Math.cos(a - .45), y2 - L * Math.sin(a - .45)); x.lineTo(x2 - L * Math.cos(a + .45), y2 - L * Math.sin(a + .45)); x.closePath(); x.fill();
+  if (n.text) label(x, n.text, x1, y1, n.color);
+  x.globalAlpha = 1; x.shadowBlur = 0;
+}
+function label(x, t, px, py, col) {
+  x.font = '600 14px Inter,sans-serif'; const m = x.measureText(t).width + 12;
+  x.shadowBlur = 0; x.fillStyle = '#000c'; x.fillRect(px, py - 24, m, 22);
+  x.fillStyle = col || '#fff'; x.fillText(t, px + 6, py - 8);
+}
+function ring(x, u, v, w, h, col, txt) {
+  const px = u * w, py = v * h;
+  x.strokeStyle = col; x.lineWidth = 3; x.shadowColor = '#000a'; x.shadowBlur = 4;
+  x.beginPath(); x.arc(px, py, 12, 0, 7); x.stroke();
+  x.beginPath(); x.moveTo(px - 18, py); x.lineTo(px - 6, py); x.moveTo(px + 6, py); x.lineTo(px + 18, py); x.stroke();
+  x.shadowBlur = 0; if (txt) { x.font = '600 12px Inter,sans-serif'; x.fillStyle = col; x.fillText(txt, px + 16, py - 14); }
+}
+function drawPane(key) {
+  const [, c] = panes[key], [x, w, h] = fit(c), f = frame(), vid = key === 'shot' ? vs : vo;
+  x.clearRect(0, 0, w, h);
+  if (vid.readyState >= 2) try { x.drawImage(vid, 0, 0, w, h); } catch { }
+  if (key === 'orig' && on('marks') && D) {
+    ring(x, val(f, 'up_u'), val(f, 'up_v'), w, h, css('--up'), 'haut');
+    ring(x, val(f, 'view_u'), val(f, 'view_v'), w, h, css('--view'), 'plan');
+    const cf = val(f, 'trv_conf');
+    const au = aimUV(f);
+    if (au) { x.beginPath(); x.arc(au[0] * w, au[1] * h, 18, 0, 7); x.strokeStyle = aimMode ? css('--acc') : '#ffffffb0'; x.lineWidth = aimMode ? 9 : 6; x.stroke(); x.strokeStyle = '#000'; x.lineWidth = 4; x.stroke(); }
+    x.globalAlpha = cf < .4 ? .45 : 1; ring(x, val(f, 'trv_u'), val(f, 'trv_v'), w, h, css('--trv'), 'déplacement'); x.globalAlpha = 1;
+  }
+  for (const n of notes) {
+    if (n.target !== key || !verOk(n)) continue;
+    const d = Math.abs(n.frame - f), all = on('showAll');
+    if (!all && d > 6) continue;
+    const a = all ? (d === 0 ? 1 : .35) : 1 - d / 7;
+    if (n.kind === 'arrow') arrow(x, w, h, n, a);
+    else { x.globalAlpha = a; x.fillStyle = n.color; x.beginPath(); x.arc(n.x1 * w, n.y1 * h, 6, 0, 7); x.fill(); label(x, n.text || '…', n.x1 * w + 8, n.y1 * h, n.color); x.globalAlpha = 1; }
+  }
+  const sn = sel?.col === 'notes' && notes.find(n => n.id === sel.id && n.target === key);
+  if (sn) {
+    x.strokeStyle = '#fff'; x.fillStyle = '#000'; x.lineWidth = 2;
+    const pts = sn.kind === 'arrow' ? [[sn.x1, sn.y1], [sn.x2, sn.y2]] : [[sn.x1, sn.y1]];
+    for (const [u, v] of pts) { x.beginPath(); x.arc(u * w, v * h, 8, 0, 7); x.fill(); x.stroke(); }
+  }
+  if (draft && draft.target === key) arrow(x, w, h, draft, 1);
+}
+const mctx = document.createElement('canvas').getContext('2d');
+function segDist(px, py, x1, y1, x2, y2) { const dx = x2 - x1, dy = y2 - y1, L = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / L)); return Math.hypot(px - x1 - t * dx, py - y1 - t * dy); }
+function hitNote(key, px, py, w, h) { // the note under the pointer: [note, 'a' tail | 'b' head | 'body']
+  const f = frame(), all = on('showAll'); let best = null, bd = 14;
+  mctx.font = '600 14px Inter,sans-serif';
+  for (const n of notes) {
+    if (n.target !== key || !verOk(n) || (!all && Math.abs(n.frame - f) > 6)) continue;
+    const x1 = n.x1 * w, y1 = n.y1 * h, x2 = n.x2 * w, y2 = n.y2 * h, c = [];
+    if (n.kind === 'arrow') c.push([Math.hypot(px - x2, py - y2), 'b'], [Math.hypot(px - x1, py - y1), 'a'], [segDist(px, py, x1, y1, x2, y2) + 4, 'body']);
+    else c.push([Math.hypot(px - x1, py - y1), 'body']);
+    const t = n.text || (n.kind === 'text' ? '…' : ''), lx = n.kind === 'arrow' ? x1 : x1 + 8;
+    if (t && px >= lx && px <= lx + mctx.measureText(t).width + 12 && py >= y1 - 24 && py <= y1 - 2) c.push([1, 'body']);
+    for (const [d, p] of c) if (d < bd || (d === bd && n.frame === f)) { bd = d; best = [n, p]; }
+  }
+  return best;
+}
+for (const key of ['shot', 'orig']) {
+  const [box, c] = panes[key];
+  const pos = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
+  c.addEventListener('pointerdown', e => {
+    if (!D) return;
+    if (!tool) { // click tool: select / move
+      const r = c.getBoundingClientRect(), hn = hitNote(key, e.clientX - r.left, e.clientY - r.top, r.width, r.height);
+      sel = hn ? { col: 'notes', id: hn[0].id } : null;
+      if (hn) { e.preventDefault(); c.setPointerCapture(e.pointerId); drag = { key, id: hn[0].id, part: hn[1], p0: pos(e), n0: { ...hn[0] }, moved: false }; if (hn[0].frame !== frame()) seek(hn[0].frame); }
+      draw(); return;
+    }
+    e.preventDefault(); vs.pause(); vo.pause(); setPlay(false);
+    const [u, v] = pos(e);
+    if (tool === 'text') { askText(e, box, t => t && save('notes', { id: uid(), clip: CLIP, target: key, frame: frame(), kind: 'text', x1: u, y1: v, x2: u, y2: v, text: t, color, ...(key === 'shot' ? { ver } : {}) })); return; }
+    c.setPointerCapture(e.pointerId);
+    draft = { target: key, x1: u, y1: v, x2: u, y2: v, color, text: '' };
+  });
+  c.addEventListener('pointermove', e => {
+    if (!tool && drag?.key === key) {
+      const n = notes.find(x => x.id === drag.id); if (!n) return;
+      const [u, v] = pos(e), du = u - drag.p0[0], dv = v - drag.p0[1], o = drag.n0;
+      if (Math.hypot(du, dv) > .004) drag.moved = true;
+      if (drag.part !== 'b') { n.x1 = o.x1 + du; n.y1 = o.y1 + dv; }
+      if (drag.part !== 'a') { n.x2 = o.x2 + du; n.y2 = o.y2 + dv; }
+      drawPane(key); return;
+    }
+    if (!tool) { const r = c.getBoundingClientRect(), hn = hitNote(key, e.clientX - r.left, e.clientY - r.top, r.width, r.height); c.style.cursor = hn ? (hn[1] === 'body' ? 'move' : 'grab') : ''; return; }
+    c.style.cursor = '';
+    if (!draft || draft.target !== key) return; [draft.x2, draft.y2] = pos(e); drawPane(key);
+  });
+  c.addEventListener('dblclick', e => {
+    if (tool || !D) return;
+    const r = c.getBoundingClientRect(), hn = hitNote(key, e.clientX - r.left, e.clientY - r.top, r.width, r.height); if (!hn) return;
+    const n = hn[0]; askText(e, box, t => t != null && save('notes', { ...n, text: t }), n.text || '');
+  });
+  c.addEventListener('pointerup', e => {
+    if (drag?.key === key) { const d = drag; drag = null; const n = notes.find(x => x.id === d.id); if (d.moved && n) save('notes', n); return; }
+    if (!draft || draft.target !== key) return;
+    const n = draft; draft = null;
+    if (Math.hypot(n.x2 - n.x1, n.y2 - n.y1) < .015) { drawPane(key); return; }
+    const item = { id: uid(), clip: CLIP, frame: frame(), kind: 'arrow', ...n, ...(key === 'shot' ? { ver } : {}) };
+    askText(e, box, t => save('notes', { ...item, text: t || '' }));
+  });
+}
+function askText(e, box, done, init = '') {
+  const p = $('pop'), inp = $('popIn');
+  p.style.display = 'block';
+  p.style.left = Math.min(e.pageX, innerWidth - 270) + 'px'; p.style.top = (document.body.classList.contains('tab') ? scrollY + 50 : e.pageY + 10) + 'px'; // tablet: clear of the on-screen keyboard
+  inp.value = init; inp.focus(); inp.select();
+  const end = ok => { p.style.display = 'none'; inp.onkeydown = inp.onblur = null; done(ok ? inp.value.trim() : null); };
+  inp.onkeydown = k => { if (k.key === 'Enter') end(true); if (k.key === 'Escape') end(false); k.stopPropagation(); };
+  inp.onblur = () => end(true);
+}
+
+/* ---------- timeline ---------- */
+const tl = $('tl');
+function drawTL() {
+  kDelState();
+  const [x, w, h] = fit(tl), f = frame(), X = i => 8 + (w - 16) * i / Math.max(1, N - 1);
+  x.clearRect(0, 0, w, h);
+  x.fillStyle = css('--mute'); x.font = '12px Inter,sans-serif';
+  for (let s = 0; s <= N / fps; s += 5) { const px = X(s * fps); x.fillRect(px, h - 14, 1, 5); x.fillText(s + ' s', px + 3, h - 4); }
+  // notes lane: every note's text at its time, cut before the next one
+  x.font = '600 12px Inter,sans-serif'; tlHits = [];
+  notes.forEach((n, k) => {
+    const px = X(n.frame), nx = k + 1 < notes.length ? X(notes[k + 1].frame) - 4 : w - 4, room = nx - px - 8;
+    if (room < 10) return;
+    let t = n.text || (n.kind === 'arrow' ? '↗' : '…');
+    while (t.length > 1 && x.measureText(t).width > room) t = t.slice(0, -2) + '…';
+    const bw = Math.min(room, x.measureText(t).width) + 8; tlHits.push({ x0: px, x1: px + bw, n });
+    x.fillStyle = n.target === 'timeline' ? css('--acc') : css('--line'); x.fillRect(px, 2, bw, 18);
+    if (sel?.id === n.id) { x.strokeStyle = '#fff'; x.lineWidth = 2; x.strokeRect(px, 2, bw, 18); }
+    x.fillStyle = n.target === 'timeline' ? '#111' : css('--ink'); x.fillText(t, px + 4, 15);
+  });
+  x.font = '12px Inter,sans-serif';
+  // lateral G sparkline
+  if (D) {
+    x.strokeStyle = css('--mute'); x.globalAlpha = .7; x.lineWidth = 1; x.beginPath();
+    for (let i = 0; i < N; i += 2) { const y = 54 - val(i, 'g_side') * 40; i ? x.lineTo(X(i), y) : x.moveTo(X(i), y); }
+    x.stroke(); x.globalAlpha = 1;
+    x.fillStyle = css('--trv');
+    for (let i = 0; i < N; i += 3) { x.globalAlpha = val(i, 'trv_conf') * .9; x.fillRect(X(i), 23, 3, 4); }
+    x.globalAlpha = 1;
+  }
+  for (const s of scenes) { x.fillStyle = css('--acc'); x.globalAlpha = .28; x.fillRect(X(s.in), 29, X(s.out) - X(s.in), 46); x.globalAlpha = 1; const sw = sel?.id === s.id ? 4 : 3; if (sel?.id === s.id) x.fillStyle = '#fff'; x.fillRect(X(s.in) - 1, 29, sw, 46); x.fillRect(X(s.out) - sw + 1, 29, sw, 46); x.fillStyle = css('--acc'); for (const ex of [X(s.in), X(s.out)]) x.fillRect(ex - 4, 48, 8, 8); if (s.label) { x.fillStyle = css('--ink'); x.fillText(s.label, X(s.in) + 5, 42); } }
+  if (pendingIn != null) { x.fillStyle = css('--acc'); x.fillRect(X(pendingIn), 29, 3, 46); }
+  x.fillStyle = css('--up'); x.globalAlpha = .7; for (let i = 0; i < N; i++) if (G[i]) x.fillRect(X(i), 69, Math.max(1, X(i + 1) - X(i)), 6); x.globalAlpha = 1;
+  if (sel?.col === 'gyro') { x.strokeStyle = '#fff'; x.lineWidth = 2; x.strokeRect(X(sel.a) - 2, 66, X(sel.b + 1) - X(sel.a) + 4, 12); }
+  for (const k of keys) { const px = X(k.frame); x.fillStyle = css('--view'); x.strokeStyle = sel?.id === k.id ? '#fff' : '#0008'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(px, 58); x.lineTo(px + 6, 64); x.lineTo(px, 70); x.lineTo(px - 6, 64); x.closePath(); x.fill(); x.stroke(); }
+  for (const n of notes) { x.fillStyle = n.color || '#ff7a2f'; x.beginPath(); x.moveTo(X(n.frame), 74); x.lineTo(X(n.frame) - 5, 82); x.lineTo(X(n.frame) + 5, 82); x.fill(); }
+  x.fillStyle = css('--ink'); x.fillRect(X(f) - 1, 0, 2, h);
+}
+const tlFrame = e => { const r = tl.getBoundingClientRect(); return Math.max(0, Math.min(N - 1, Math.round((e.clientX - r.left - 8) / (r.width - 16) * (N - 1)))); };
+const tlSeek = e => seek(tlFrame(e));
+const tlNote = e => { const f = tlFrame(e); seek(f); askText(e, tl, t => t && save('notes', { id: uid(), clip: CLIP, target: 'timeline', frame: f, kind: 'text', x1: 0, y1: 0, x2: 0, y2: 0, text: t, color })); };
+const tlX = i => { const w = tl.getBoundingClientRect().width; return 8 + (w - 16) * i / Math.max(1, N - 1); };
+function recRun(f, tol = 3) { // the stretch of recorded track around frame f (holes up to 15 frames inside), or null
+  const has = i => !!G[i]; let i = -1;
+  for (let d = 0; d <= tol && i < 0; d++) i = has(f - d) ? f - d : has(f + d) ? f + d : -1;
+  if (i < 0) return null;
+  let a = i, b = i;
+  for (let gap = 0, j = a - 1; j >= 0 && gap <= 15; j--) { if (has(j)) { a = j; gap = 0; } else gap++; }
+  for (let gap = 0, j = b + 1; j < N && gap <= 15; j++) { if (has(j)) { b = j; gap = 0; } else gap++; }
+  return [a, b];
+}
+function recSelMsg() { status(`Enregistrement sélectionné : img ${sel.a}–${sel.b} (${fmt(sel.a)} → ${fmt(sel.b)}) · Suppr / ⌫ : effacer · SE : le relire`); bigHud('Enregistrement sélectionné', `${fmt(sel.a)} → ${fmt(sel.b)} · Suppr / ⌫ : effacer · SE : relire`, 2500); draw(); }
+function recRunDelete(a, b) {
+  for (let f = a; f <= b; f++) if (G[f]) { delete G[f]; gDirty(Math.floor(f / GCH)); }
+  gyroFlush(); draw(); fvDraw(); status(`Enregistrement effacé : img ${a}–${b}`); bigHud('Enregistrement effacé', `${fmt(a)} → ${fmt(b)}`, 1500);
+}
+function tlHit(e) { // a note title (top lane) or a scene start/end bar under the pointer
+  const r = tl.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+  if (py <= 22) { const b = tlHits.find(b => px >= b.x0 && px <= b.x1); if (b) return { kind: 'note', n: b.n }; }
+  if (py >= 56 && py <= 72) { const k = keys.find(k => Math.abs(tlX(k.frame) - px) < 7); if (k) return { kind: 'key', k }; }
+  if (py >= 62 && py <= 84) { const f = tlFrame(e), run = recRun(f, Math.max(3, Math.ceil(8 / ((r.width - 16) / Math.max(1, N - 1))))); if (run) return { kind: 'rec', run }; } // the green stripe (± 8 px)
+  if (py >= 26 && py <= 78) {
+    let best = null, bd = 7;
+    for (const s of scenes) for (const edge of ['in', 'out']) { const d = Math.abs(tlX(s[edge]) - px); if (d < bd) { bd = d; best = { kind: 'edge', s, edge }; } }
+    return best;
+  }
+  return null;
+}
+let tlDrag = null;
+tl.addEventListener('pointerdown', e => {
+  if (tool === 'text') { e.preventDefault(); tlNote(e); return; }
+  tl.setPointerCapture(e.pointerId);
+  const h = tlHit(e);
+  if (h?.kind === 'note') { sel = { col: 'notes', id: h.n.id }; tlDrag = { note: h.n, off: tlFrame(e) - h.n.frame, x0: e.clientX, moved: false }; tl.onpointermove = null; seek(h.n.frame); return; } // click: go there; drag: move the comment
+  if (h?.kind === 'key') { sel = { col: 'keys', id: h.k.id }; tlDrag = null; tl.onpointermove = null; seek(h.k.frame); fvSet(h.k, false); return; }
+  if (h?.kind === 'rec') { sel = { col: 'gyro', a: h.run[0], b: h.run[1] }; tlDrag = null; tl.onpointermove = null; tlSeek(e); recSelMsg(); return; }
+  if (h?.kind === 'edge') { sel = { col: 'scenes', id: h.s.id }; tlDrag = { id: h.s.id, edge: h.edge, moved: false }; tl.onpointermove = null; seek(h.s[h.edge]); return; }
+  sel = null; tlDrag = null; tlSeek(e); tl.onpointermove = tlSeek;
+});
+tl.addEventListener('pointermove', e => {
+  if (tlDrag?.note) {
+    if (!tlDrag.moved && Math.abs(e.clientX - tlDrag.x0) < 4) return; // a click, not yet a drag
+    const n = tlDrag.note, f = Math.max(0, Math.min(N - 1, tlFrame(e) - tlDrag.off));
+    tlDrag.moved = true; tl.style.cursor = 'grabbing';
+    if (f !== n.frame) { n.frame = f; seek(f); draw(); }
+    return;
+  }
+  if (tlDrag) {
+    const s = scenes.find(x => x.id === tlDrag.id); if (!s) return;
+    const f = tlFrame(e);
+    if (tlDrag.edge === 'in') s.in = Math.min(f, s.out - 1); else s.out = Math.max(f, s.in + 1);
+    tlDrag.moved = true; seek(s[tlDrag.edge]); return;
+  }
+  if (!tl.onpointermove && !tool) { const h = tlHit(e); tl.style.cursor = h ? (h.kind === 'edge' ? 'ew-resize' : h.kind === 'note' ? 'grab' : 'pointer') : ''; }
+});
+tl.addEventListener('dblclick', e => {
+  tl.onpointermove = null;
+  const h = tlHit(e);
+  if (h?.kind === 'note') { const n = h.n; askText(e, tl, t => t != null && save('notes', { ...n, text: t }), n.text || ''); return; }
+  if (h?.kind !== 'edge') tlNote(e);
+});
+let wheel = 0; // two-finger scroll (trackpad) or mouse wheel: scrub frame by frame
+tl.addEventListener('wheel', e => {
+  e.preventDefault();
+  wheel += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+  const n = Math.trunc(wheel / 6); if (n) { wheel -= n * 6; seek(frame() + n); }
+}, { passive: false });
+tl.addEventListener('pointerup', () => { tl.onpointermove = null; if (tlDrag?.note) { const d = tlDrag; tlDrag = null; tl.style.cursor = ''; if (d.moved) { save('notes', { ...d.note }); renderLists(); } return; } if (tlDrag) { const d = tlDrag; tlDrag = null; const s = scenes.find(x => x.id === d.id); if (d.moved && s) { save('scenes', s); renderLists(); } } });
+
+/* ---------- gimbals ---------- */
+const rad = d => d * Math.PI / 180;
+const wrap = d => ((d + 540) % 360) - 180;
+function g1(f) { // attitude indicator
+  const [x, w] = fit($('g1')), r = w / 2 - (w < 120 ? 3 : 8), cx = w / 2, cy = w / 2;
+  const roll = val(f, 'cam_roll'), pitch = val(f, 'cam_pitch');
+  x.clearRect(0, 0, w, w); x.save(); x.beginPath(); x.arc(cx, cy, r, 0, 7); x.clip();
+  x.translate(cx, cy); x.rotate(rad(-roll)); const off = pitch / 90 * r;
+  x.fillStyle = '#3d7fd6'; x.fillRect(-w, -w + off, 2 * w, w); x.fillStyle = '#e9eef4'; x.fillRect(-w, off, 2 * w, w);
+  x.strokeStyle = '#223'; x.lineWidth = 2; x.beginPath(); x.moveTo(-w, off); x.lineTo(w, off); x.stroke();
+  x.lineWidth = 1; for (let p = -60; p <= 60; p += 20) { if (!p) continue; const y = off - p / 90 * r; x.beginPath(); x.moveTo(-r * .18, y); x.lineTo(r * .18, y); x.stroke(); }
+  x.restore();
+  x.strokeStyle = css('--acc'); x.lineWidth = 4; x.beginPath(); x.moveTo(cx - r * .5, cy); x.lineTo(cx - r * .15, cy); x.lineTo(cx, cy + r * .1); x.lineTo(cx + r * .15, cy); x.lineTo(cx + r * .5, cy); x.stroke();
+  x.strokeStyle = css('--line'); x.lineWidth = 2; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.stroke();
+  $('p1').textContent = `Roulis ${roll.toFixed(0)}° · tangage ${pitch.toFixed(0)}° (axe de l’objectif avant)`;
+}
+function needle(x, cx, cy, r, deg, col, wdt, dash) { x.save(); x.setLineDash(dash ? [6, 5] : []); x.strokeStyle = col; x.fillStyle = col; x.lineWidth = wdt; x.translate(cx, cy); x.rotate(rad(deg)); x.beginPath(); x.moveTo(0, 0); x.lineTo(0, -r); x.stroke(); x.setLineDash([]); x.beginPath(); x.moveTo(0, -r - 4); x.lineTo(-7, -r + 10); x.lineTo(7, -r + 10); x.fill(); x.restore(); }
+function g2(f) { // compass, travel up
+  const [x, w] = fit($('g2')), r = w / 2 - (w < 120 ? 6 : 14), cx = w / 2, cy = w / 2;
+  const t = val(f, 'trv_hdg'), c = wrap(val(f, 'cam_hdg') - t), v = wrap(val(f, 'view_hdg') - t), cf = val(f, 'trv_conf');
+  x.clearRect(0, 0, w, w);
+  x.strokeStyle = css('--line'); x.lineWidth = 2; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.stroke();
+  x.fillStyle = css('--mute'); x.font = '11px Inter,sans-serif'; x.textAlign = 'center';
+  for (let a = 0; a < 360; a += 30) { const s = Math.sin(rad(a)), k = Math.cos(rad(a)); x.fillRect(cx + s * (r - 6) - 1, cy - k * (r - 6) - 1, 2, 2); }
+  x.fillText('arrière', cx, cy + r + 12); x.fillText('gauche', cx - r + 22, cy + 4); x.fillText('droite', cx + r - 20, cy + 4);
+  x.globalAlpha = cf < .4 ? .45 : 1; needle(x, cx, cy, r - 4, 0, css('--trv'), 4, cf < .4); x.globalAlpha = 1;
+  needle(x, cx, cy, r * .62, c, css('--cam'), 3);
+  needle(x, cx, cy, r * .82, v, css('--view'), 4);
+  x.fillStyle = css('--ink'); x.beginPath(); x.arc(cx, cy, 5, 0, 7); x.fill(); x.textAlign = 'start';
+  $('p2').textContent = `Plan à ${v > 0 ? '+' : ''}${v.toFixed(0)}° du déplacement · objectif à ${c > 0 ? '+' : ''}${c.toFixed(0)}° · pente ${val(f, 'trv_slope').toFixed(0)}° · fiabilité ${(cf * 100).toFixed(0)} %`;
+}
+function g3(f) { // virtual camera: side view with FOV wedge
+  const [x, w] = fit($('g3')), r = w / 2 - (w < 120 ? 3 : 14), cx = w / 2, cy = w / 2;
+  const p = val(f, 'view_pitch'), fov = Math.min(359, val(f, 'fov')), d = val(f, 'proj');
+  x.clearRect(0, 0, w, w);
+  x.strokeStyle = css('--line'); x.lineWidth = 2; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.stroke();
+  x.beginPath(); x.moveTo(cx - r, cy); x.lineTo(cx + r, cy); x.stroke();
+  x.fillStyle = css('--mute'); x.font = '11px Inter,sans-serif'; x.fillText('ciel', cx - 10, cy - r + 14); x.fillText('sol', cx - 8, cy + r - 6);
+  const a0 = rad(-p) - rad(fov / 2), a1 = rad(-p) + rad(fov / 2);
+  x.fillStyle = css('--view'); x.globalAlpha = .28; x.beginPath(); x.moveTo(cx, cy); x.arc(cx, cy, r - 6, a0, a1); x.closePath(); x.fill(); x.globalAlpha = 1;
+  x.strokeStyle = css('--view'); x.lineWidth = 4; x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + Math.cos(rad(-p)) * (r - 6), cy + Math.sin(rad(-p)) * (r - 6)); x.stroke();
+  const kind = d < .25 ? 'plat' : p < -60 && fov > 220 ? 'petite planète' : p > 60 && fov > 200 ? 'tunnel' : 'fisheye';
+  $('p3').textContent = `${kind} · champ ${fov.toFixed(0)}° · inclinaison ${p.toFixed(0)}° · projection ${d.toFixed(2)} (0 plat → 1 stéréo)`;
+}
+function g4(f) { // G-forces
+  const [x, w] = fit($('g4')), r = w / 2 - 14, cx = w / 2 - 10, cy = w / 2, S = r / .6;
+  x.clearRect(0, 0, w, w);
+  x.strokeStyle = css('--line'); x.lineWidth = 1;
+  for (const g of [.2, .4, .6]) { x.beginPath(); x.arc(cx, cy, g * S, 0, 7); x.stroke(); }
+  x.beginPath(); x.moveTo(cx - r, cy); x.lineTo(cx + r, cy); x.moveTo(cx, cy - r); x.lineTo(cx, cy + r); x.stroke();
+  x.fillStyle = css('--mute'); x.font = '11px Inter,sans-serif'; x.fillText('accélère', cx + 4, cy - r + 10); x.fillText('freine', cx + 4, cy + r - 2); x.fillText('0,2 g', cx + .2 * S + 2, cy - 2);
+  x.strokeStyle = css('--acc');
+  for (let i = Math.max(0, f - 30); i < f; i++) { x.globalAlpha = (i - f + 30) / 30; x.beginPath(); x.arc(cx + val(i, 'g_side') * S, cy - val(i, 'g_fwd') * S, 2, 0, 7); x.stroke(); }
+  x.globalAlpha = 1; x.fillStyle = css('--acc'); x.beginPath(); x.arc(cx + val(f, 'g_side') * S, cy - val(f, 'g_fwd') * S, 7, 0, 7); x.fill();
+  const gu = val(f, 'g_up'), bx = w - 12, bh = r * 2;
+  x.fillStyle = css('--line'); x.fillRect(bx, cy - r, 6, bh); x.fillStyle = css('--up'); x.fillRect(bx, cy, 6, -gu * S);
+  $('p4').textContent = `Latéral ${val(f, 'g_side').toFixed(2)} g · avant ${val(f, 'g_fwd').toFixed(2)} g · vertical ${gu > 0 ? '+' : ''}${gu.toFixed(2)} g`;
+}
+
+/* ---------- lists ---------- */
+function renderLists() {
+  const ln = $('lNotes');
+  if (document.activeElement?.closest('#lNotes, #lScenes, #lKeys')) return; // don't rebuild under the cursor
+  ln.innerHTML = notes.length ? notes.map(n => `<li data-id="${esc(n.id)}"><button class="k" data-f="${n.frame}">${fmt(n.frame)} · ${n.kind === 'arrow' ? '↗' : '✎'} ${({ orig: '360', shot: 'plan', timeline: 'timeline' })[n.target] || ''}</button><input value="${esc(n.text || '')}" placeholder="Ajouter un commentaire" aria-label="Commentaire"><button class="x" aria-label="Supprimer">✕</button></li>`).join('') : '<li class="empty">Choisissez ↗ Flèche ou ✎ Note, puis dessinez sur une des vidéos.</li>';
+  const ls = $('lScenes');
+  ls.innerHTML = scenes.length ? scenes.map(s => `<li data-id="${esc(s.id)}"><button class="k" data-f="${s.in}">${fmt(s.in)} → ${fmt(s.out)}</button><input value="${esc(s.label || '')}" placeholder="Nom ou effet voulu" aria-label="Nom de la scène"><button class="x" aria-label="Supprimer">✕</button></li>`).join('') : '<li class="empty">Placez-vous au début d’une scène, touche I, puis à la fin, touche O.</li>';
+  $('lKeys').innerHTML = keys.length ? keys.map(k => `<li data-id="${esc(k.id)}"><button class="k" data-f="${k.frame}">${fmt(k.frame)}</button><span class="sub">cap ${k.hdg}° · assiette ${k.pitch}° · champ ${k.fov}° · proj. ${k.d}${k.aim ? ` · visée ${k.aim.hdg}° / ${k.aim.pitch}°` : ''}</span><button class="x" aria-label="Supprimer">✕</button></li>`).join('') : '<li class="empty">Réglez la vue libre puis « ＋ Clé ici » (C) : elles dirigent le rendu (exportez le fichier).</li>';
+  { const n = G.filter(Boolean).length; $('gInfo').textContent = n ? `${n} images (${(n / fps).toFixed(1)} s), en vert sur la timeline` : 'aucun'; }
+  $('listsB').innerHTML = `☰ <span class="lb">Notes </span>${notes.length} · ${scenes.length} · ${keys.length}`; $('listsB').title = `${notes.length} notes, ${scenes.length} scènes, ${keys.length} clés de caméra`;
+  drawTL();
+}
+$('lKeys').addEventListener('click', e => {
+  const li = e.target.closest('li[data-id]'); if (!li) return;
+  const k = keys.find(x => x.id === li.dataset.id);
+  if (e.target.matches('.x')) remove('keys', li.dataset.id); else if (k) { seek(k.frame); fvSet(k, false); }
+});
+const lists = $('lists');
+function toggleLists(o = !lists.classList.contains('open')) { lists.classList.toggle('open', o); $('listsB').setAttribute('aria-expanded', o); }
+$('listsB').onclick = e => { e.stopPropagation(); toggleLists(); };
+addEventListener('pointerdown', e => { if (lists.classList.contains('open') && !e.target.closest('#lists, #listsB, #pop')) toggleLists(false); });
+for (const [ul, col] of [[$('lNotes'), 'notes'], [$('lScenes'), 'scenes']]) {
+  ul.addEventListener('click', e => {
+    const li = e.target.closest('li[data-id]'); if (!li) return;
+    if (e.target.matches('.k')) seek(+e.target.dataset.f);
+    if (e.target.matches('.x')) remove(col, li.dataset.id);
+  });
+  ul.addEventListener('change', e => {
+    const li = e.target.closest('li[data-id]'); if (!li || !e.target.matches('input')) return;
+    const arr = col === 'notes' ? notes : scenes, it = arr.find(x => x.id === li.dataset.id); if (!it) return;
+    save(col, col === 'notes' ? { ...it, text: e.target.value } : { ...it, label: e.target.value });
+  });
+  ul.addEventListener('focusout', () => setTimeout(() => { if (!document.activeElement?.closest('#lNotes, #lScenes, #lKeys')) renderLists(); }, 0));
+}
+function markIn() { pendingIn = frame(); $('pending').textContent = `Début posé à ${fmt(pendingIn)}, placez-vous à la fin et appuyez sur O.`; drawTL(); }
+function markOut() {
+  const f = frame(), from = pendingIn ?? 0; // no start set: the scene starts at the beginning of the video
+  const a = Math.min(from, f), b = Math.max(from, f); pendingIn = null; $('pending').textContent = '';
+  if (b > a) save('scenes', { id: uid(), clip: CLIP, in: a, out: b, label: '' });
+}
+$('mIn').onclick = markIn; $('mOut').onclick = markOut;
+function help() { const o = $('help').classList.toggle('open'); $('helpB').setAttribute('aria-expanded', o); }
+$('helpB').onclick = help;
+
+/* numeric keypad (by key position, Num lock on or off): tracking modes, projections, Viseur, keys */
+const NUMPAD = {
+  Numpad7: ['trk', 'head'], Numpad8: ['trk', 'gaze'], Numpad9: ['trk', 'person'],
+  Numpad4: ['trk', 'skis'], Numpad5: ['trk', null], Numpad6: ['trk', 'move'],
+  Numpad1: ['trk', 'slope'], Numpad2: ['skiLines'], Numpad3: ['aimOpp'],
+  NumpadDivide: ['proj', 'flat'], NumpadMultiply: ['proj', 'fish'], NumpadSubtract: ['proj', 'planet'], NumpadAdd: ['proj', 'tunnel'],
+  NumpadEnter: ['key'], NumpadDecimal: ['aimLink'], Numpad0: ['play'],
+};
+let npT = 0;
+function numpadKey(e) {
+  const a = NUMPAD[e.code]; if (!a || !D) return false;
+  e.preventDefault(); if (e.repeat) return true;
+  if (e.code === 'Numpad0' && performance.now() - npT < 120) return true; // the « 00 » key sends two 0s
+  npT = performance.now();
+  const [act, arg] = a;
+  if (act === 'trk') { const m = arg && trk === arg ? null : arg; trkSet(m); bigHud(m && trk === m ? `🎯 ${TRKN[m]}` : '🎯 libre', m && !trk ? `pas de ${TRKN[m]} sur ce segment` : ''); }
+  else if (act === 'proj') { projSet(arg); bigHud(PROJN[arg]); }
+  else if (act === 'skiLines') { skiToggle(); bigHud(skiLn ? 'Lignes des skis' : 'Lignes des skis : non'); }
+  else if (act === 'aimLink') aimLinkSet('same');
+  else if (act === 'aimOpp') aimLinkSet('opp');
+  else if (act === 'key') { fvAddKey(); bigHud('Clé posée', fmt(frame()), 900); }
+  else if (act === 'play') { $('fvTarget').checked = false; $('fvFollow').checked = false; $('play').click(); }
+  return true;
+}
+addEventListener('keydown', e => {
+  if (VIEW) return viewKey(e);
+  if (e.target.matches('input,select,textarea')) return;
+  if (recAsk && (k0 => k0 === 'Enter' || k0 === 'Backspace')(e.key)) { e.preventDefault(); recAnswer(e.key === 'Enter'); return; } // after Rec: keep / refuse
+  if (numpadKey(e)) return;
+  const k = e.key;
+  const go = n => { e.preventDefault(); seek(n); };
+  const near = dir => { const f = frame(), c = dir > 0 ? notes.find(n => n.frame > f) : [...notes].reverse().find(n => n.frame < f); if (c) go(c.frame); else e.preventDefault(); };
+  if (k === ' ' || k === 'k' || k === 'K') { e.preventDefault(); $('play').click(); }
+  else if (k === '1' || k === 'Home') go(0);
+  else if (k === '0' || k === 'End') go(N - 1);
+  else if (/^[2-9]$/.test(k)) go(Math.round((+k - 1) / 10 * (N - 1)));
+  else if (k === 'j' || k === 'J') go(frame() - Math.round(fps));
+  else if (k === 'l' || k === 'L') go(frame() + Math.round(fps));
+  else if (k === 'ArrowUp') near(-1);
+  else if (k === 'ArrowDown') near(1);
+  else if (k === '?') help();
+  else if (k === 'ArrowLeft') { e.preventDefault(); seek(frame() - (e.shiftKey ? Math.round(fps) : 1)); }
+  else if (k === 'ArrowRight') { e.preventDefault(); seek(frame() + (e.shiftKey ? Math.round(fps) : 1)); }
+  else if ((k === 'Delete' || k === 'Backspace') && sel?.col === 'gyro') { e.preventDefault(); recRunDelete(sel.a, sel.b); sel = null; }
+  else if ((k === 'Delete' || k === 'Backspace') && sel) { e.preventDefault(); remove(sel.col, sel.id); sel = null; draw(); }
+  else if (k === 'f' || k === 'F') fvFull();
+  else if (k === 's' || k === 'S') trkCycle(e.shiftKey ? -1 : 1);
+  else if (k === 'p' || k === 'P') projCycle(e.shiftKey ? -1 : 1);
+  else if (k === 'g' || k === 'G') skiToggle();
+  else if ((k === 'h' || k === 'H') && document.body.classList.contains('fvfull')) fvHud();
+  else if (k === 'v' || k === 'V') setTool(null);
+  else if (k === 'c' || k === 'C') fvAddKey();
+  else if (k === 'a' || k === 'A') setTool('arrow');
+  else if (k === 't' || k === 'T') setTool('text');
+  else if (k === 'i' || k === 'I') markIn();
+  else if (k === 'o' || k === 'O') markOut();
+  else if (k === 'Escape' && document.body.classList.contains('fvfull')) fvFull(false);
+  else if (k === 'Escape') { $('help').classList.remove('open'); toggleLists(false); setTool(null); if (aimMode) aimToggle(); sel = null; drag = null; draft = null; pendingIn = null; $('pending').textContent = ''; draw(); }
+});
+
+/* ---------- free view: WebGL reprojection of the raw 360, levelled ---------- */
+const fvc = $('fv'), fvs = { hdg: 0, pitch: 0, roll: 0, fov: 80, d: 0 };
+let gl = null, prog = null, tex = null, gl2 = false, texT = -1, texF = 0, voF = -1, voNew = false;
+const RVFC = 'requestVideoFrameCallback' in HTMLVideoElement.prototype; // tells which frame the 360 video is showing
+let voCbT = 0; // last frame callback: the texture is uploaded right there, so the image and its stabilising rotation are the same frame
+if (RVFC) { const cb = (now, m) => { voF = Math.round(m.mediaTime * fps); voCbT = performance.now(); texUp(voF); vo.requestVideoFrameCallback(cb); }; vo.requestVideoFrameCallback(cb); }
+function texUp(f) {
+  if (!gl || !tex || vo.readyState < 2) return;
+  gl.bindTexture(gl.TEXTURE_2D, tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, vo);
+  texT = vo.currentTime; texF = f; voNew = true; // voNew: the loop redraws once
+}
+const sl = { hdg: ['sH', 'oH', '°'], pitch: ['sP', 'oP', '°'], roll: ['sR', 'oR', '°'], fov: ['sF', 'oF', '°'], d: ['sD', 'oD', ''] };
+function fvInit() {
+  gl = fvc.getContext('webgl2') || fvc.getContext('webgl'); if (!gl) { $('fvmsg').textContent = 'WebGL indisponible'; return; }
+  gl2 = typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext;
+  const sh = (t, src) => { const o = gl.createShader(t); gl.shaderSource(o, src); gl.compileShader(o); return o; };
+  prog = gl.createProgram();
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, 'attribute vec2 a;uniform vec2 S;varying vec2 p;void main(){p=a*S;gl_Position=vec4(a,0.,1.);}'));
+  gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, `precision highp float;varying vec2 p;uniform sampler2D T;uniform mat3 M;uniform float F,D;
+void main(){float r=max(length(p),1e-6);float k=r/(F*(D+1.));float th=atan(k)+asin(clamp(k*D/sqrt(1.+k*k),-1.,1.));
+vec3 c=M*vec3(cos(th),p.x/r*sin(th),p.y/r*sin(th));
+gl_FragColor=texture2D(T,vec2(atan(c.y,c.x)/6.2831853+.5,.5-asin(clamp(c.z,-1.,1.))/3.1415927));}`));
+  gl.linkProgram(prog); gl.useProgram(prog);
+  const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(prog, 'a'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl2 ? gl.REPEAT : gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+}
+const mul = (A, B) => A.map((r, i) => [0, 1, 2].map(j => r[0] * B[0][j] + r[1] * B[1][j] + r[2] * B[2][j]));
+function rotM(y, p, r) { // same as shots.rot: Rz(yaw) Ry(pitch) Rx(roll), degrees
+  [y, p, r] = [y, p, r].map(rad);
+  const Rz = [[Math.cos(y), -Math.sin(y), 0], [Math.sin(y), Math.cos(y), 0], [0, 0, 1]];
+  const Ry = [[Math.cos(p), 0, -Math.sin(p)], [0, 1, 0], [Math.sin(p), 0, Math.cos(p)]];
+  const Rx = [[1, 0, 0], [0, Math.cos(r), -Math.sin(r)], [0, Math.sin(r), Math.cos(r)]];
+  return mul(mul(Rz, Ry), Rx);
+}
+/* aim setpoint: a direction in the levelled scene, drawn as a black circle on the free view */
+let aim = null, aimMode = false; // null: not set yet, the circle sits where the shot looks
+const aimNow = () => (VIEW && viewAim) || (hoRec && viewToAim(0, 0)) || linkAim() || (aimMode && aim) || (hoDevOn && !gyroOn && viewToAim(0, 0)) || // HOTAS / radio: vue libre and ressort both keep the Viseur at the centre // Rec HOTAS: the target is the centre, whatever the keys say
+   recAim($('fvTarget').checked && fvTgtF >= 0 ? fvTgtF : frame()) || manualAt(frame())?.aim ||
+   (keys.length || G.some(Boolean) ? aim : null) || { hdg: val(frame(), 'view_hdg'), pitch: val(frame(), 'view_pitch') }; // nothing recorded: the Viseur follows the pre-processed shot (Plan v1)
+const fvFocal = () => { const hh = rad(Math.min(fvs.fov, 359) / 2); return (fvs.d + Math.cos(hh)) / Math.sin(hh); };
+/* names: the black circle = « le Viseur » (where the shot aims, saved in the keys); the green diamond = « la Cible »
+   (the tracked point of the 🎯 modes: head, skis, slope, gaze, person). HOTAS 12 / 4: the Viseur sticks to the Cible / to its opposite */
+let aimLink = null; // null | 'same' | 'opp'
+function linkAim() {
+  if (!aimLink || typeof trk === 'undefined' || !trk || (typeof hoRec !== 'undefined' && hoRec)) return null;
+  const t = trkTarget(frame()) || trkBase; if (!t) return null;
+  return aimLink === 'opp' ? { hdg: wrap(t.hdg + 180), pitch: -t.pitch } : { hdg: t.hdg, pitch: t.pitch };
+}
+function aimLinkSet(m) { // m: 'same' | 'opp'; the same button again: Viseur free
+  aimLink = aimLink === m ? null : m;
+  if (aimLink && aimMode) aimToggle();
+  if (trk) { const b = trkView(frame()) || trkBase; if (b) { trkBase = b; hoLook = [0, 0]; hoZoom = 0; hoAnch = [0, 0, 0]; if (!gyroOn) fvSet({ ...fvs, hdg: b.hdg, pitch: b.pitch }, false); else { fvs.hdg = b.hdg; fvs.pitch = b.pitch; trkGyroRef(); } } } // the view turns onto its new point
+  bigHud(aimLink === 'same' ? '⚫ Viseur → ◆ Cible' : aimLink === 'opp' ? '⚫ Viseur ↔ opposé de la ◆ Cible' : '⚫ Viseur libre',
+    aimLink && !trk ? 'pas de Cible affichée : choisissez un suivi (gaz 6)' : aimLink ? 'les clés posées prennent ce viseur' : '');
+  fvDraw(); drawPane('orig');
+}
+let fvTgtF = -1; // the frame whose recorded view is on screen (following the track): the circle uses the same one
+function recAim(f) { // a recorded frame (Rec / gyro track): the target is the centre of the view recorded there, unless a key sits on it
+  const g = typeof G !== 'undefined' && gs(f); if (!g || keyAt(f)) return null;
+  return { hdg: g[0], pitch: g[1] };
+}
+function aimToView(a) { // -> [x, y] in half-widths from the centre, y up; null when it cannot be seen
+  const M = rotM(fvs.hdg, fvs.pitch, fvs.roll), h = rad(a.hdg), p = rad(a.pitch), v = [Math.cos(p) * Math.cos(h), Math.cos(p) * Math.sin(h), Math.sin(p)];
+  const c = [0, 1, 2].map(j => M[0][j] * v[0] + M[1][j] * v[1] + M[2][j] * v[2]), z = fvs.d + c[0];
+  return z < .02 ? null : [fvFocal() * c[1] / z, fvFocal() * c[2] / z];
+}
+function viewToAim(x, y) { // same formula as the shader
+  const r = Math.max(Math.hypot(x, y), 1e-6), k = r / fvFocal(), th = Math.atan(k) + Math.asin(Math.max(-1, Math.min(1, k * fvs.d / Math.sqrt(1 + k * k))));
+  const c = [Math.cos(th), x / r * Math.sin(th), y / r * Math.sin(th)], v = rotM(fvs.hdg, fvs.pitch, fvs.roll).map(m => m[0] * c[0] + m[1] * c[1] + m[2] * c[2]);
+  return { hdg: Math.atan2(v[1], v[0]) * 180 / Math.PI, pitch: Math.asin(Math.max(-1, Math.min(1, v[2]))) * 180 / Math.PI };
+}
+function aimUV(f) { // where the aim falls on the raw 360 image, 0..1
+  const q = Q && (Q[f] || Q[0]); if (!q) return null;
+  const a = aimNow(), h = rad(a.hdg), p = rad(a.pitch), v = [Math.cos(p) * Math.cos(h), Math.cos(p) * Math.sin(h), Math.sin(p)];
+  const c = [0, 3, 6].map(i => q[i] * v[0] + q[i + 1] * v[1] + q[i + 2] * v[2]);
+  return [Math.atan2(c[1], c[0]) / (2 * Math.PI) + .5, .5 - Math.asin(Math.max(-1, Math.min(1, c[2]))) / Math.PI];
+}
+const aimSeen = p => p && Math.abs(p[0]) < 1 && Math.abs(p[1]) < 9 / 16;
+let aimMoved = false, aimLast = null; // moved since the last save; the key saved last, until the store lists it
+const keyAt = f => keys.find(k => k.frame === f) || (aimLast?.frame === f ? aimLast : null);
+function aimSave() { // the key at this image gets the aim; a new key also takes the current view
+  aimMoved = false;
+  const f = frame(), r1 = v => Math.round(v * 10) / 10, a = { hdg: r1(aim.hdg), pitch: r1(aim.pitch) }, k = keyAt(f);
+  if (k) save('keys', aimLast = { ...k, aim: a }); else fvAddKey();
+}
+function aimToggle() {
+  aimMode = !aimMode; $('aimB').setAttribute('aria-pressed', aimMode);
+  if (aimMode) {
+    if (!vs.paused) seek(frame());
+    $('fvFollow').checked = false;
+    const k = keyAt(frame());
+    if (k?.aim) { aim = { ...k.aim }; if (!aimSeen(aimToView(aim))) fvSet({ ...fvs, hdg: aim.hdg, pitch: aim.pitch }, false); } // already aimed here: take it up again
+    else { const a = aimNow(); aim = aimSeen(aimToView(a)) ? { ...a } : viewToAim(0, 0); aimSave(); } // out of sight: bring it to the centre
+  } else if (aimMoved) aimSave();
+  fvDraw(); drawPane('orig');
+}
+$('aimB').onclick = aimToggle;
+function aimMove(dx, dy) {
+  const p = aimToView(aim) || [0, 0], cl = (v, m) => Math.max(-m, Math.min(m, v));
+  aim = viewToAim(cl(p[0] + dx, .96), cl(p[1] + dy, .52)); aimMoved = true; fvDraw(); drawPane('orig');
+}
+/* parallel lines on the snow along the skis (G): two over the skis, fainter ones every metre either side.
+   Ground: a plane CAM_H below the camera, tilted down the slope; the direction is the 'skis' target */
+let skiLn = false; try { skiLn = localStorage.getItem('skiLines') === '1'; } catch {}
+const CAM_H = 1.4; // camera height above the snow (m), a stick held at shoulder height
+function skiLines(x, w, h) {
+  const f = Math.max(0, Math.min(N - 1, typeof texF === 'number' && texF >= 0 ? texF : frame())); // the frame in the texture: lines and image together
+  const t = trkTarget(f, 'skis'), sk = TG?.ski2?.[f], ch = TG?.cam_h || CAM_H; if (!t && !sk) return;
+  const sp = rad(Math.max(-30, Math.min(5, t ? t.pitch : -10)));
+  const proj = v => { const n = Math.hypot(...v), a = aimToView({ hdg: Math.atan2(v[1], v[0]) * 180 / Math.PI, pitch: Math.asin(v[2] / n) * 180 / Math.PI });
+    return a && Math.abs(a[0]) < 4 && Math.abs(a[1]) < 4 ? [(1 + a[0]) * w / 2, h / 2 - a[1] * w / 2] : null; };
+  const line = (o0, hdg, o, k0, k1, col, lw) => { // on the snow: from o0 (x, y), sideways by o, along hdg from k0 to k1 m (the slope tilts it)
+    const hd = rad(hdg), d = [Math.cos(sp) * Math.cos(hd), Math.cos(sp) * Math.sin(hd), Math.sin(sp)], l = [-Math.sin(hd), Math.cos(hd), 0];
+    x.beginPath(); let on = false;
+    for (let k = k0; k < k1; k = k < 2 ? k + .1 : k * 1.12) {
+      const q = proj([o0[0] + o * l[0] + k * d[0], o0[1] + o * l[1] + k * d[1], -ch + k * d[2]]); if (!q) { on = false; continue; }
+      on ? x.lineTo(...q) : x.moveTo(...q); on = true;
+    }
+    x.strokeStyle = '#000a'; x.lineWidth = lw + 3; x.stroke(); x.strokeStyle = col; x.lineWidth = lw; x.stroke();
+  };
+  if (sk) { // each ski, as found in this very frame (track_skis.py): its own line, from its tail forward
+    const c = [(sk[0][0] + sk[1][0]) / 2, (sk[0][1] + sk[1][1]) / 2];
+    for (let o = -4; o <= 4; o++) if (o) line(c, t ? t.hdg : sk[0][2], o, -1, 80, '#ffffff60', 1.5);
+    for (const [sx, sy, hdg, len] of sk) { line([sx, sy], hdg, 0, -len / 2, 80, '#ffd23d', 3); line([sx, sy], hdg, 0, -len / 2, len / 2, '#ff5a1f', 5); }
+  } else {
+    for (let o = -4; o <= 4; o++) if (o) line([0, 0], t.hdg, o, -3, 80, '#ffffff60', 1.5);
+    line([0, 0], t.hdg, -.12, -3, 80, '#ffd23d', 3); line([0, 0], t.hdg, .12, -3, 80, '#ffd23d', 3);
+  }
+}
+function skiToggle(on = !skiLn) {
+  skiLn = on; try { localStorage.setItem('skiLines', on ? '1' : '0'); } catch {}
+  $('skiB').setAttribute('aria-pressed', on); fvDraw();
+  $('fvmsg').textContent = on ? '⫽ Lignes des skis' : 'Lignes des skis masquées'; clearTimeout(skiToggle.t); skiToggle.t = setTimeout(() => $('fvmsg').textContent = '', 1500);
+}
+function aimDraw() {
+  const [x, w, h] = fit($('fvo')); x.clearRect(0, 0, w, h);
+  if (skiLn && D) skiLines(x, w, h);
+  const dia = VIEW ? viewDia : trk ? trkTarget(frame()) || trkBase || { hdg: 0, pitch: 0 } : null;
+  if (dia) { // the tracked point: a green diamond
+    const t = aimToView(dia);
+    if (aimSeen(t)) { const px = (1 + t[0]) * w / 2, py = h / 2 - t[1] * w / 2, R = Math.max(8, w * .018);
+      x.beginPath(); x.moveTo(px, py - R); x.lineTo(px + R, py); x.lineTo(px, py + R); x.lineTo(px - R, py); x.closePath();
+      x.strokeStyle = '#000a'; x.lineWidth = 5; x.stroke(); x.strokeStyle = '#3dff8a'; x.lineWidth = 2.5; x.stroke(); }
+  }
+  const p = aimToView(aimNow()); if (!aimSeen(p)) return;
+  const px = (1 + p[0]) * w / 2, py = h / 2 - p[1] * w / 2, R = Math.max(12, w * .03);
+  x.beginPath(); x.arc(px, py, R, 0, 7);
+  const am = VIEW ? viewAimMode : aimMode;
+  x.strokeStyle = am ? css('--acc') : '#ffffffb0'; x.lineWidth = am ? 9 : 6; x.stroke(); // thin rim: keeps the black readable on dark images
+  x.strokeStyle = '#000'; x.lineWidth = 4; x.stroke();
+}
+function fvSet(v, follow) {
+  if (v.aim) { aim = { hdg: +v.aim.hdg, pitch: +v.aim.pitch }; drawPane('orig'); }
+  Object.assign(fvs, { hdg: +v.hdg, pitch: +v.pitch, roll: +(v.roll || 0), fov: +v.fov, d: +v.d });
+  if (follow !== undefined) $('fvFollow').checked = follow;
+  for (const [k, [si, oi, u]] of Object.entries(sl)) { $(si).value = fvs[k]; $(oi).textContent = (k === 'd' ? fvs[k].toFixed(2) : Math.round(fvs[k])) + u; }
+  fvDraw();
+}
+function fvFollow(f) {
+  if (!$('fvFollow').checked || !D) return;
+  fvSet({ hdg: val(f, 'view_hdg'), pitch: val(f, 'view_pitch'), roll: 0, fov: val(f, 'fov'), d: val(f, 'proj') });
+}
+function fvFit() { // touch layouts: size the free view from the room it really has
+  const B = document.body, b = document.querySelector('.fvbox'), fr = document.querySelector('.free'), ctl = document.querySelector('.fvctl');
+  if (!B.classList.contains('tab') || B.classList.contains('gyro') || B.classList.contains('fvfull')) { b.style.width = b.style.height = ''; return; }
+  const r = fr.getBoundingClientRect(), cs = getComputedStyle(fr), px = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight), py = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+  const land = matchMedia('(min-aspect-ratio:13/10)').matches, side = B.classList.contains('phone') && land;
+  let ww;
+  if (side) ww = Math.min(r.width - px - ctl.getBoundingClientRect().width - 8, (r.height - py) * 16 / 9); // phone on its side: controls on the right
+  else if (land) ww = Math.min(r.width - px - 4, (r.height - py - 6 - ctl.getBoundingClientRect().height) * 16 / 9);
+  else ww = r.width - px; // upright: full width
+  ww = Math.max(120, ww);
+  const W = Math.round(ww) + 'px', H = Math.round(ww * 9 / 16) + 'px';
+  if (b.style.width !== W || b.style.height !== H) { b.style.width = W; b.style.height = H; }
+}
+let fvDirty = false;
+function fvDraw() { fvDirty = true; } // drawn once at the end of the screen frame (loop), however many changes ask for it
+function fvDrawNow() {
+  fvFit();
+  if (!gl || !Q || !D) return;
+  const r = fvc.getBoundingClientRect(), k = Math.min(devicePixelRatio || 1, 1.25), w = Math.round(r.width * k), h = Math.round(r.height * k); // the 360 proxy is 1920 wide: more pixels only cost GPU time
+  if (!w || !h) return;
+  if (fvc.width !== w || fvc.height !== h) { fvc.width = w; fvc.height = h; }
+  gl.viewport(0, 0, w, h);
+  const cbLive = RVFC && performance.now() - voCbT < 250; // playing with frame callbacks: they upload; else (paused, seeking, stalled callbacks) upload here
+  if (vo.readyState >= 2 && !(cbLive && !vo.paused) && texT !== vo.currentTime) texUp(Math.floor(vo.currentTime * fps + 1e-3));
+  voNew = false;
+  // stabilise with the rotation of the frame really in the texture (not the other video's frame): a one-frame gap shook the view
+  const q = Q[Math.max(0, Math.min(N - 1, texF))] || Q[0], Qm = [q.slice(0, 3), q.slice(3, 6), q.slice(6, 9)];
+  const M = mul(Qm, rotM(fvs.hdg, fvs.pitch, fvs.roll));
+  const hh = rad(Math.min(fvs.fov, 359) / 2), d = fvs.d;
+  gl.uniformMatrix3fv(gl.getUniformLocation(prog, 'M'), false, [M[0][0], M[1][0], M[2][0], M[0][1], M[1][1], M[2][1], M[0][2], M[1][2], M[2][2]]);
+  gl.uniform1f(gl.getUniformLocation(prog, 'F'), (d + Math.cos(hh)) / ((d + 1) * Math.sin(hh)));
+  gl.uniform1f(gl.getUniformLocation(prog, 'D'), d);
+  gl.uniform2f(gl.getUniformLocation(prog, 'S'), 1, h / w);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  aimDraw();
+}
+for (const [k, [si]] of Object.entries(sl)) $(si).addEventListener('input', e => { fvSet({ ...fvs, [k]: +e.target.value }, false); });
+$('fvFollow').onchange = () => { fvFollow(frame()); };
+const PRE = { flat: { pitch: 0, fov: 80, d: 0 }, fish: { pitch: -10, fov: 170, d: .6 }, planet: { pitch: -90, fov: 270, d: 1 }, tunnel: { pitch: 90, fov: 250, d: 1 } };
+const PROJ = ['flat', 'fish', 'planet', 'tunnel'], PROJN = { flat: 'plat', fish: 'fisheye', planet: 'planète', tunnel: 'tunnel' };
+function projCycle(dir = 1) { // plat → fisheye → planète → tunnel → plat (P / Maj+P, HOTAS)
+  const cur = fvs.d < .3 ? 'flat' : fvs.d < .85 ? 'fish' : fvs.pitch > 0 ? 'tunnel' : 'planet';
+  projSet(PROJ[(PROJ.indexOf(cur) + dir + PROJ.length) % PROJ.length]);
+}
+function projSet(n) { // one projection by name, keeping the direction (numpad, HOTAS, P)
+  const v = { ...fvs, ...PRE[n], roll: 0 };
+  if (n === 'flat' || n === 'fish') { // keep looking where we were; in tracking mode, back onto the point
+    const b = typeof trk !== 'undefined' && trk && !hoSticky && (trkView(frame()) || trkBase); // collante: keep the offset around the point
+    if (b) { hoLook = [0, 0]; }
+    v.hdg = b ? b.hdg : fvs.hdg; v.pitch = b ? b.pitch + PRE[n].pitch : (Math.abs(fvs.pitch) > 60 ? PRE[n].pitch : fvs.pitch);
+  }
+  if (gyroOn) { Object.assign(fvs, v); trkGyroRef(); if (trk && gRaw) gPOff += fvs.pitch - (trkBase?.pitch || 0); gFovShow(); fvDraw(); } else fvSet(v, false);
+  $('fvmsg').textContent = 'Projection : ' + PROJN[n]; clearTimeout(projSet.t); projSet.t = setTimeout(() => $('fvmsg').textContent = '', 1500);
+}
+for (const b of document.querySelectorAll('.fvctl .pre button')) b.onclick = () => fvSet({ ...fvs, ...PRE[b.dataset.p], roll: 0 }, false);
+let fvDrag = null, fvPinch = null, fvTap = null, fvHold = 0, fvHeld = false; const fvPts = new Map(); // fingers on the free view
+const fvGrab = () => { const [p] = fvPts.values(); fvDrag = p ? [p[0], p[1], fvs.hdg, fvs.pitch] : null; };
+const fvGap = () => { const [a, b] = fvPts.values(); return Math.max(20, Math.hypot(a[0] - b[0], a[1] - b[1])); };
+fvc.addEventListener('pointerdown', e => {
+  try { fvc.setPointerCapture(e.pointerId); } catch {}
+  fvPts.set(e.pointerId, [e.clientX, e.clientY]);
+  fvTap = fvPts.size === 1 ? [e.clientX, e.clientY] : null;
+  clearTimeout(fvHold); if (fvTap && !aimMode && e.pointerType !== 'mouse') fvHold = setTimeout(() => { if (vs.paused && fvPts.size === 1) { $('play').click(); fvHeld = true; } }, 400); // hold the finger still: plays while held
+  if (fvPts.size === 2) { fvDrag = null; fvPinch = [fvGap(), fvs.fov]; } else if (fvPts.size === 1) { fvGrab(); fvc.style.cursor = 'grabbing'; }
+});
+fvc.addEventListener('pointermove', e => {
+  if (!fvPts.has(e.pointerId)) return;
+  fvPts.set(e.pointerId, [e.clientX, e.clientY]);
+  if (fvPinch && fvPts.size >= 2) { fvSet({ ...fvs, fov: Math.max(20, Math.min(300, fvPinch[1] * fvPinch[0] / fvGap())) }, false); if (gyroOn) gFovShow(); return; } // fingers apart: narrower field
+  if (!fvDrag) return;
+  if (aimMode) { // the finger moves the target, not the view
+    if (fvTap && Math.hypot(e.clientX - fvTap[0], e.clientY - fvTap[1]) < 6) return;
+    fvTap = null; const k = 2 / fvc.getBoundingClientRect().width;
+    aimMove((e.clientX - fvDrag[0]) * k, (fvDrag[1] - e.clientY) * k); fvDrag[0] = e.clientX; fvDrag[1] = e.clientY; return;
+  }
+  if (fvTap && Math.hypot(e.clientX - fvTap[0], e.clientY - fvTap[1]) > 16) { clearTimeout(fvHold); fvTap = null; } // a drag, not a long press
+  const r = fvc.getBoundingClientRect(), s = Math.min(fvs.fov, 180) / r.width * (e.pointerType === 'touch' ? gGain() : 1); // finger: same gain as the phone
+  if (gyroOn) { // gyro mode: the finger shifts the view on top of the device motion
+    const dh = -(e.clientX - fvDrag[0]) * s, dp = (e.clientY - fvDrag[1]) * s; fvDrag[0] = e.clientX; fvDrag[1] = e.clientY;
+    viewNudge(dh, dp); return;
+  }
+  let hd = fvDrag[2] - (e.clientX - fvDrag[0]) * s; hd = ((hd + 540) % 360) - 180;
+  fvSet({ ...fvs, hdg: hd, pitch: Math.max(-90, Math.min(90, fvDrag[3] + (e.clientY - fvDrag[1]) * s)) }, false);
+});
+for (const t of ['pointerup', 'pointercancel']) fvc.addEventListener(t, e => {
+  if (!fvPts.delete(e.pointerId)) return;
+  clearTimeout(fvHold); if (fvHeld && !fvPts.size) { fvHeld = false; if (!vs.paused) $('play').click(); }
+  if (fvPts.size === 2) fvPinch = [fvGap(), fvs.fov]; else if (fvPts.size < 2) { fvPinch = null; fvGrab(); } // the finger left on the view keeps turning it, without a jump
+  if (!fvPts.size) fvc.style.cursor = '';
+  if (aimMode && !fvPts.size) {
+    if (fvTap && t === 'pointerup') { const r = fvc.getBoundingClientRect(), k = 2 / r.width; aim = viewToAim((e.clientX - r.left - r.width / 2) * k, (r.top + r.height / 2 - e.clientY) * k); aimMoved = true; fvDraw(); drawPane('orig'); } // a tap puts it there
+    if (aimMoved) aimSave();
+  }
+});
+fvc.addEventListener('wheel', e => { e.preventDefault(); fvSet({ ...fvs, fov: Math.max(20, Math.min(300, fvs.fov * Math.exp(e.deltaY * .002))) }, false); }, { passive: false });
+{ // on-screen joystick (touch layouts): rate control; past the ring it keeps turning, faster
+  const J = $('joy'), K = J.querySelector('i'); let id = null, cx = 0, cy = 0;
+  window.joyV = [0, 0];
+  J.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); id = e.pointerId; const r = J.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; try { J.setPointerCapture(id); } catch {} J.classList.add('on'); mv(e); });
+  const mv = e => {
+    if (e.pointerId !== id) return;
+    const R = J.clientWidth / 2, dx = (e.clientX - cx) / R, dy = (e.clientY - cy) / R, m = Math.hypot(dx, dy) || 1e-9;
+    const dead = .12, mm = m < dead ? 0 : m <= 1 ? (m - dead) / (1 - dead) : 1 + (m - 1) * 1.5;
+    joyV = [dx / m * mm, dy / m * mm];
+    const c = Math.min(m, 1); K.style.transform = `translate(${dx / m * c * R}px,${dy / m * c * R}px)`;
+  };
+  J.addEventListener('pointermove', mv);
+  const up = e => { if (e.pointerId !== id) return; id = null; joyV = [0, 0]; K.style.transform = ''; J.classList.remove('on'); };
+  J.addEventListener('pointerup', up); J.addEventListener('pointercancel', up);
+}
+let joyT = 0;
+function joyTick(now) {
+  const dt = Math.min(.05, (now - joyT) / 1000 || 0); joyT = now;
+  if (!joyV[0] && !joyV[1]) return;
+  const w = 1.1 * Math.min(fvs.fov, 180) * dt; // full ring: about one field of view per second
+  viewNudge(joyV[0] * w, -joyV[1] * w);
+}
+function fvFull(on = !document.body.classList.contains('fvfull')) {
+  if (VIEW) { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); } catch {} return; }
+  document.body.classList.toggle('fvfull', on);
+  try { if (on && !gyroOn) document.documentElement.requestFullscreen?.()?.catch?.(() => {}); else if (!on && document.fullscreenElement && !gyroOn) document.exitFullscreen(); } catch {}
+  fvFit(); fvDraw();
+}
+function fvHud(on = document.body.classList.contains('nohud')) { document.body.classList.toggle('nohud', !on); $('hudB').setAttribute('aria-pressed', on); try { localStorage.setItem('fvhud', on ? '1' : '0'); } catch {} fvDraw(); }
+$('fvFullB').onclick = () => fvFull(true); $('fvExitB').onclick = () => fvFull(false); $('hudB').onclick = () => fvHud();
+try { if (localStorage.getItem('fvhud') === '0') fvHud(false); } catch {}
+document.addEventListener('fullscreenchange', () => { if (!VIEW && !document.fullscreenElement && document.body.classList.contains('fvfull') && !gyroOn) fvFull(false); });
+{ let t = 0; addEventListener('pointermove', () => { if (!document.body.classList.contains('nohud')) return; document.body.classList.add('hudpeek'); clearTimeout(t); t = setTimeout(() => document.body.classList.remove('hudpeek'), 1800); }); } // HUD off: the two buttons show again when the pointer moves
+const newKeyAim = () => (hoRec && viewToAim(0, 0)) || linkAim() || (hoDevOn && !aimMode && !gyroOn && viewToAim(0, 0)) || aim; // Rec: the Viseur is the centre, whatever else is on
+function fvAddKey() {
+  if (!D) return;
+  const r1 = v => Math.round(v * 10) / 10;
+  save('keys', aimLast = { id: keyAt(frame())?.id || uid(), clip: CLIP, frame: frame(), ver, hdg: r1(fvs.hdg), pitch: r1(fvs.pitch), roll: r1(fvs.roll), fov: r1(fvs.fov), d: Math.round(fvs.d * 100) / 100, ...(newKeyAim() ? { aim: { hdg: r1(newKeyAim().hdg), pitch: r1(newKeyAim().pitch) } } : {}) });
+  $('fvmsg').textContent = `Clé posée à ${fmt(frame())}`; setTimeout(() => $('fvmsg').textContent = '', 1800);
+}
+$('fvKey').onclick = fvAddKey;
+
+/* ---------- target interpolation and the solved camera ----------
+   manual keys (strong): the target (aim) moves on the sphere between keys (slerp, eased), and the view keeps the
+   key's offset from its target, interpolated with roll, field and projection; on a key, every setting is the key's.
+   gyro track (weak): the view recorded by moving the tablet; it gives way to the keys within 1.5 s of each one. */
+const clamp1 = v => Math.max(-1, Math.min(1, v));
+const sph = (h, p) => { h = rad(h); p = rad(p); return [Math.cos(p) * Math.cos(h), Math.cos(p) * Math.sin(h), Math.sin(p)]; };
+const unsph = v => ({ hdg: Math.atan2(v[1], v[0]) * 180 / Math.PI, pitch: Math.asin(clamp1(v[2])) * 180 / Math.PI });
+function slerp(a, b, t) {
+  const d = clamp1(a[0] * b[0] + a[1] * b[1] + a[2] * b[2]), w = Math.acos(d);
+  if (w < 1e-4) return a;
+  const s = Math.sin(w), ka = Math.sin((1 - t) * w) / s, kb = Math.sin(t * w) / s;
+  return [0, 1, 2].map(i => ka * a[i] + kb * b[i]);
+}
+const ease = t => t * t * (3 - 2 * t);
+const keyAim = k => k.aim ? { hdg: +k.aim.hdg, pitch: +k.aim.pitch } : { hdg: +k.hdg, pitch: +k.pitch };
+function manualAt(f) {
+  if (!keys.length) return null;
+  let a = null, b = null;
+  for (const k of keys) { if (k.frame <= f) a = k; else { b = k; break; } }
+  a = a || b; b = b || a;
+  const t = a === b ? 0 : ease((f - a.frame) / (b.frame - a.frame)), L = (x, y) => x + (y - x) * t;
+  const A = keyAim(a), B = keyAim(b), T = unsph(slerp(sph(A.hdg, A.pitch), sph(B.hdg, B.pitch), t));
+  const oh = L(wrap(a.hdg - A.hdg), wrap(b.hdg - B.hdg)), op = L(a.pitch - A.pitch, b.pitch - B.pitch);
+  return { aim: T, view: { hdg: wrap(T.hdg + oh), pitch: Math.max(-90, Math.min(90, T.pitch + op)), roll: L(+a.roll || 0, +b.roll || 0), fov: L(+a.fov, +b.fov), d: L(+a.d, +b.d) } };
+}
+let G = [], gyroDocs = {}, GS = null; // G[f] = [hdg, pitch, roll, fov, d] recorded with the tablet / HOTAS; GS: the same, smoothed
+const G_SM = .2; // s, gaussian sigma: the hand-made track is sampled at the screen rate, raw it shakes the view (same as camera_solve.py)
+function gs(f) { // the recorded view at frame f, smoothed (runs split at holes > 15 frames), null where nothing is recorded
+  if (!GS) {
+    GS = []; const fs = Object.keys(G).map(Number).filter(f => G[f]).sort((a, b) => a - b), sg = Math.max(1, G_SM * fps), R = Math.ceil(3 * sg);
+    const W = Array.from({ length: 2 * R + 1 }, (_, i) => Math.exp(-((i - R) ** 2) / (2 * sg * sg)));
+    for (let i = 0; i < fs.length;) {
+      let j = i; while (j + 1 < fs.length && fs[j + 1] - fs[j] <= 15) j++;
+      const a = fs[i], b = fs[j], n = b - a + 1, A = [];
+      for (let k = i; k <= j; k++) { const r = [...G[fs[k]]]; if (A.length) { const pr = A[A.length - 1][1]; r[0] = pr[0] + wrap(r[0] - pr[0]); } A.push([fs[k], r]); } // unwrapped heading
+      const X = []; for (let k = 0, f = a; f <= b; f++) { while (A[k + 1] && A[k + 1][0] <= f) k++; const [f0, r0] = A[k], nx = A[k + 1]; X.push(!nx || f === f0 ? r0 : r0.map((v, c) => v + (nx[1][c] - v) * (f - f0) / (nx[0] - f0))); }
+      for (let t = 0; t < n; t++) { const o = [0, 0, 0, 0, 0]; let w = 0; for (let d = -R; d <= R; d++) { const r = X[Math.max(0, Math.min(n - 1, t + d))]; for (let c = 0; c < 5; c++) o[c] += W[d + R] * r[c]; w += W[d + R]; }
+        GS[a + t] = o.map((v, c) => c === 0 ? wrap(v / w) : v / w); }
+      i = j + 1;
+    }
+  }
+  return GS[f] || null;
+}
+function manualWeight(f) {
+  let m = 0;
+  for (const k of keys) { const s = Math.abs(f - k.frame) / fps; m = Math.max(m, s <= .3 ? 1 : s >= 1.5 ? 0 : 1 - ease((s - .3) / 1.2)); }
+  return m;
+}
+function solveAt(f) {
+  const man = manualAt(f), g = gs(f);
+  if (!g) return man && man.view;
+  const gv = { hdg: g[0], pitch: g[1], roll: g[2], fov: g[3], d: g[4] };
+  if (!man) return gv;
+  const m = manualWeight(f), L = (x, y) => x + (y - x) * m, mv = man.view;
+  return { hdg: wrap(gv.hdg + wrap(mv.hdg - gv.hdg) * m), pitch: L(gv.pitch, mv.pitch), roll: L(gv.roll, mv.roll), fov: L(gv.fov, mv.fov), d: L(gv.d, mv.d) };
+}
+function replay() { // play the video, the free view driven by the recorded track (keys + weak track)
+  if ($('fvTarget').checked && !(typeof hoRec !== 'undefined' && hoRec) && !gyroRec && !aimMode) { // already following the track: pause / resume, stay in it
+    $('play').click();
+    $('fvmsg').textContent = vs.paused ? '⏸ Suivi enregistré en pause (la vue le suit toujours)' : '▶ Lecture du suivi enregistré';
+    clearTimeout(hoMsgT); hoMsgT = setTimeout(() => $('fvmsg').textContent = '', 2000); return;
+  }
+  if (typeof hoRec !== 'undefined' && hoRec) hotasRec(false);
+  if (gyroRec) $('gRec').click();
+  if (aimMode) aimToggle();
+  const fr = [...keys.map(k => k.frame), ...Object.keys(G).map(Number)];
+  if (!fr.length) { $('fvmsg').textContent = 'Aucun suivi enregistré dans cette itération'; setTimeout(() => $('fvmsg').textContent = '', 2500); return; }
+  const a = Math.min(...fr), b = Math.max(...fr), f = frame();
+  if (trk) trkSet(null, true);
+  $('fvFollow').checked = false; $('fvTarget').checked = true; hoLook = [0, 0]; hoZoom = 0; hoAnch = [0, 0, 0]; fvOffV = null;
+  seek(f >= a && f < b - 5 ? f : a); // from here if inside the track, else from its start
+  $('play').click();
+  $('fvmsg').textContent = '▶ Lecture du suivi enregistré'; setTimeout(() => $('fvmsg').textContent = '', 2500);
+}
+$('replayB').onclick = replay;
+$('wipeB').onclick = () => {
+  const it = ITS?.list.find(i => i.n === IT)?.name || 'cette itération', ng = Object.keys(G).length;
+  if (!confirm(`Tout supprimer dans « ${it} » ?\n${keys.length} clé(s), ${notes.length} note(s), ${scenes.length} scène(s), ${ng} image(s) de suivi enregistré.\nPensez à exporter avant si besoin.`)) return;
+  for (const c of COLS) { local[c] = []; apply(c, local[c]); }
+  persist(); aim = null; aimLast = null; sel = null; draw(); status('Tout supprimé dans ' + it);
+};
+let fvOffV = null; // the view the replay last set (collante: a zoom change since is the user's)
+var hoAnch = [0, 0, 0]; // vue ressort: where the view comes back to — offset from the point (tracking / replay) and zoom, set when ressort is switched on
+var hoDevOn = false; // a stick device is driving (HOTAS / radio, window focused): the Viseur is the centre of the view
+function fvTargetFollow(f) {
+  if (!$('fvTarget').checked || gyroOn || aimMode) return;
+  const v = solveAt(f);
+  if (v) {
+    if (hoSticky && fvOffV) { // vue libre: whatever moved the view since the last step (stick, mouse, keys, zoom) becomes part of the offset
+      const dh = wrap(fvs.hdg - fvOffV.hdg), dp = fvs.pitch - fvOffV.pitch, dz = Math.log(fvs.fov / fvOffV.fov);
+      if (Math.abs(dh) > .01 || Math.abs(dp) > .01) hoLook = [hoLook[0] + dh, hoLook[1] + dp];
+      if (Math.abs(dz) > 1e-4) hoZoom += dz;
+    }
+    fvSet({ ...v, hdg: wrap(v.hdg + hoLook[0]), pitch: Math.max(-90, Math.min(90, v.pitch + hoLook[1])), fov: Math.max(20, Math.min(300, v.fov * Math.exp(hoZoom))) }); fvTgtF = f;
+    fvOffV = { hdg: fvs.hdg, pitch: fvs.pitch, fov: fvs.fov };
+  } else fvTgtF = -1; // + the stick's spring offset
+}
+$('fvTarget').onchange = e => { if (e.target.checked) $('fvFollow').checked = false; fvOffV = null; draw(); };
+$('fvFollow').addEventListener('change', e => { if (e.target.checked) $('fvTarget').checked = false; });
+for (const id of ['fvFollow', 'fvTarget']) $(id).addEventListener('change', e => { if (e.target.checked && trk) trkSet(null); });
+
+/* tracking modes: the view stays on a point of interest (targets.json from scripts/track_targets.py; skis and slope
+   fall back to data.json). Every rotation (stick, joystick, drag, sliders, gyro) becomes an offset around that point. */
+const TRK = [['head', 'tête'], ['move', 'mouvement'], ['skis', 'skis'], ['slope', 'pente'], ['gaze', 'regard'], ['person', 'personne']];
+const TRKN = Object.fromEntries(TRK);
+let TG = null, trk = null, trkBase = null, trkFB = null, hoLook = [0, 0], hoZoom = 0; // hoLook: HOTAS stick look-around offset while tracking / replaying (deg); hoZoom: twist zoom offset (log of the fov ratio)
+let hoSticky = false; try { hoSticky = localStorage.getItem('hoSticky') === '1'; } catch {} // HOTAS 3: offsets stay where they are left (collant) instead of springing back
+function stickyToggle() {
+  hoSticky = !hoSticky; try { localStorage.setItem('hoSticky', hoSticky ? '1' : '0'); } catch {}
+  if (!hoSticky) { // ressort: this position is where the view (and the Viseur at its centre) comes back to
+    if (trk || $('fvTarget').checked) hoAnch = [hoLook[0], hoLook[1], hoZoom]; // around the point / the recording: this offset
+    else { hoAnch = [0, 0, 0]; hoLook = [0, 0]; hoZoom = 0; } // free view: this very direction and zoom
+  }
+  bigHud(hoSticky ? '📌 Vue libre' : '↩ Vue ressort', hoSticky ? 'le manche déplace la vue et le ⚫ Viseur (toujours au centre) ; ils restent où vous les laissez' : 'la vue et le ⚫ Viseur reviennent ici quand le manche est au neutre');
+}
+function trkLoad(t) { TG = t && t.t ? t : null; trkFB = null; trkUI(); }
+function trkFallback() { // skis = travel direction, slope = travel smoothed over ~6 s (the turns cancel out)
+  if (trkFB) return trkFB;
+  const sk = [], sl = [], sg = Math.round(3 * fps), Wn = Math.round(9 * fps);
+  const cl = (v, a, b) => Math.max(a, Math.min(b, v)); // the flow's slope estimate is noisy: clamp to what a ski slope can be
+  for (let f = 0; f < N; f++) sk[f] = [val(f, 'trv_hdg'), cl(val(f, 'trv_slope'), -35, 10)];
+  for (let f = 0; f < N; f++) {
+    let x = 0, y = 0, p = 0, w = 0;
+    for (let i = Math.max(0, f - Wn); i <= Math.min(N - 1, f + Wn); i++) {
+      const g = Math.exp(-(((i - f) / sg) ** 2) / 2), c = Math.max(.2, val(i, 'trv_conf')), h = rad(val(i, 'trv_hdg'));
+      x += Math.cos(h) * c * g; y += Math.sin(h) * c * g; p += cl(val(i, 'trv_slope'), -35, 10) * g; w += g;
+    }
+    sl[f] = [Math.atan2(y, x) * 180 / Math.PI, cl(p / w, -30, 0)];
+  }
+  return trkFB = { skis: sk, slope: sl };
+}
+const trkHas = m => !!(TG?.t?.[m]?.some(v => v)) || m === 'move' || m === 'skis' || m === 'slope';
+function trkView(f) { // where the tracking view looks: the Cible, or its opposite when the Viseur is set opposite (tête 4 / pavé 3)
+  const t = trkTarget(f); if (!t || aimLink !== 'opp') return t;
+  return { ...t, hdg: wrap(t.hdg + 180), pitch: -t.pitch };
+}
+function trkTarget(f, m = trk) {
+  if (!m || !D) return null;
+  f = Math.max(0, Math.min(N - 1, f));
+  let v = TG?.t?.[m]?.[f];
+  if (v === undefined && (m === 'move' || m === 'skis' || m === 'slope')) v = trkFallback()[m === 'move' ? 'skis' : m][f];
+  return v ? { hdg: v[0], pitch: v[1] } : null;
+}
+function trkUI() {
+  const n = trk ? TRKN[trk] : 'libre';
+  $('trkB').textContent = '🎯 Suivi : ' + n; $('trkB').setAttribute('aria-pressed', !!trk);
+  $('gTrk').innerHTML = '🎯<br>' + n; $('gTrk').setAttribute('aria-pressed', !!trk);
+  const miss = TRK.filter(([m]) => !trkHas(m)).map(([, l]) => l);
+  $('trkB').title = 'Suivi d’un point d’intérêt (S, Maj+S en arrière) : libre → ' + TRK.map(t => t[1]).join(' → ') + '. Les rotations se font autour de ce point' + (miss.length ? `\nIndisponible sans targets.json (scripts/track_targets.py) : ${miss.join(', ')}` : '');
+  draw();
+}
+function trkGyroRef() { // gyro: the device motion becomes an offset around the point (tracking) or the absolute view (free)
+  if (!gyroOn || !gRaw) { gRef = null; gSm = null; return; }
+  gRef = { dev: gRaw.hdg, view: trk ? 0 : fvs.hdg }; gPOff = (trk ? 0 : fvs.pitch) - gGain() * gRaw.pitch; gSm = null;
+}
+function trkSet(m, quiet) {
+  if (m && !trkHas(m)) m = null;
+  trk = m; trkBase = null; hoLook = [0, 0]; hoZoom = 0; hoAnch = [0, 0, 0]; if (m && typeof recLoop !== 'undefined') recLoop = null;
+  if (m) { $('fvFollow').checked = false; $('fvTarget').checked = false; }
+  const b = trkView(frame());
+  if (m && b) { trkBase = b; if (!gyroOn) fvSet({ ...fvs, hdg: b.hdg, pitch: b.pitch }, false); else { fvs.hdg = b.hdg; fvs.pitch = b.pitch; } }
+  trkGyroRef();
+  if (!quiet) { $('fvmsg').textContent = m ? `🎯 Suivi : ${TRKN[m]}${b ? '' : ' (pas encore de point ici)'} — les rotations tournent autour` : '🎯 Suivi libre'; clearTimeout(hoMsgT); hoMsgT = setTimeout(() => $('fvmsg').textContent = '', 2200); }
+  trkUI();
+}
+function trkCycle(dir = 1) {
+  const all = [null, ...TRK.map(t => t[0]).filter(trkHas)], i = all.indexOf(trk);
+  trkSet(all[(i + dir + all.length) % all.length]);
+}
+function trkCenter() { // back onto the point itself
+  const b = trkView(frame()) || trkBase; if (!b) return;
+  trkBase = b; hoLook = [0, 0]; hoZoom = 0; hoAnch = [0, 0, 0];
+  if (gyroOn) { trkGyroRef(); fvs.hdg = b.hdg; fvs.pitch = b.pitch; fvDraw(); } else fvSet({ ...fvs, hdg: b.hdg, pitch: b.pitch, roll: 0 }, false);
+}
+function trkTick() { // not in gyro mode (gyroTick adds the point itself): move the view with the point, keep the user's offset
+  if (!trk || gyroOn) return;
+  const b = trkView(frame()); if (!b) return;
+  if (!trkBase) { trkBase = b; return; }
+  if (b.hdg === trkBase.hdg && b.pitch === trkBase.pitch) return;
+  const dh = wrap(fvs.hdg - trkBase.hdg), dp = fvs.pitch - trkBase.pitch;
+  trkBase = b;
+  fvSet({ ...fvs, hdg: wrap(b.hdg + dh), pitch: Math.max(-90, Math.min(90, b.pitch + dp)) }, false);
+}
+$('trkB').onclick = () => trkCycle(1); $('skiB').onclick = () => skiToggle(); $('skiB').setAttribute('aria-pressed', skiLn); $('gTrk').onclick = () => trkCycle(1);
+
+/* gyro track storage: one db doc per 300 frames */
+const GCH = 300;
+function gyroApply(docs) {
+  gyroDocs = {}; G = []; GS = null;
+  for (const d of docs) if (d.clip === CLIP) { gyroDocs[d.c] = d; (d.rows || []).forEach((r, i) => { if (r) G[d.c * GCH + i] = r; }); }
+  draw();
+}
+const gyroDirty = new Set(), gDirty = c => { GS = null; gyroDirty.add(c); };
+async function gyroFlush() { // the rows of every dirty chunk are taken first: each save re-applies the docs to G (gyroApply), which would drop the chunks not saved yet
+  const out = [...gyroDirty].map(c => { gyroDirty.delete(c); const rows = []; for (let i = 0; i < GCH; i++) { const r = G[c * GCH + i]; rows.push(r ? r.map(v => Math.round(v * 10) / 10) : null); } return { c, rows }; });
+  for (const { c, rows } of out) {
+    await save('gyro', { id: `${CLIP}_${c}`, clip: CLIP, c, rows });
+  }
+}
+function gyroFill(a, b) { // fill frames skipped while recording (slow display), straight line between the two
+  const ra = G[a], rb = G[b]; if (!ra || !rb || b - a < 2 || b - a > 15) return;
+  for (let f = a + 1; f < b; f++) { const t = (f - a) / (b - a); G[f] = ra.map((v, i) => i === 0 ? wrap(v + wrap(rb[0] - v) * t) : v + (rb[i] - v) * t); gDirty(Math.floor(f / GCH)); }
+}
+function gyroClear() { for (let c = 0; c * GCH < N; c++) if (gyroDocs[c]) remove('gyro', `${CLIP}_${c}`); G = []; GS = null; gyroDocs = {}; draw(); }
+
+/* gyro mode: the tablet's orientation steers the free view */
+const G_SMOOTH = [['aucun', 0], ['léger', .05], ['moyen', .12], ['fort', .3], ['très fort', .6]]; let gSmI = 1;
+const G_GAIN = [1, 1.5, 2, 3]; let gGainI = 2; try { const v = localStorage.getItem('ggain'); if (v !== null) gGainI = +v % G_GAIN.length; } catch {}
+const gGain = () => G_GAIN[gGainI];
+function viewNudge(dh, dp) { // turn the view by (dh, dp) degrees; in gyro mode it becomes an offset over the device motion
+  if (gyroOn) {
+    if (gRef) gRef.view = wrap(gRef.view + dh); gPOff = Math.max(-150, Math.min(150, gPOff + dp));
+    if (gSm) { gSm.hdg = wrap(gSm.hdg + dh); gSm.pitch += dp; }
+    fvs.hdg = wrap(fvs.hdg + dh); fvs.pitch = Math.max(-90, Math.min(90, fvs.pitch + dp)); gUiDirty = true; fvDraw();
+  } else fvSet({ ...fvs, hdg: wrap(fvs.hdg + dh), pitch: Math.max(-90, Math.min(90, fvs.pitch + dp)) }, false);
+}
+let gyroOn = false, gyroRec = false, gRef = null, gRaw = null, gSm = null, gLastT = 0, gLastF = -1, gStep1s = false, gSeen = false, gPOff = 0, gPrevT = null, gVel = 0, gUiDirty = false;
+function devLook(e) { // deviceorientation -> {hdg (compass, turning right = +), pitch, roll} of the back camera, screen-aware
+  const a = rad(e.alpha || 0), b = rad(e.beta || 0), g = rad(e.gamma || 0);
+  const ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), cg = Math.cos(g), sg = Math.sin(g);
+  const Rm = [[ca * cg - sa * sb * sg, -sa * cb, ca * sg + sa * sb * cg], [sa * cg + ca * sb * sg, ca * cb, sa * sg - ca * sb * cg], [-cb * sg, sb, cb * cg]]; // Rz(a) Rx(b) Ry(g)
+  const mv = v => [0, 1, 2].map(i => Rm[i][0] * v[0] + Rm[i][1] * v[1] + Rm[i][2] * v[2]);
+  const th = rad((screen.orientation && screen.orientation.angle) || window.orientation || 0);
+  const d = mv([0, 0, -1]), up = mv([Math.sin(th), Math.cos(th), 0]);
+  const hdg = Math.atan2(d[0], d[1]) * 180 / Math.PI, pitch = Math.asin(clamp1(d[2])) * 180 / Math.PI;
+  let vu = [-d[2] * d[0], -d[2] * d[1], 1 - d[2] * d[2]]; const n = Math.hypot(...vu) || 1; vu = vu.map(x => x / n); // world up, seen square to the view
+  const rt = [d[1] * vu[2] - d[2] * vu[1], d[2] * vu[0] - d[0] * vu[2], d[0] * vu[1] - d[1] * vu[0]];
+  const roll = Math.atan2(up[0] * rt[0] + up[1] * rt[1] + up[2] * rt[2], up[0] * vu[0] + up[1] * vu[1] + up[2] * vu[2]) * 180 / Math.PI;
+  return { hdg, pitch, roll };
+}
+function onOrient(e) {
+  if (e.alpha == null && e.beta == null) return;
+  gSeen = true; gRaw = devLook(e);
+  if (gPOff === -999) { gPOff = -gGain() * gRaw.pitch; gRef = null; } // tracking: start on the point
+  if (!gRef) gRef = { dev: gRaw.hdg, view: trk ? 0 : fvs.hdg };
+}
+function gyroTick(now) { // every animation frame (and every sensor event) while gyro mode is on
+  if (!gyroOn || !gRaw) return;
+  if (!gRef) gRef = { dev: gRaw.hdg, view: trk ? 0 : fvs.hdg }; // just recentred (⟲, gain): restart from the current view
+  const dt = Math.max(0, now - (gLastT || now)) / 1000; gLastT = now;
+  { const pr = gGain() * gRaw.pitch + gPOff; if (pr > 90) gPOff -= pr - 90; else if (pr < -90) gPOff += -90 - pr; } // past straight up / down: the excess is dropped, so a nudge back acts at once
+  const tgt = { hdg: wrap(gRef.view + gGain() * wrap(gRaw.hdg - gRef.dev)), pitch: Math.max(-90, Math.min(90, gGain() * gRaw.pitch + gPOff)), roll: Math.max(-60, Math.min(60, -gRaw.roll)) }; // roll: the horizon stays level with the world; gain: the view turns N times the phone (heading, pitch)
+  if (gPrevT && dt > 0) { // angular speed of the device, lightly filtered (deg/s)
+    const v = Math.hypot(wrap(tgt.hdg - gPrevT.hdg), tgt.pitch - gPrevT.pitch) / dt;
+    gVel += (Math.min(v, 720) - gVel) * (1 - Math.exp(-dt / .05));
+  }
+  gPrevT = tgt;
+  // adaptive smoothing (one-euro style): steady when the device is still, almost none when it turns fast -> no lag on pans
+  const tau = G_SMOOTH[gSmI][1] / (1 + gVel / 15);
+  const k = tau > 0 ? 1 - Math.exp(-dt / tau) : 1;
+  if (!gSm) gSm = { ...tgt };
+  gSm = { hdg: wrap(gSm.hdg + wrap(tgt.hdg - gSm.hdg) * k), pitch: gSm.pitch + (tgt.pitch - gSm.pitch) * k, roll: gSm.roll + (tgt.roll - gSm.roll) * k };
+  if (trk) { // tracking: the device turns the view around the point of interest
+    const b = trkView(frame()) || trkBase; if (b) trkBase = b;
+    if (b) Object.assign(fvs, { hdg: wrap(b.hdg + gSm.hdg), pitch: Math.max(-90, Math.min(90, b.pitch + gSm.pitch)), roll: gSm.roll }); else Object.assign(fvs, gSm);
+  } else Object.assign(fvs, gSm);
+  gUiDirty = true; fvDraw(); // no slider/DOM updates here: they cost a layout every frame
+  if (gyroRec) {
+    const f = frame();
+    if (f !== gLastF) {
+      G[f] = [fvs.hdg, fvs.pitch, fvs.roll, fvs.fov, fvs.d]; gDirty(Math.floor(f / GCH));
+      if (gLastF >= 0 && f > gLastF) gyroFill(gLastF, f);
+      gLastF = f;
+    }
+  }
+}
+function gMsg(t) { $('gMsg').textContent = t; }
+function gyroStart() { // not async: iOS only asks for motion inside the tap itself
+  let ask = Promise.resolve('granted');
+  try { if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) ask = DeviceOrientationEvent.requestPermission(); } catch (e) { ask = Promise.reject(e); }
+  ask.then(r => { if (r !== 'granted') gMsg('Mouvement refusé : Réglages › Apps › Safari › Mouvement et orientation, puis rechargez'); })
+     .catch(e => gMsg('Mouvement refusé : ' + (e.message || e.name)));
+  try { document.documentElement.requestFullscreen?.()?.catch?.(() => {}); } catch {}
+  try { screen.orientation?.lock?.('landscape')?.catch?.(() => {}); } catch {}
+  $('gResume').hidden = true;
+  gyroOn = true; gRef = null; gSm = null; gRaw = null; gSeen = false; gLastT = 0; gPrevT = null; gVel = 0; gPOff = trk ? -999 : 0; // -999: set from the first sensor reading
+  $('fvFollow').checked = false; $('fvTarget').checked = false; if (aimMode) aimToggle();
+  document.body.classList.add('gyro'); gFovShow();
+  addEventListener('deviceorientation', onOrient);
+  gMsg('Bougez l’appareil · ● Rec puis ▶ pour enregistrer le suivi');
+  setTimeout(() => { if (gyroOn && !gSeen) gMsg('Aucun signal du capteur de mouvement : testez la page capteurs.html'); }, 2500);
+  draw();
+}
+function gyroStop() {
+  try { if (document.fullscreenElement) document.exitFullscreen(); } catch {}
+  gyroOn = false; gyroRec = false; $('gRec').setAttribute('aria-pressed', false);
+  removeEventListener('deviceorientation', onOrient);
+  document.body.classList.remove('gyro'); gyroFlush(); if (gUiDirty) { gUiDirty = false; fvSet({ ...fvs }); } draw();
+}
+$('gyroB').onclick = gyroStart; $('gExit').onclick = gyroStop;
+const gSmShow = () => { $('gSmooth').innerHTML = '〰<br>' + G_SMOOTH[gSmI][0]; };
+$('gSmooth').onclick = () => { gSmI = (gSmI + 1) % G_SMOOTH.length; gSmShow(); try { localStorage.setItem('gsmooth2', gSmI); } catch {} };
+try { gSmI = +(localStorage.getItem('gsmooth2') ?? 1) % G_SMOOTH.length; } catch {} gSmShow();
+$('gZero').onclick = () => { if (trk) return trkCenter(); gRef = null; gSm = null; gPOff = 0; };
+const gGainShow = () => { $('gGain').innerHTML = 'gain<br>×' + gGain(); }; gGainShow();
+$('gGain').onclick = () => {
+  gGainI = (gGainI + 1) % G_GAIN.length; gGainShow(); try { localStorage.setItem('ggain', gGainI); } catch {}
+  gRef = null; if (gRaw) gPOff = fvs.pitch - gGain() * gRaw.pitch; gSm = null; gPrevT = null; // no jump: the new gain starts from the current view
+};
+$('gKey').onclick = () => { aim = null; fvAddKey(); };
+$('gRec').onclick = () => { gyroRec = !gyroRec; $('gRec').setAttribute('aria-pressed', gyroRec); gLastF = -1; if (!gyroRec) gyroFlush(); gMsg(gyroRec ? '● enregistrement : lancez ▶' : 'Suivi enregistré'); };
+// zoom rail: the whole right edge; drag up = zoom in. Relative drag, so touching it never makes the view jump
+const GF0 = 20, GF1 = 170;
+function gFovShow() {
+  const el = $('gFov'), t = Math.max(0, Math.min(1, (fvs.fov - GF0) / (GF1 - GF0)));
+  el.querySelector('.thumb').style.top = (t * 100) + '%'; el.querySelector('.fill').style.height = ((1 - t) * 100) + '%';
+  el.querySelector('.val').textContent = Math.round(fvs.fov) + '°'; el.setAttribute('aria-valuenow', Math.round(fvs.fov));
+}
+{ const el = $('gFov'); let y0 = 0, f0 = 0, id = null;
+  el.addEventListener('pointerdown', e => { id = e.pointerId; try { el.setPointerCapture(id); } catch {} y0 = e.clientY; f0 = Math.max(GF0, Math.min(GF1, fvs.fov)); el.classList.add('drag'); e.preventDefault(); });
+  el.addEventListener('pointermove', e => {
+    if (e.pointerId !== id) return;
+    fvs.fov = Math.max(GF0, Math.min(GF1, f0 + (e.clientY - y0) / el.clientHeight * (GF1 - GF0)));
+    gUiDirty = true; gFovShow(); fvDraw();
+  });
+  const up = e => { if (e.pointerId === id) { id = null; el.classList.remove('drag'); } };
+  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); }
+$('gStep').onclick = () => { gStep1s = !gStep1s; $('gStep').innerHTML = 'pas<br>' + (gStep1s ? '1 s' : 'img'); };
+$('gPrev').onclick = () => seek(frame() - (gStep1s ? Math.round(fps) : 1));
+$('gNext').onclick = () => seek(frame() + (gStep1s ? Math.round(fps) : 1));
+$('gPlay').onclick = () => { $('play').click(); };
+vs.addEventListener('pause', () => { $('gPlay').textContent = '▶'; if (gyroRec) gyroFlush(); });
+vs.addEventListener('play', () => { $('gPlay').textContent = '❚❚'; gLastF = -1; });
+
+/* ---------- gamepad (standard mapping: PlayStation, Xbox) ---------- */
+const GP = { select: 8, L1: 4, R1: 5, L2: 6, R2: 7, start: 9, left: 14, right: 15, cross: 0, circle: 1, tri: 3 };
+const GP_PAN = .9, GP_ROLL = 45, GP_ZOOM = 1.4, GP_SCRUB = 4; // views/s, degrees/s, e-folds/s, x real time at full press
+let gpPrev = {}, gpT = 0, gpPos = null, gpTxt = '';
+const gpClamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const gpAxis = v => { const a = Math.abs(v || 0); return a < .14 ? 0 : Math.sign(v) * ((a - .14) / .86) ** 2; };
+function gpStatus(t) { if (t !== gpTxt) { gpTxt = t; $('gpS').textContent = t; } }
+let kGone = null, kTimer = 0; // the key just deleted: the same button brings it back for 5 s
+function kDelState() { $('kDel').textContent = kGone ? '↶ ◆' : '◆✕'; $('kDel').title = kGone ? 'Annuler la suppression' : 'Supprimer la clé de cette image'; $('kDel').setAttribute('aria-label', $('kDel').title); $('kDel').disabled = !kGone && !keys.some(k => k.frame === frame()); }
+$('kDel').onclick = () => {
+  clearTimeout(kTimer);
+  if (kGone) { const k = kGone; kGone = null; save('keys', k); $('fvmsg').textContent = `Clé rétablie à ${fmt(k.frame)}`; }
+  else {
+    const k = keys.find(k => k.frame === frame() && k.id === sel?.id) || keys.find(k => k.frame === frame()); if (!k) return;
+    kGone = k; aimLast = null; aimMoved = false; if (sel?.id === k.id) sel = null;
+    remove('keys', k.id); $('fvmsg').textContent = `Clé supprimée à ${fmt(k.frame)} · ↶ pour annuler`;
+  }
+  kTimer = setTimeout(() => { kGone = null; $('fvmsg').textContent = ''; kDelState(); }, 5000);
+  kDelState();
+};
+$('gClear').onclick = () => { if (confirm('Effacer tout le suivi gyroscope de ce clip ?')) gyroClear(); };
+$('kPrev').onclick = () => gpJump(-1, true); $('kNext').onclick = () => gpJump(1, true);
+function gpJump(dir, only) { // next / previous camera key or comment
+  const f = frame(), all = [...keys.map(k => ['keys', k]), ...(only ? [] : notes.filter(verOk).map(n => ['notes', n]))].filter(([, o]) => dir > 0 ? o.frame > f : o.frame < f);
+  if (!all.length) { if (only) { $('fvmsg').textContent = dir > 0 ? 'Pas de clé après cette image' : 'Pas de clé avant cette image'; setTimeout(() => $('fvmsg').textContent = '', 1800); } return; }
+  const t = dir > 0 ? Math.min(...all.map(([, o]) => o.frame)) : Math.max(...all.map(([, o]) => o.frame));
+  const [col, o] = all.find(([, o]) => o.frame === t); // a key wins over a comment on the same frame
+  sel = { col, id: o.id }; seek(t); if (col === 'keys') fvSet(o, false);
+}
+function gpComment() {
+  const f = frame(), r = tl.getBoundingClientRect(); seek(f);
+  askText({ pageX: r.left + scrollX + tlX(f), pageY: r.top + scrollY + 16 }, tl, t => t != null && save('notes', { id: uid(), clip: CLIP, target: 'timeline', frame: f, kind: 'text', x1: 0, y1: 0, x2: 0, y2: 0, text: t, color }));
+}
+function gpPoll(now) {
+  const dt = Math.min(.05, (now - gpT) / 1000 || 0); gpT = now;
+  let pads;
+  try { pads = [...(navigator.getGamepads?.() || [])].filter(p => p && p.connected); } catch { gpStatus('· manette bloquée par le navigateur'); return; }
+  const p = pads.filter(p => p.mapping === 'standard').sort((a, b) => b.timestamp - a.timestamp)[0];
+  if (!p) { if (hotasPad(pads) || nxPad(pads)) { gpPrev = {}; return; } gpStatus(pads.length ? '· manette non reconnue' : aimMode ? '⌖ glissez ou touchez pour placer la cible' : ''); gpPos = null; gpPrev = {}; return; }
+  gpStatus(aimMode ? '· déplacement du cercle' : '· manette connectée');
+  const down = n => !!p.buttons[GP[n]]?.pressed, was = gpPrev, cur = {};
+  for (const n in GP) cur[n] = down(n);
+  gpPrev = cur;
+  const hit = n => cur[n] && !was[n];
+  if ($('pop').style.display === 'block') { // typing a comment: only confirm / cancel
+    gpPos = null;
+    const key = hit('tri') || hit('cross') ? 'Enter' : hit('circle') ? 'Escape' : '';
+    if (key) $('popIn').onkeydown?.({ key, stopPropagation() {} });
+    return;
+  }
+  // sticks: free view
+  let lx = gpAxis(p.axes[0]), ly = gpAxis(p.axes[1]); const rx = gpAxis(p.axes[2]), ry = gpAxis(p.axes[3]);
+  if (hit('select')) aimToggle();
+  if (aimMode) { if (lx || ly) aimMove(lx * 1.2 * dt, -ly * 1.2 * dt); else if (aimMoved && !fvPts.size) aimSave(); lx = ly = 0; } // the left stick moves the circle
+  if (Math.abs(lx) > Math.abs(ly)) ly = 0; else lx = 0; // one at a time: zooming must not tilt the horizon
+  if (lx || ly || rx || ry) {
+    const s = Math.min(fvs.fov, 180) * GP_PAN * dt;
+    fvSet({ ...fvs, hdg: wrap(fvs.hdg + rx * s), pitch: gpClamp(fvs.pitch - ry * s, -90, 90),
+      roll: gpClamp(fvs.roll + lx * GP_ROLL * dt, -60, 60), fov: gpClamp(fvs.fov * Math.exp(ly * GP_ZOOM * dt), 20, 300) }, false);
+  }
+  // triggers: scrub, speed follows the pressure
+  const t = (p.buttons[GP.R2]?.value || 0) - (p.buttons[GP.L2]?.value || 0);
+  if (Math.abs(t) > .04) {
+    if (gpPos == null) gpPos = frame() + .5;
+    gpPos = gpClamp(gpPos + Math.sign(t) * t * t * GP_SCRUB * fps * dt, 0, N - .01);
+    const f = Math.floor(gpPos);
+    if (!vs.paused || (f !== frame() && !vs.seeking && !vo.seeking)) seek(f); // wait for the last image before asking the next
+  } else if (gpPos != null) { const f = Math.floor(gpPos); gpPos = null; if (f !== frame()) seek(f); }
+  if (hit('R1')) seek(frame() + 1);
+  if (hit('L1')) seek(frame() - 1);
+  if (hit('right')) gpJump(1);
+  if (hit('left')) gpJump(-1);
+  if (hit('start')) $('play').click();
+  if (hit('tri')) gpComment();
+}
+
+/* ---------- HOTAS (non-standard joystick, e.g. Thrustmaster T.Flight Hotas X), mapped in hotas.html ---------- */
+// the user's mapping (hotas.html, same site) wins; empty controls get these suggestions
+const HOTAS_BIND = { trig: ['b', 0], b2: ['b', 1], b3: ['b', 2], b4: ['b', 3], hatU: ['h', 9, -1], hatD: ['h', 9, .14286], hatL: ['h', 9, .71429], hatR: ['h', 9, -.42857],
+  sx: ['a', 0], sy: ['a', 1], tw: ['a', 5], se: ['b', 8], st: ['b', 9], b11: ['b', 10], b12: ['b', 11], thr: ['a', 2], rk: ['a', 6], b5: ['b', 4], b6: ['b', 5], b7: ['b', 6], b8: ['b', 7] };
+const HOTAS_INV = { tw: true, sy: true }; // zoom: twist the other way (25/12)
+const HOTAS_USER = { trig: 'next', b2: 'hatMode', b5: 'projCycle', b6: 'trk', b7: 'aimLink', b8: 'play', se: 'replay', b3: 'sticky', b4: 'aimOpp', b11: 'rec', b12: 'recKeep', st: 'recStart', sx: 'hdg', sy: 'pitch', tw: 'fov', thr: 'speed', rk: 'proj' }; // from the user's hotas.json (25/12)
+const HOTAS_SUGG = { hatL: 'hdgL', hatR: 'hdgR', hatU: 'fwd1', hatD: 'back1' };
+function hotasMigrate(M) { // 25/12: the user asked to swap pitch and roll on the stick
+  try { if (!localStorage.getItem('atelier360:hotas:m1')) { if (M.sx?.act === 'roll' && M.sy?.act === 'pitch') { M.sx.act = 'pitch'; M.sy.act = 'roll'; localStorage.setItem('atelier360:hotas', JSON.stringify(M)); } localStorage.setItem('atelier360:hotas:m1', '1'); } } catch {}
+  try { if (!localStorage.getItem('atelier360:hotas:m2')) { // 25/12 (2): axis 0 = heading, negative turns left; axis 1 = pitch, positive looks up
+    for (const c of Object.values(M)) if (c.bind?.t === 'a' && (c.bind.i === 0 || c.bind.i === 1)) { c.act = c.bind.i === 0 ? 'hdg' : 'pitch'; c.inv = false; c.mode = 'rate'; }
+    localStorage.setItem('atelier360:hotas', JSON.stringify(M)); localStorage.setItem('atelier360:hotas:m2', '1'); } } catch {}
+  try { if (!localStorage.getItem('atelier360:hotas:m3')) { // 25/12 (3): button 0 = next frame, button 1 = aim mode, zoom axis inverted, button 2 = Rec
+    for (const c of Object.values(M)) { if (c.bind?.t === 'b' && c.bind.i === 0) c.act = 'next'; else if (c.bind?.t === 'b' && c.bind.i === 1) c.act = 'aim'; else if (c.bind?.t === 'b' && c.bind.i === 2 && !c.act) c.act = 'rec'; if (c.act === 'fov') c.inv = !c.inv; }
+    localStorage.setItem('atelier360:hotas', JSON.stringify(M)); localStorage.setItem('atelier360:hotas:m3', '1'); } } catch {}
+  try { if (!localStorage.getItem('atelier360:hotas:m4')) { // 25/12 (4): axis 1 inverted
+    for (const c of Object.values(M)) if (c.bind?.t === 'a' && c.bind.i === 1) c.inv = !c.inv;
+    localStorage.setItem('atelier360:hotas', JSON.stringify(M)); localStorage.setItem('atelier360:hotas:m4', '1'); } } catch {}
+  try { if (!localStorage.getItem('atelier360:hotas:m5')) { // 25/12 (5): thumb button (raw 1) = hat mode, aim mode moves to the back of the head (raw 3)
+    for (const c of Object.values(M)) { if (c.bind?.t === 'b' && c.bind.i === 1) c.act = 'hatMode'; else if (c.bind?.t === 'b' && c.bind.i === 3) c.act = 'aim'; }
+    localStorage.setItem('atelier360:hotas', JSON.stringify(M)); localStorage.setItem('atelier360:hotas:m5', '1'); } } catch {}
+  try { if (!localStorage.getItem('atelier360:hotas:m6')) { // 25/12 (6): throttle button 7 = next tracking mode, 8 = back to free view
+    for (const c of Object.values(M)) { if (c.bind?.t === 'b' && c.bind.i === 6 && (!c.act || c.act === 'keyPrev')) c.act = 'trk'; else if (c.bind?.t === 'b' && c.bind.i === 7 && (!c.act || c.act === 'keyNext')) c.act = 'trkFree'; }
+    localStorage.setItem('atelier360:hotas', JSON.stringify(M)); localStorage.setItem('atelier360:hotas:m6', '1'); } } catch {}
+  try { if (!localStorage.getItem('atelier360:hotas:m7')) { // 25/12 (7): throttle button 5 = next projection
+    for (const c of Object.values(M)) if (c.bind?.t === 'b' && c.bind.i === 4 && (!c.act || c.act === 'play')) c.act = 'projCycle';
+    localStorage.setItem('atelier360:hotas', JSON.stringify(M)); localStorage.setItem('atelier360:hotas:m7', '1'); } } catch {}
+  try { if (!localStorage.getItem('atelier360:hotas:m8')) { // 25/12 (8): throttle button 8 = play / pause
+    for (const c of Object.values(M)) if (c.bind?.t === 'b' && c.bind.i === 7) c.act = 'play';
+    localStorage.setItem('atelier360:hotas', JSON.stringify(M)); localStorage.setItem('atelier360:hotas:m8', '1'); } } catch {}
+  try { if (!localStorage.getItem('atelier360:hotas:m9')) { // 25/12 (9): base 11 = Rec on/off, 12 = delete the recording, SE = play the recording; head 3, 4 and throttle 6 cleared
+    for (const c of Object.values(M)) { if (c.bind?.t !== 'b') continue; const a = { 10: 'rec', 11: 'recDel', 8: 'replay', 2: '', 3: '', 5: '' }[c.bind.i]; if (a !== undefined) c.act = a; }
+    localStorage.setItem('atelier360:hotas', JSON.stringify(M)); localStorage.setItem('atelier360:hotas:m9', '1'); } } catch {}
+  try { if (!localStorage.getItem('atelier360:hotas:m10')) { // 25/12 (10): throttle 6 = next tracking mode (was 7), throttle 7 = add a key
+    for (const c of Object.values(M)) { if (c.bind?.t !== 'b') continue; if (c.bind.i === 5) c.act = 'trk'; else if (c.bind.i === 6) c.act = 'key'; }
+    localStorage.setItem('atelier360:hotas', JSON.stringify(M)); localStorage.setItem('atelier360:hotas:m10', '1'); } } catch {}
+  try { if (!localStorage.getItem('atelier360:hotas:m11')) { // 25/12 (11): base ST = back to the start of the recording
+    for (const c of Object.values(M)) if (c.bind?.t === 'b' && c.bind.i === 9) c.act = 'recStart';
+    localStorage.setItem('atelier360:hotas', JSON.stringify(M)); localStorage.setItem('atelier360:hotas:m11', '1'); } } catch {}
+  try { if (!localStorage.getItem('atelier360:hotas:m12')) { // 26/12 (12): base 12 = Viseur follows the Cible (toggle), head 4 = Viseur opposite the Cible; delete-recording unassigned
+    for (const c of Object.values(M)) { if (c.bind?.t !== 'b') continue; if (c.bind.i === 11) c.act = 'aimLink'; else if (c.bind.i === 3) c.act = 'aimOpp'; }
+    localStorage.setItem('atelier360:hotas', JSON.stringify(M)); localStorage.setItem('atelier360:hotas:m12', '1'); } } catch {}
+  try { if (!localStorage.getItem('atelier360:hotas:m13')) { // 26/12 (13): head 3 = collant / ressort
+    for (const c of Object.values(M)) if (c.bind?.t === 'b' && c.bind.i === 2) c.act = 'sticky';
+    localStorage.setItem('atelier360:hotas', JSON.stringify(M)); localStorage.setItem('atelier360:hotas:m13', '1'); } } catch {}
+  try { if (!localStorage.getItem('atelier360:hotas:m14')) { // 27/12 (14): 7 = Viseur suit la Cible, 12 = garder (court) / supprimer (long) l'enregistrement
+    for (const c of Object.values(M)) { if (c.bind?.t !== 'b') continue; if (c.bind.i === 6) c.act = 'aimLink'; else if (c.bind.i === 11) c.act = 'recKeep'; }
+    localStorage.setItem('atelier360:hotas', JSON.stringify(M)); localStorage.setItem('atelier360:hotas:m14', '1'); } } catch {}
+  return M;
+}
+function hotasSeed() { // v2/hotas-binding.json = the user's real assignment (27/12); only used when this browser has none
+  try { const cur = localStorage.getItem('atelier360:hotas'); if (cur && cur !== '{}') return; } catch { return; }
+  fetch('hotas-binding.json', { cache: 'no-store' }).then(r => r.json()).then(j => {
+    const cur = localStorage.getItem('atelier360:hotas'); if ((cur && cur !== '{}') || !j.hotas) return; // the migrations may have written an empty map meanwhile
+    localStorage.setItem('atelier360:hotas', JSON.stringify(j.hotas)); for (let i = 1; i <= 14; i++) localStorage.setItem('atelier360:hotas:m' + i, '1');
+    HM = hotasMap(); status('Attribution du HOTAS remise depuis v2/hotas-binding.json');
+  }).catch(() => {});
+}
+function hotasMap() {
+  let M = {}; try { M = JSON.parse(localStorage.getItem('atelier360:hotas') || '{}'); } catch {}
+  M = hotasMigrate(M);
+  return Object.entries(HOTAS_BIND).map(([id, [t, i, v]]) => {
+    const m = M[id] || {}, kind = HOTAS_BIND[id][0] === 'a' ? 'axis' : 'btn';
+    let act = m.act || (M[id] ? '' : HOTAS_USER[id]) || HOTAS_SUGG[id] || '';
+    if (id === 'b8' && act === 'play') act = 'runNext'; // v2 (27/12): 8 = next recorded passage + play (only here: the stored assignment, shared with v1, is untouched)
+    return { id, kind, bind: m.bind || { t, i, v }, act, inv: M[id] ? !!m.inv : !!HOTAS_INV[id], mode: m.mode || 'rate' };
+  });
+}
+hotasSeed(); let HM = hotasMap(); addEventListener('storage', e => { if (e.key === 'atelier360:hotas') HM = hotasMap(); });
+var hoRec = false, hoRecF = -1, hoHoldRun = null; let hoAx = {}, hoMsgT = 0, hoPrev = {}, hoT = 0, hoRep = {}, hoThr0 = {}, hoThrOn = {}, hoPos = null, hoPosF = null;
+const hotasPad = pads => pads.find(p => p.mapping !== 'standard' && /hotas|thrustmaster|044f/i.test(p.id)) || null;
+/* Spektrum NX8 in « Game Controller » mode (USB): 8 channels → Chrome axes (Mac): 0 rudder, 1 throttle, 3 aileron, 4 elevator, 7 ch5, 2 ch6, 5 ch7, 6 ch8;
+   its buttons only repeat the switch positions. Full stick travel is ±0.67 (Spektrum 100 % throws): NX_SC brings it to ±1.
+   Same roles as the HOTAS: right stick = Manche (cap / assiette), rudder = Torsion (zoom), throttle = Gaz (lecture).
+   Directions: Spektrum standard (right / back / throttle up = high): right turns right, forward looks up, rudder right zooms in, throttle up plays forward (bottom = stop: it has no centre). */
+const nxPad = pads => pads.find(p => /spektrum|0483.*a338/i.test(p.id)) || null;
+const NX_SC = 1.5;
+const NXM = [
+  { id: 'nxAil', kind: 'axis', bind: { t: 'a', i: 3 }, act: 'hdg', inv: false, mode: 'rate' },
+  { id: 'nxEle', kind: 'axis', bind: { t: 'a', i: 4 }, act: 'pitch', inv: true, mode: 'rate' },
+  { id: 'nxRud', kind: 'axis', bind: { t: 'a', i: 0 }, act: 'fov', inv: true, mode: 'rate' },
+  { id: 'nxThr', kind: 'axis', bind: { t: 'a', i: 1 }, act: 'speed', inv: true, mode: 'rate', fwd: true },
+];
+const NX_SW = { rec: 7, trk: 5, proj: 6 }; // voie 5: Rec · voie 7: suivi (3 positions) · voie 8: projection (continue); voie 6 suit les gaz dans le modèle actuel
+const NX_CH = { 0: 'dérive (manche gauche ↔)', 1: 'gaz (manche gauche ↕)', 3: 'ailerons (manche droit ↔)', 4: 'profondeur (manche droit ↕)', 7: 'voie 5', 2: 'voie 6', 5: 'voie 7', 6: 'voie 8' };
+const NX_SWN = { 7: 'Rec (bas : arrêt)', 5: 'suivi : libre / tête / skis', 6: 'projection plat → planète', 2: 'non attribuée' };
+const NX_TRK = [null, 'head', 'skis'];
+let nxSw = null;
+function nxSwitches(p) { // switches act on a change of position (Chrome reports a channel once it has moved)
+  const v = i => p.axes[i] ? p.axes[i] * NX_SC : null, pos = i => v(i) == null ? null : v(i) < -.5 ? 0 : v(i) > .5 ? 2 : 1; // exactly 0: not sent yet
+  const s = { rec: pos(NX_SW.rec), trk: pos(NX_SW.trk), proj: v(NX_SW.proj) };
+  const o = nxSw || {}; nxSw = s;
+  if (o.rec != null && s.rec != null && s.rec !== o.rec && (s.rec !== 0) !== hoRec) hotasRec(s.rec !== 0);
+  if (o.trk != null && s.trk != null && s.trk !== o.trk) { const m = NX_TRK[s.trk]; trkSet(m); bigHud(m && trk === m ? `🎯 ${TRKN[m]}` : '🎯 libre', m && !trk ? `pas de ${TRKN[m]} sur ce segment` : ''); }
+  if (o.proj == null || s.proj == null) s.proj ??= o.proj; else if (Math.abs(s.proj - o.proj) > .02) fvSet({ ...fvs, d: Math.max(0, Math.min(1, (s.proj + 1) / 2)) }, false); else s.proj = o.proj;
+}
+/* the hat has three modes, cycled by the 'hatMode' button (thumb button 2):
+   move: ← → turn, ↑ ↓ tilt the view · 1 s: ← → jump one second back / forward · frame: ← → one frame back / forward;
+   in both jump modes ↑ ↓ go from key to key */
+const HAT = { move: ['✛ Mouvement', '← → tourner · ↑ ↓ haut / bas'], sec: ['⏩ Saut 1 s', '← → −1 s / +1 s · ↑ ↓ clé à clé'], frame: ['⏯ Saut image', '← → image précédente / suivante · ↑ ↓ clé à clé'] };
+var hoHat = 'move'; try { hoHat = localStorage.getItem('hotasHat') || 'move'; } catch {}
+if (hoHat === 'time') hoHat = 'sec'; // the old two-mode setting
+if (!HAT[hoHat]) hoHat = 'move';
+function hatEff(c) {
+  if (!/^hat[UDLR]$/.test(c.id)) return c;
+  const A = { move: { hatL: 'hdgL', hatR: 'hdgR', hatU: 'pitchU', hatD: 'pitchD' },
+              sec: { hatL: 'back1', hatR: 'fwd1', hatU: 'keyNext', hatD: 'keyPrev' },
+              frame: { hatL: 'prev', hatR: 'next', hatU: 'keyNext', hatD: 'keyPrev' } }[hoHat];
+  return { ...c, act: A[c.id] };
+}
+let bigT = 0;
+function bigHud(title, sub, ms = 1600) { // big banner over the free view (mode changes)
+  const e = $('bigHud'); if (!e) return;
+  e.innerHTML = `<b>${title}</b>${sub ? `<small>${sub}</small>` : ''}`; e.style.display = 'block';
+  clearTimeout(bigT); bigT = setTimeout(() => e.style.display = 'none', ms);
+}
+function hatToggle() {
+  const order = ['move', 'sec', 'frame'];
+  hoHat = order[(order.indexOf(hoHat) + 1) % order.length]; try { localStorage.setItem('hotasHat', hoHat); } catch {}
+  bigHud(...HAT[hoHat]);
+}
+function recRuns() { // the recorded passages [[a, b]], in order (a hole > 15 frames splits them)
+  const R = []; for (const f of Object.keys(G).map(Number).filter(f => G[f]).sort((x, y) => x - y)) { const r = R[R.length - 1]; if (r && f - r[1] <= 15) r[1] = f; else R.push([f, f]); }
+  return R;
+}
+let runNavL = null; // the passage the last ST / 8 went to: the next press goes on from there
+function runNav(dir) { // v2: ST (−1) = start of this passage, again = the previous one… · 8 (+1) = start of the next one. Both play (also with nothing recorded).
+  const R = recRuns(), now = performance.now(), f = frame();
+  const say = t => { $('fvmsg').textContent = t; clearTimeout(hoMsgT); hoMsgT = setTimeout(() => $('fvmsg').textContent = '', 2000); };
+  if (R.length) {
+    const recent = runNavL && now - runNavL.t < 4000 && f >= runNavL.a && f <= runNavL.a + Math.round((now - runNavL.t) / 1000 * fps * 4) + 5;
+    let i;
+    if (dir < 0) { const ref = recent ? runNavL.a - 1 : f; i = -1; R.forEach((r, k) => { if (r[0] <= ref) i = k; }); if (i < 0) i = 0; }
+    else { const ref = recent ? runNavL.a : f; i = R.findIndex(r => r[0] > ref); if (i < 0) i = R.length - 1; }
+    runNavL = { a: R[i][0], t: now };
+    if (!vs.paused) $('play').click();
+    seek(R[i][0]); say(`${dir < 0 ? '⏮' : '⏭'} Enregistrement ${i + 1} / ${R.length} · ${fmt(R[i][0])} → ${fmt(R[i][1])}`);
+  } else say('▶ Lecture (rien d’enregistré)');
+  if (vs.paused) $('play').click();
+}
+const recStart = () => runNav(-1);
+let recDelT = 0;
+function recDel() { // delete the recorded track: press twice within 3 s
+  const n = Object.keys(G).length;
+  if (!n) { recHud(); $('fvmsg').textContent = 'Aucun enregistrement à supprimer'; clearTimeout(hoMsgT); hoMsgT = setTimeout(() => $('fvmsg').textContent = '', 2000); return; }
+  if (performance.now() - recDelT > 3000) { recDelT = performance.now(); recHud(`Supprimer l'enregistrement (${n} images) ? Appuyez encore sur 12`); setTimeout(() => { if (performance.now() - recDelT >= 2990) { recDelT = 0; recHud(); } }, 3000); return; }
+  recDelT = 0; if (hoRec) hoRecF = -1; gyroClear(); recHud('Enregistrement supprimé'); setTimeout(() => recHud(), 1500);
+}
+function recHud(msg, ask) { // big REC banner over the free view while recording (and the questions after it)
+  const e = $('recBig'); if (!e) return;
+  if (!msg && recAsk) { msg = 'Garder l’enregistrement ?'; ask = true; }
+  const on = hoRec || !!msg;
+  e.style.display = on ? 'block' : 'none';
+  e.innerHTML = msg ? `<b>${msg}</b>` + (ask ? '<small>lecture en boucle · 12 ou Entrée : garder · 12 maintenu ou ⌫ : annuler · Rec : continuer depuis la fin</small><span class="ask"><button id="recYes">✓ Garder</button><button id="recNo">✕ Annuler</button></span>' : '')
+    : '<b>● REC</b><small>11 : arrêter · ⚫ Viseur au centre</small>';
+  e.classList.toggle('warn', !!msg); e.classList.toggle('asking', !!ask);
+  if (ask) { $('recYes').onclick = () => recAnswer(true); $('recNo').onclick = () => recAnswer(false); }
+}
+let recSnap = null, recAsk = false; // the recorded track before this Rec, to give it back when the take is refused
+function recAnswer(keep) { // after Rec: Entrée keeps the take, Retour arrière (⌫) gives back the track as it was
+  if (!recAsk) return; recAsk = false;
+  if (!keep && recSnap) { G = recSnap; GS = null; for (let c = 0; c * GCH < N; c++) gyroDirty.add(c); recTake = null; if (recLoop) { recLoop = null; if (!vs.paused) $('play').click(); } }
+  recSnap = null; gyroFlush(); draw(); fvDraw();
+  recHud(keep ? 'Enregistrement gardé' : 'Enregistrement annulé'); setTimeout(() => recHud(), 1300);
+}
+var recTake = null, recLoop = null, recWait = null; // frames of the last take; after Rec stops, that take plays in a loop
+function hotasRec(on) {
+  const cont = on && (recAsk || recLoop) && recTake ? recTake.b : null; // Rec again right after a take: continue it from its last frame
+  if (on && recAsk) recAnswer(true); // a new take: the previous one is kept
+  recLoop = null;
+  recWait = cont != null ? { f: cont, t: performance.now() } : null;
+  if (cont != null) { if (!vs.paused) $('play').click(); const g = G[cont]; seek(cont); if (g) fvSet({ hdg: g[0], pitch: g[1], roll: g[2], fov: g[3], d: g[4] }, false); }
+  hoRec = on; hoRecF = -1;
+  if (on) { recSnap = G.slice(); recTake = null; }
+  if (on) { if (aimMode) aimToggle(); $('fvFollow').checked = false; $('fvTarget').checked = false; $('fvmsg').textContent = cont != null ? `● REC : suite de la prise depuis ${fmt(cont)} ; lancez la lecture ou les gaz` : '● REC : pilotez, la cible reste au centre ; lancez la lecture ou les gaz'; }
+  else {
+    recAsk = true;
+    if (recTake && recTake.b > recTake.a) { // play the take in a loop, the view on the recorded track, while the question is up
+      recLoop = { a: recTake.a, b: recTake.b, t: performance.now() }; hoLook = [0, 0]; hoZoom = 0; hoAnch = [0, 0, 0]; fvOffV = null;
+      $('fvFollow').checked = false; $('fvTarget').checked = true; seek(recLoop.a); if (vs.paused) $('play').click();
+    } else if (!vs.paused) $('play').click();
+  }
+  fvDraw(); drawPane('orig');
+  recHud(recAsk && !on ? 'Garder l’enregistrement ?' : undefined, recAsk && !on);
+  setTimeout(() => $('fvmsg').textContent = '', 2500);
+}
+const hoHold = {};
+function recKeepShort() { if (recAsk) recAnswer(true); else bigHud('Rien à garder', '12 sert après une prise : court = garder, maintenu 2 s = annuler la prise', 1800); }
+function recKeepLong(run) { if (recAsk) recAnswer(false); else if (run) recRunDelete(run[0], run[1]); } // cancels the take being asked about; otherwise (v2) deletes the passage under the playhead
+const REC_LONG = 2000; // 12 held 2 s: long enough not to happen by mistake
+const hoThrSusp = {}; // a frame / second step pauses the throttle until it is moved again (a throttle left a bit off its stop must not go on stepping)
+const HO_CTR = new Set(['sx', 'sy', 'tw', 'rk', 'nxAil', 'nxEle', 'nxRud']), hoRest = {};
+function hotasPoll(now) { // the HOTAS and the radio (NX8) together: the sticks add up, the springs act once
+  const dt = Math.min(.05, (now - hoT) / 1000 || 0); hoT = now;
+  let pads; try { pads = [...(navigator.getGamepads?.() || [])].filter(p => p && p.connected); } catch { return; }
+  const devs = [[hotasPad(pads), HM, false], [nxPad(pads), NXM, true]].filter(d => d[0]);
+  if (!devs.some(d => d[2])) nxSw = null;
+  if (!devs.length) { hoPrev = {}; hoDevOn = false; return; }
+  const span = Math.min(fvs.fov, 180) * .9 * dt; // full deflection: about one field of view per second
+  const spr = (trk || $('fvTarget').checked || !hoSticky) && !gyroOn && !aimMode && !hoRec; // the stick is a spring around the tracked point or the recorded view
+  const S = { aimDx: 0, aimDy: 0, stH: 0, stP: 0, stZ: 0 };
+  // Chrome freezes the pad's last values in a window without the focus: a stick held while the focus left would turn forever
+  const live = document.hasFocus() || (typeof fwdPad !== 'undefined' && fwdPad && performance.now() - fwdPad.at < 250);
+  hoDevOn = live;
+  if (live) for (const [p, MAP, nx] of devs) hotasDev(now, dt, p, MAP, nx, S, span, spr);
+  else gpStatus('· manettes en pause : cliquez dans la fenêtre de l’éditeur');
+  const { aimDx, aimDy, stH, stP, stZ } = S;
+  const zoomBy = dz => { const f = Math.max(20, Math.min(300, fvs.fov * Math.exp(dz))); hoZoom += Math.log(f / fvs.fov); fvSet({ ...fvs, fov: f }, false); };
+  if (spr && hoSticky) { // collant: the stick and the twist move the offsets at a rate, and they stay
+    const dh = stH * span, dp = stP * span; if (dh || dp) viewNudge(dh, dp); // the replay (fvTargetFollow) and tracking (trkTick) keep what moved as the offset
+    if (stZ) fvSet({ ...fvs, fov: Math.max(20, Math.min(300, fvs.fov * Math.exp(stZ * GP_ZOOM * dt))) }, false);
+  } else { // ressort: the stick and the twist are spring offsets around the point (full deflection 100° / 60° / ×2.5 zoom), back when let go
+    const wz = spr ? hoAnch[2] + stZ * Math.log(2.5) : 0, kz = 1 - Math.exp(-dt * 10), nz = hoZoom + (wz - hoZoom) * kz;
+    const dz = Math.abs(nz - wz) < .002 && !stZ ? wz - hoZoom : nz - hoZoom; if (dz) { if (spr) zoomBy(dz); else hoZoom = 0; }
+  }
+  if (!(spr && hoSticky)) { // tracking or replay: the stick is a spring offset around the point (full deflection 100° / 60°), back on the point when let go
+    const want = spr ? [hoAnch[0] + stH * 100, hoAnch[1] + stP * 60] : [0, 0], k = 1 - Math.exp(-dt * 10);
+    const nh = hoLook[0] + (want[0] - hoLook[0]) * k, np = hoLook[1] + (want[1] - hoLook[1]) * k;
+    const dh = Math.abs(nh - want[0]) < .05 && !stH ? want[0] - hoLook[0] : nh - hoLook[0], dp = Math.abs(np - want[1]) < .05 && !stP ? want[1] - hoLook[1] : np - hoLook[1];
+    if (dh || dp) { hoLook = [hoLook[0] + dh, hoLook[1] + dp]; if (spr) viewNudge(dh, dp); else hoLook = [0, 0]; }
+  }
+  if (aimMode && !hoRec) { if (aimDx || aimDy) aimMove(aimDx * 1.2 * dt, aimDy * 1.2 * dt); else if (aimMoved && !fvPts.size) aimSave(); }
+  if (hoRec) { // Rec: the target sits at the centre of the view, and the view is recorded frame by frame (weak track, like the gyro)
+    aim = viewToAim(0, 0);
+    const f = frame();
+    if (recWait && (f === recWait.f || performance.now() - recWait.t > 2000)) recWait = null;
+    if (!vs.seeking && !recWait) { // not while the video is still on its way to another frame (the view would land on the old one)
+      G[f] = [fvs.hdg, fvs.pitch, fvs.roll, fvs.fov, fvs.d]; gDirty(Math.floor(f / GCH)); // latest view wins on a still frame
+      if (f !== hoRecF) { if (hoRecF >= 0 && f > hoRecF) gyroFill(hoRecF, f); hoRecF = f; }
+      recTake = recTake ? { a: Math.min(recTake.a, f), b: Math.max(recTake.b, f) } : { a: f, b: f };
+    }
+    gpStatus(`· ● REC HOTAS (viseur au centre) · img ${f}`);
+  }
+  const r = devs.find(d => d[2]); if (r) nxSwitches(r[0]);
+}
+function hotasDev(now, dt, p, MAP, nx, S, span, spr) { // one device: its axes add to S, its buttons act
+  gpStatus(nx ? `· radio ${p.id.split(' (')[0]} connectée` + (trk ? ` · 🎯 ${TRKN[trk]}` : '') : (aimMode ? '· HOTAS : le manche déplace la cible' : '· HOTAS connecté') + (HM.some(c => c.act === 'hatMode') ? ` · ${HAT[hoHat][0]}` : '') + (trk ? ` · 🎯 ${TRKN[trk]}` : ''));
+  const raw = c => { const b = c.bind; if (b.t === 'b') return p.buttons[b.i]?.pressed ? 1 : 0; const v = nx ? Math.max(-1, Math.min(1, (p.axes[b.i] ?? 0) * NX_SC)) : p.axes[b.i] ?? 0; if (b.t === 'h') return Math.abs(v - b.v) < .08 ? 1 : 0; return v; };
+  const ax = c => { // self-centring axes (stick, twist, rocker): dead zone around the rest point the stick really comes back to
+    let v = raw(c); if (Math.abs(v) > 1.01) return 0;
+    if (HO_CTR.has(c.id)) {
+      if (nx && !hoRest[c.id] && p.axes[c.bind.i] === 0) return 0; // the radio's first report is its rest position (trims can put it off centre)
+      const st = hoRest[c.id] ||= { v: nx && Math.abs(v) < .4 ? v : 0, last: v, t: now };
+      if (Math.abs(v - st.last) > .03) { st.last = v; st.t = now; }
+      else if (now - st.t > 1200 && Math.abs(v - st.v) < (nx ? .4 : .25) && (nx || Math.abs(v) < .2)) st.v = v; // the radio's rest can sit off centre (trims) // still for 1.2 s near the centre: that is the centre
+      if (!nx && Math.abs(v) < .1) v = st.v; // back at the hardware centre: still (a rest learnt off centre must not turn the view)
+      v -= st.v;
+    }
+    const dz = HO_CTR.has(c.id) ? .1 : .06;
+    v = Math.abs(v) < dz ? 0 : Math.sign(v) * Math.min(1, (Math.abs(v) - dz) / (1 - dz)); return c.inv ? -v : v; };
+  const cur = {}; for (const c of MAP) if (c.kind === 'btn') cur[c.id] = raw(c);
+  const was = hoPrev[+nx] || {}; hoPrev[+nx] = cur;
+  const pop = $('pop').style.display === 'block';
+  { // on-screen hint: which control moved and what it does (helps checking the mapping)
+    const A = { hdg: 'cap', pitch: 'assiette', roll: 'roulis', fov: 'zoom', proj: 'projection', speed: 'vitesse de lecture', scrub: 'temps', aimX: 'cible ↔', aimY: 'cible ↕', off: 'désactivé', other: 'autre' };
+    const hx = hoAx[+nx] ||= p.axes.map(v => v);
+    p.axes.forEach((v, i) => {
+      if ((!nx && i === 9) || Math.abs(v) > 1.01 || Math.abs(v - hx[i]) < (nx ? .25 : .35)) return; hx[i] = v;
+      const c = MAP.find(c => c.kind === 'axis' && c.bind.t === 'a' && c.bind.i === i);
+      $('fvmsg').textContent = nx ? `Radio ${NX_CH[i] || 'axe ' + i} → ${c ? A[c.act] || 'rien' : NX_SWN[i] || 'non attribué'}` : `HOTAS axe ${i} → ${c ? (A[c.act] || 'rien') + ' (' + c.id + ')' : 'non attribué'}`; clearTimeout(hoMsgT); hoMsgT = setTimeout(() => $('fvmsg').textContent = '', 1500);
+    });
+  }
+  // axes
+  for (const c of MAP) {
+    if (c.kind !== 'axis' || !c.act || pop) continue;
+    if (c.act === 'speed') { // throttle: forward plays forward, back plays backward, the middle stops; waits until it is moved once
+      const v = -raw(c) * (c.inv ? -1 : 1);
+      if (hoThr0[c.id] == null && nx && p.axes[c.bind.i] === 0) continue; // Chrome shows 0 until the radio sends the channel
+      if (hoThr0[c.id] == null) hoThr0[c.id] = v; if (!hoThrOn[c.id] && Math.abs(v - hoThr0[c.id]) > .05) hoThrOn[c.id] = true;
+      if (!hoThrOn[c.id]) continue;
+      if (hoThrSusp[c.id] === true) hoThrSusp[c.id] = v; // where it was at the step
+      if (typeof hoThrSusp[c.id] === 'number') { if (Math.abs(v - hoThrSusp[c.id]) < .08) continue; delete hoThrSusp[c.id]; }
+      // the radio's throttle has no centre and rests at the bottom: bottom = stop, up = faster forward (the HOTAS keeps its middle stop)
+      const dz = c.fwd ? .08 : .2, t = c.fwd ? (1 + v) / 2 : Math.abs(v), r = t < dz ? 0 : (c.fwd ? 1 : Math.sign(v)) * ((t - dz) / (1 - dz)) ** 2 * GP_SCRUB;
+      if (hoPos != null && hoPosF != null && frame() !== hoPosF && !vs.seeking && !vo.seeking) hoPos = frame() + .5; // moved elsewhere (arrows, timeline): go on from there
+      if (r) {
+        if (hoPos == null) hoPos = frame() + .5;
+        hoPos = gpClamp(hoPos + r * fps * dt, 0, N - .01);
+        const f = Math.floor(hoPos); if (f !== frame() && !vs.seeking && !vo.seeking) { seek(f); hoPosF = f; } else if (hoPosF == null) hoPosF = frame();
+      } else if (hoPos != null) { const f = Math.floor(hoPos); hoPos = null; hoPosF = null; if (f !== frame() && !vs.seeking) seek(f); }
+      continue;
+    }
+    if (c.act === 'scrub') { const f = Math.round((ax(c) + 1) / 2 * (N - 1)); if (f !== frame() && !vs.seeking) seek(f); continue; }
+    const v = ax(c); if (!v && c.mode !== 'pos') continue;
+    if (aimMode && (c.act === 'roll' || c.act === 'hdg' || c.act === 'aimX')) { S.aimDx += v; continue; }
+    if (aimMode && (c.act === 'pitch' || c.act === 'aimY')) { S.aimDy += -v; continue; }
+    if (c.mode === 'pos') {
+      const P = { hdg: { hdg: v * 180 }, pitch: { pitch: v * 90 }, roll: { roll: v * 60 }, fov: { fov: 20 + (v + 1) / 2 * 150 }, proj: { d: (v + 1) / 2 } }[c.act];
+      if (P) fvSet({ ...fvs, ...P }, false); continue;
+    }
+    if (spr && (c.act === 'hdg' || c.act === 'pitch' || c.act === 'fov')) { if (c.act === 'hdg') S.stH += v; else if (c.act === 'pitch') S.stP += v; else S.stZ += v; continue; } // tracking / replay: stick and twist look around the point
+    if (c.act === 'hdg') viewNudge(v * span, 0);
+    else if (c.act === 'pitch') viewNudge(0, v * span); // positive = look up (the user's choice)
+    else if (c.act === 'roll') fvSet({ ...fvs, roll: gpClamp(fvs.roll + v * GP_ROLL * dt, -60, 60) }, false);
+    else if (c.act === 'fov') { fvSet({ ...fvs, fov: gpClamp(fvs.fov * Math.exp(v * GP_ZOOM * dt), 20, 300) }, false); if (gyroOn) gFovShow(); }
+    else if (c.act === 'proj') fvSet({ ...fvs, d: gpClamp(fvs.d + v * .8 * dt, 0, 1) }, false);
+    else if (c.act === 'aimX') S.aimDx += v; else if (c.act === 'aimY') S.aimDy -= v;
+  }
+  // buttons
+  for (const c0 of MAP) {
+    const c = hatEff(c0);
+    if (c.kind !== 'btn' || !c.act) continue;
+    const on = cur[c.id], hit = on && !was[c.id];
+    if (pop) { if (hit && c.act === 'esc') $('popIn').onkeydown?.({ key: 'Escape', stopPropagation() {} }); else if (hit && (c.act === 'note' || c.act === 'key' || c.act === 'aim')) $('popIn').onkeydown?.({ key: 'Enter', stopPropagation() {} }); continue; }
+    // held: continuous
+    if (on) {
+      if (c.act === 'hdgL') viewNudge(-span, 0); else if (c.act === 'hdgR') viewNudge(span, 0);
+      else if (c.act === 'pitchU') viewNudge(0, span); else if (c.act === 'pitchD') viewNudge(0, -span);
+      else if (c.act === 'zoomIn' || c.act === 'zoomOut') fvSet({ ...fvs, fov: gpClamp(fvs.fov * Math.exp((c.act === 'zoomIn' ? -1 : 1) * GP_ZOOM * dt), 20, 300) }, false);
+    }
+    if (c.act === 'recKeep') { // 12: short press keeps the take, held 2 s cancels the take (only while « Garder ? » is asked)
+      if (hit) { hoHold[c.id] = now; hoHoldRun = recAsk ? null : recRun(frame(), 0); } // v2: not asked, on a recorded passage → held 2 s deletes it
+      else if (on && hoHold[c.id] != null && (recAsk || hoHoldRun)) {
+        const t = now - hoHold[c.id];
+        if (t > REC_LONG) { hoHold[c.id] = null; bigHud('', '', 1); recKeepLong(hoHoldRun); hoHoldRun = null; }
+        else if (t > 250) { const n = Math.round(t / REC_LONG * 10); bigHud(recAsk ? 'Annuler la prise ?' : `Supprimer le passage ${fmt(hoHoldRun[0])} → ${fmt(hoHoldRun[1])} ?`, '▮'.repeat(n) + '▯'.repeat(10 - n) + (recAsk ? ' · lâcher = garder' : ' · lâcher = non'), 400); }
+      }
+      else if (!on && was[c.id] && hoHold[c.id] != null) { const t = now - hoHold[c.id]; hoHold[c.id] = null; if (t > 250) bigHud('', '', 1); if (recAsk || t <= 250) recKeepShort(); hoHoldRun = null; }
+      continue;
+    }
+    // repeat while held (frame / second steps)
+    const rep = { next: 1, prev: -1, fwd1: Math.round(fps), back1: -Math.round(fps) }[c.act];
+    if (rep) {
+      if (hit) { seek(frame() + rep); hoRep[c.id] = now + 350; for (const k of MAP) if (k.act === 'speed') hoThrSusp[k.id] = true; hoPos = null; hoPosF = null; }
+      else if (!on) delete hoRep[c.id]; // released: no repeat left armed
+      else if (hoRep[c.id] != null && now > hoRep[c.id] && !vs.seeking) { seek(frame() + rep); hoRep[c.id] = now + 1000 / 15; }
+      continue;
+    }
+    if (!hit) continue;
+    switch (c.act) {
+      case 'play': // plain play: the view is free, the stick drives it (SE replays the recorded track instead)
+        if ($('fvTarget').checked || $('fvFollow').checked) { $('fvTarget').checked = false; $('fvFollow').checked = false; hoLook = [0, 0]; hoZoom = 0; hoAnch = [0, 0, 0]; $('fvmsg').textContent = '▶ Lecture libre : le manche pilote la vue'; clearTimeout(hoMsgT); hoMsgT = setTimeout(() => $('fvmsg').textContent = '', 2000); }
+        $('play').click(); break;
+      case 'key': fvAddKey(); break;
+      case 'keyDel': { const k = keyAt(frame()); if (k) { remove('keys', k.id); draw(); } break; }
+      case 'keyNext': gpJump(1, true); break;
+      case 'keyPrev': gpJump(-1, true); break;
+      case 'aim': aimToggle(); break;
+      case 'rec': hotasRec(!hoRec); break;
+      case 'recDel': recDel(); break;
+      case 'aimLink': aimLinkSet('same'); break;
+      case 'aimOpp': aimLinkSet('opp'); break;
+      case 'sticky': stickyToggle(); break;
+      case 'recStart': recStart(); break;
+      case 'runNext': runNav(1); break;
+      case 'hatMode': hatToggle(); break;
+      case 'replay': replay(); break;
+      case 'trk': trkCycle(1); break;
+      case 'projCycle': projCycle(1); break;
+      case 'skiLines': skiToggle(); break;
+      case 'trkPrev': trkCycle(-1); break;
+      case 'trkFree': trkSet(null); break;
+      case 'follow': { const t = $('fvTarget'); t.checked = !t.checked; t.onchange({ target: t }); break; }
+      case 'plan': { const t = $('fvFollow'); t.checked = !t.checked; if (t.checked) $('fvTarget').checked = false; fvFollow(frame()); break; }
+      case 'level': fvSet({ ...fvs, roll: 0 }, false); break;
+      case 'center': if (trk) trkCenter(); else if (gyroOn) $('gZero').click(); else fvSet({ ...fvs, pitch: 0, roll: 0 }, false); break;
+      case 'pFlat': case 'pFish': case 'pPlanet': case 'pTunnel': fvSet({ ...fvs, ...PRE[{ pFlat: 'flat', pFish: 'fish', pPlanet: 'planet', pTunnel: 'tunnel' }[c.act]], roll: 0 }, false); break;
+      case 'sIn': markIn(); break;
+      case 'sOut': markOut(); break;
+      case 'note': gpComment(); break;
+      case 'esc': document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); break;
+    }
+  }
+}
+
+/* ---------- loop ---------- */
+function setTab(on, keep) {
+  document.body.classList.toggle('tab', on); $('tabB').setAttribute('aria-pressed', on);
+  const chk = $('fvFollow').closest('label'), h = document.querySelector('.fvctl h2');
+  if (on) { // tablet: tools and playback under the free view, keys and « suivre le plan » in the top bar
+    h.after($('fvTools')); $('fvPlay').append(...['b1s', 'b1f', 'kPrev', 'play', 'kNext', 'f1f', 'f1s'].map($)); $('helpB').after(chk); $('kDel').after($('fvKey'));
+  } else {
+    $('kDel').before(...['play', 'b1s', 'b1f', 'f1f', 'f1s', 'kPrev', 'kNext'].map($)); $('color').before($('fvTools')); h.after(chk); document.querySelector('.fvctl').append($('fvKey'));
+  }
+  if (keep) try { localStorage.setItem('tab', on ? '1' : '0'); } catch {}
+  draw();
+}
+$('vidB').onclick = () => { const o = document.body.classList.toggle('showv'); $('vidB').setAttribute('aria-pressed', o); draw(); };
+$('tabB').onclick = () => setTab(!document.body.classList.contains('tab'), true);
+let last = -1;
+function draw() {
+  if (!D) return;
+  const f = frame();
+  $('tc').innerHTML = `${fmt(f)} · img ${f}<span class="lb"> / ${N - 1}</span>`; $('fvTc').textContent = `${fmt(f)} · img ${f}` + (trk ? ` · 🎯 ${TRKN[trk]}` : '');
+  if (gyroOn) { last = f; if (!gRaw) fvDraw(); return; } // gyro mode: only the free view shows, and gyroTick draws it
+  drawPane('shot'); drawPane('orig'); drawTL(); for (const [id, g] of [['g1', g1], ['g2', g2], ['g3', g3], ['g4', g4]]) if ($(id).getClientRects().length && $(id).clientWidth > 40) g(f); /* gauges hidden on a phone */ if (!VIEW) { fvFollow(f); fvTargetFollow(f); } fvDraw();
+  last = f;
+}
+for (const ev of ['gesturestart', 'gesturechange']) document.addEventListener(ev, e => e.preventDefault(), { passive: false }); // iOS: no pinch zoom of the whole page
+function loop(now) {
+  requestAnimationFrame(loop); // first: an error below must not stop the app
+  try {
+    if (D && !VIEW) { gpPoll(now); hotasPoll(now); joyTick(now); trkTick(); }
+    if (D && !VIEW && recLoop && !vs.paused && !vs.seeking) { // the last take in a loop; going elsewhere (timeline, arrows) ends it
+      const f = frame(), busy = now - recLoop.t < 800; // just after its own jump back, the frame number lags
+      if (!busy && (f > recLoop.b + 10 || f < recLoop.a - 10)) recLoop = null; else if (!busy && (f >= recLoop.b || f < recLoop.a)) { seek(recLoop.a); recLoop.t = now; }
+    }
+    if (D) viewTick(now);
+    if (D && gyroOn) gyroTick(now); else if (D && voNew) fvDraw(); // a new 360 frame: show it with its own rotation
+    if (D && !vs.paused) {
+      if (Math.abs(vo.currentTime - vs.currentTime) > .08) vo.currentTime = vs.currentTime;
+      if (frame() !== last) draw();
+    }
+    if (fvDirty) { fvDirty = false; fvDrawNow(); }
+  } catch (e) { if (!loop.err) { loop.err = 1; console.error(e); $('fvmsg').textContent = 'Erreur : ' + e.message; } }
+}
+vs.addEventListener('seeked', draw); vo.addEventListener('seeked', () => { drawPane('orig'); fvDraw(); });
+for (const v of [vs, vo]) v.addEventListener('loadeddata', () => draw());
+{ let t = null; try { t = localStorage.getItem('tab'); } catch {} // the viewer's choice, else on for touch screens larger than a phone
+  const phone = matchMedia('(pointer:coarse)').matches && Math.min(screen.width, screen.height) < 500;
+  document.body.classList.toggle('phone', phone);
+  setTab(phone || (t ? t === '1' : matchMedia('(pointer:coarse)').matches && Math.max(innerWidth, innerHeight) >= 760 && Math.min(innerWidth, innerHeight) >= 440)); }
+const ro = new ResizeObserver(() => draw()); ro.observe(document.body);
+const roFree = new ResizeObserver(() => { fvFit(); fvDraw(); }); roFree.observe(document.querySelector('.free'));
+
+function start(j, orientQ, shotURL, origURL) {
+  D = j; F = j.f; fps = j.meta.fps; N = j.meta.frames; CLIP = `${j.meta.clip.slice(-3)}_s${String(j.meta.seg).padStart(2, '0')}`;
+  Q = orientQ; keys = []; notes = []; scenes = []; G = []; GS = null; trk = null; trkBase = null; trkFB = null;
+  for (const [v, u] of [[vs, shotURL], [vo, origURL]]) { if (/^https?:/.test(u)) v.crossOrigin = 'anonymous'; else v.removeAttribute('crossorigin'); v.src = u; } // another origin (local server): CORS, or WebGL may not read the 360
+  $('what').textContent = `Clip ${j.meta.clip.slice(-3)}, segment ${j.meta.seg} · effet « ${j.meta.preset} » · ${(N / fps).toFixed(1)} s, ${N} images`;
+  document.title = `Atelier 360 · ${CLIP}`; $('loader').classList.remove('open');
+  if (!started) { setTool(null); fvInit(); requestAnimationFrame(loop); started = true; }
+  connect(); renderLists(); draw();
+}
+let started = false;
+/* the last opened files stay on the device (IndexedDB): a reload, or a new version of the page, reopens them */
+const IDB = (() => {
+  let p; const db = () => p ||= new Promise((ok, ko) => { const r = indexedDB.open('atelier360', 1); r.onupgradeneeded = () => r.result.createObjectStore('f'); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
+  const tx = async (mode, fn) => { const d = await db(); return new Promise((ok, ko) => { const t = d.transaction('f', mode), r = fn(t.objectStore('f')); t.oncomplete = () => ok(r.result); t.onerror = () => ko(t.error); }); };
+  return { put: (k, v) => tx('readwrite', s => s.put(v, k)), get: k => tx('readonly', s => s.get(k)) };
+})();
+async function keepFiles(d, o, sh, or, tg) {
+  try { await IDB.put('last', { d, o, tg: tg || null, sh: new Blob([await sh.arrayBuffer()], { type: 'video/mp4' }), or: new Blob([await or.arrayBuffer()], { type: 'video/mp4' }) }); } catch (e) { console.warn('cache', e); }
+}
+/* where we were (time, view, gyro): kept across a reload */
+function saveState() { if (!D) return; try { sessionStorage.setItem('a360state', JSON.stringify({ clip: CLIP, t: vs.currentTime, fvs, gyro: gyroOn })); } catch {} }
+function restoreState() {
+  let st; try { st = JSON.parse(sessionStorage.getItem('a360state') || 'null'); } catch {}
+  if (!st || st.clip !== CLIP) return;
+  const go = () => { vs.currentTime = vo.currentTime = st.t || 0; fvSet({ ...st.fvs }, false); };
+  if (vs.readyState >= 1) go(); else vs.addEventListener('loadedmetadata', go, { once: true });
+  if (st.gyro) $('gResume').hidden = false; // iOS needs a tap to give the motion sensors back
+}
+addEventListener('pagehide', saveState); document.addEventListener('visibilitychange', () => { if (document.hidden) saveState(); else checkUpdate(); });
+$('gResume').onclick = () => { $('gResume').hidden = true; gyroStart(); };
+/* new version published? reload by itself (keeps files, time and view), never in the middle of playing or recording */
+const VERSION = 'v2.03'; // v2 = the v1 editor (27/12, a22ff7d) + the v2 changes, one at a time (v2/idee.md)
+const BUILD = '20261227134300';
+{ // version label, bottom right, also in full screen: v + date and time of the build (BUILD, stamped by the pre-commit hook)
+  const b = BUILD, e = document.createElement('div'); e.id = 'verLbl';
+  e.textContent = `${VERSION} · ${b.slice(0, 4)}.${b.slice(4, 6)}.${b.slice(6, 8)}-${b.slice(8, 12)}`; e.title = 'Version de l’éditeur (date et heure de publication)';
+  e.style.cssText = 'position:fixed;right:6px;bottom:3px;font:11px/1 Inter,sans-serif;opacity:.55;pointer-events:none;z-index:99999;color:var(--ink,#888)';
+  document.body.appendChild(e);
+}
+let updWait = null;
+function checkUpdate() {
+  if (location.protocol === 'file:') return;
+  fetch(location.pathname + '?u=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.text() : '').then(t => {
+    const m = t.match(/const BUILD = '(\d+)'/); if (m && m[1] !== BUILD) { updWait = m[1]; tryUpdate(); }
+  }).catch(() => {});
+}
+function tryUpdate() {
+  if (!updWait || (D && !vs.paused) || gyroRec || fvPts.size || $('pop').style.display === 'block') return;
+  saveState(); location.replace(location.pathname + '?v=' + updWait);
+}
+setInterval(checkUpdate, 20000); vs.addEventListener('pause', () => setTimeout(tryUpdate, 1500));
+$('files').onchange = async e => {
+  const fs = [...e.target.files], by = re => fs.find(f => re.test(f.name.toLowerCase()));
+  const d = by(/^data.*\.json$/), o = by(/^orient.*\.json$/), sh = by(/^shot.*\.mp4$/), or = by(/^orig.*\.mp4$/);
+  const miss = [!d && 'data.json', !o && 'orient.json', !sh && 'shot….mp4', !or && 'orig….mp4'].filter(Boolean);
+  if (miss.length) { $('lmsg').textContent = 'Il manque : ' + miss.join(', '); return; }
+  const nf = by(/^atelier360.*\.json$/), tf = by(/^targets.*\.json$/);
+  try { const dt = await d.text(), ot = await o.text(), tt = tf ? await tf.text() : null; start(JSON.parse(dt), JSON.parse(ot).q, URL.createObjectURL(sh), URL.createObjectURL(or)); trkLoad(tt && JSON.parse(tt)); if (nf) await importJSON(nf); keepFiles(dt, ot, sh, or, tt); }
+  catch (err) { $('lmsg').textContent = 'Fichier illisible : ' + err.message; }
+};
+$('openB').onclick = () => { $('lmsg').textContent = ''; $('loader').classList.add('open'); };
+$('expB').onclick = exportJSON; $('impF').onchange = e => e.target.files[0] && importJSON(e.target.files[0]);
+// served next to its files (a local server)? open them directly, else ask for them
+// order: files next to the page · the Mac's local server (scripts/serve_atelier.py, http://localhost:8360) · the last files kept on this device · ask
+/* ---------- second screen ---------- */
+let viewLast = '', viewSeen = 0, viewHello = 0, fwdPad = null;
+const realGP = navigator.getGamepads ? navigator.getGamepads.bind(navigator) : () => [];
+const padCopy = p => ({ id: p.id, index: 0, connected: true, mapping: p.mapping, timestamp: p.timestamp, axes: [...p.axes], buttons: [...p.buttons].map(b => ({ pressed: b.pressed, touched: b.touched, value: b.value })) });
+if (!VIEW && navigator.getGamepads) // the HOTAS while the view window has the focus: it sends the stick here
+  navigator.getGamepads = () => fwdPad && performance.now() - fwdPad.at < 250 && !document.hasFocus() ? [fwdPad.p] : realGP();
+function viewTick(now) {
+  if (!bc) return;
+  if (VIEW) {
+    if (now - viewHello > 1000) { viewHello = now; bc.postMessage({ k: 'hello' }); }
+    if (document.hasFocus()) { let p = null; try { p = [...(realGP() || [])].find(p => p && p.connected); } catch {} if (p) bc.postMessage({ k: 'pad', p: padCopy(p) }); }
+    return;
+  }
+  const dual = now - viewSeen < 3000; // a view window is open: this screen keeps the tools, the video is there
+  if (dual !== document.body.classList.contains('dual')) { document.body.classList.toggle('dual', dual); requestAnimationFrame(() => { draw(); fvDraw(); }); }
+  if (!dual) return; // no view window open
+  { // the tools screen's status line: what the view window shows over the video
+    const t = id => ($(id)?.style.display === 'none' ? '' : $(id)?.innerText || '').replace(/\s*\n\s*/g, ' · ').trim();
+    const rec = t('recBig'), parts = [t('bigHud'), t('fvmsg'), ($('gpS')?.textContent || '').replace(/^·\s*/, ''), $('fvTc')?.textContent || ''].filter(Boolean);
+    const h = (rec ? `<b>${esc(rec)}</b><br>` : '') + esc(parts.join(' · '));
+    if ($('toolStat').innerHTML !== h) $('toolStat').innerHTML = h;
+  }
+  const a = aimNow(), r = v => Math.round(v * 100) / 100, dia = trk ? trkTarget(frame()) || trkBase : null;
+  const m = { k: 'state', clip: CLIP, t: Math.round(vs.currentTime * 1000) / 1000, play: !vs.paused, rate: vs.playbackRate, fvs: { ...fvs },
+    aim: a && { hdg: r(a.hdg), pitch: r(a.pitch) }, dia: dia && { hdg: r(dia.hdg), pitch: r(dia.pitch) }, am: aimMode, ski: skiLn, tc: $('fvTc').textContent,
+    hud: ['recBig', 'bigHud', 'fvmsg'].map(id => { const e = $(id); return [e.innerHTML, e.style.display, e.className]; }) };
+  const s = JSON.stringify(m); if (s !== viewLast) { viewLast = s; bc.postMessage(m); }
+}
+function viewApply(m) {
+  if (!D) return;
+  if (m.clip !== CLIP) { if (!viewApply.r) { viewApply.r = 1; $('fvmsg').textContent = 'Changement de clip…'; setTimeout(() => location.reload(), 800); } return; }
+  Object.assign(fvs, m.fvs); viewAim = m.aim; viewDia = m.dia; viewAimMode = m.am; skiLn = m.ski; $('fvTc').textContent = m.tc;
+  ['recBig', 'bigHud', 'fvmsg'].forEach((id, i) => { const e = $(id), [h, d, c] = m.hud[i]; if (e.innerHTML !== h) e.innerHTML = h; e.style.display = d; e.className = c; });
+  for (const v of [vs, vo]) {
+    if (v.playbackRate !== m.rate) v.playbackRate = m.rate;
+    if (m.play) { if (v.paused) v.play().catch(() => {}); if (Math.abs(v.currentTime - m.t) > .15) v.currentTime = m.t; }
+    else { if (!v.paused) v.pause(); if (Math.abs(v.currentTime - m.t) > .004) v.currentTime = m.t; }
+  }
+  fvDraw();
+}
+function viewKey(e) { // keys pressed on the view window: F and H stay here, the rest goes to the tools
+  if (e.key === 'f' || e.key === 'F') { e.preventDefault(); return fvFull(); }
+  if (e.key === 'h' || e.key === 'H') return fvHud();
+  e.preventDefault(); bc?.postMessage({ k: 'key', key: e.key, code: e.code, shift: e.shiftKey, alt: e.altKey, ctrl: e.ctrlKey, meta: e.metaKey });
+}
+if (bc) bc.onmessage = ({ data: m }) => {
+  if (VIEW) { if (m.k === 'state') viewApply(m); return; }
+  if (m.k === 'hello') { if (performance.now() - viewSeen > 3000) viewLast = ''; viewSeen = performance.now(); }
+  else if (m.k === 'pad') fwdPad = { p: m.p, at: performance.now() };
+  else if (m.k === 'key') document.body.dispatchEvent(new KeyboardEvent('keydown', { key: m.key, code: m.code, shiftKey: m.shift, altKey: m.alt, ctrlKey: m.ctrl, metaKey: m.meta, bubbles: true, cancelable: true }));
+};
+async function viewOpen() { // on the other screen when the browser can tell where it is (Chrome asks once)
+  let feat = 'popup,width=1280,height=760';
+  try { if ('getScreenDetails' in window) { const sd = await getScreenDetails(), o = sd.screens.find(x => x !== sd.currentScreen);
+    if (o) feat = `popup,left=${o.availLeft},top=${o.availTop},width=${o.availWidth},height=${o.availHeight}`; } } catch {}
+  const w = open(location.pathname + '?ecran=vue', 'atelier360v2vue', feat);
+  if (!w) status('Fenêtre bloquée : autorisez les fenêtres pop-up pour ce site'); else viewLast = '';
+}
+$('fv2B').onclick = viewOpen;
+addEventListener('keydown', e => { if (!VIEW && e.key === 'F' && e.shiftKey && !e.target.matches('input,select,textarea')) { e.stopImmediatePropagation(); e.preventDefault(); viewOpen(); } }, true);
+if (VIEW) {
+  document.body.classList.add('viewer', 'fvfull'); vs.muted = vo.muted = true; document.title = 'Atelier 360 · vue';
+  const h = document.createElement('div'); h.id = 'viewHint'; h.textContent = 'Cliquez ici (ou F) : plein écran · les touches et le HOTAS pilotent la fenêtre des outils'; document.body.append(h);
+  addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); if (!document.fullscreenElement) fvFull(); }, true); // no local drag: the tools window drives the view
+  document.addEventListener('fullscreenchange', () => document.body.classList.toggle('viewfs', !!document.fullscreenElement));
+}
+const LOCAL = 'http://localhost:8360/';
+const getJ = (u, ms) => { const c = new AbortController(); const t = ms && setTimeout(() => c.abort(), ms); return fetch(u, { signal: c.signal, cache: 'no-store' }).then(r => { clearTimeout(t); return r.ok ? r.json() : Promise.reject(); }); };
+try { navigator.storage?.persist?.(); } catch {} // ask the browser not to evict the kept files
+Promise.all([getJ('data.json'), getJ('orient.json')]).then(r => [...r, ''])
+  .catch(() => Promise.all([getJ(LOCAL + 'data.json', 1500), getJ(LOCAL + 'orient.json', 4000)]).then(r => [...r, LOCAL]))
+  .then(([j, o, base]) => { start(j, o.q, base + 'shot.mp4', base + 'orig.mp4'); restoreState(); getJ(base + 'targets.json', 4000).then(trkLoad, () => trkLoad(null));
+          if (base === LOCAL && !VIEW) { srvOn = true; setTimeout(() => srvSyncAll().then(n => n && status(`Notes de ${n} clip(s) copiées sur le Mac`)), 1500); } },
+        () => IDB.get('last').then(c => {
+          if (!c) throw 0;
+          start(JSON.parse(c.d), JSON.parse(c.o).q, URL.createObjectURL(c.sh), URL.createObjectURL(c.or)); restoreState(); trkLoad(c.tg ? JSON.parse(c.tg) : null);
+        }).catch(() => $('loader').classList.add('open')));
+}
+</script>
 </body>
 </html>
