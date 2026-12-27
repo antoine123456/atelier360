@@ -3,7 +3,7 @@
  "device": "Thrustmaster T.Flight HOTAS X (USB 044f:b108)",
  "version": 1,
  "saved": "2026-12-27",
- "source": "attribution v1 réelle lue dans le Chrome du Mac (localStorage atelier360:hotas, migrations m1–m14), + v2.02 : 3 = vue libre ↔ ressort, 8 = enregistrement suivant",
+ "source": "attribution v1 réelle lue dans le Chrome du Mac (localStorage atelier360:hotas, migrations m1–m14), + v2.02 : 3 = vue libre ↔ ressort, 8 = enregistrement suivant ; 28/12 (demande de l’utilisateur) : SE = lecture / pause, 12 hors enregistrement = relire le passage",
  "axes_hid": "descripteur HID : X→axe 0 (manche ↔), Y→axe 1 (manche ↕), Z→axe 2 (gaz), Rz→axe 5 (torsion), Slider→axe 6 (bascule), chapeau→axe 9 ; en mode 4 axes (LED rouge, bouton HOME) la bascule et la torsion se partagent Rz : mettre la LED en vert",
  "controls": {
   "trig": {
@@ -123,7 +123,7 @@
     "b",
     8
    ],
-   "act": "replay"
+   "act": "play"
   },
   "st": {
    "bind": [

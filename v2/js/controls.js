@@ -6,7 +6,7 @@ import { frame, seek, play, playing, setRate, seeking, vid } from './video.js';
 import { projCycle, projSet, fvSet } from './view.js';
 import { trkCycle, trkSet } from './track.js';
 import { stickInput, nudge, libreToggle, aimLinkSet, following, baseFov } from './stick.js';
-import { recToggle, recAnswer, replayToggle, recStart, runNav, runHere, runDelete } from './rec.js';
+import { recToggle, recAnswer, replayToggle, recStart, runNav, runHere, runDelete, runPlay, leaveReplay, punchIn } from './rec.js';
 import { noteJump } from './notes.js';
 import { log, anomaly, mark } from './log.js';
 import BINDING from '../hotas-binding.json' with { type: 'json' };
@@ -22,7 +22,7 @@ export const DEF = Object.fromEntries(Object.entries(REF).map(([id, c]) => [id, 
 export const DEF_INV = Object.fromEntries(Object.entries(REF).map(([id, c]) => [id, c.inv]));
 export const ACT_BT = { '': 'Rien', next: 'Image suivante', prev: 'Image précédente', fwd1: '+1 s', back1: '−1 s', hat: 'Flèches (selon le mode du 2)', hatMode: 'Flèches : mouvement / 1 s / image / sensibilité',
   libre: 'Vue libre ↔ vue ressort', aimLink: '⚫ Viseur suit la ◆ Cible', aimOpp: '⚫ Viseur opposé à la ◆ Cible', projCycle: 'Projection suivante', trk: 'Suivi suivant · maintenu : aucun suivi',
-  play: 'Lecture / pause (vue au manche)', replay: 'Relire l’enregistrement / pause', recStart: 'Début de l’enregistrement (puis du précédent… puis de la séquence) ; en lecture, continue', runNext: 'Fin de l’enregistrement (puis du suivant… puis de la séquence) ; en lecture, continue', rec: 'Rec · arrêt → boucle', recKeep: 'Garder · maintenu 2 s : annuler la prise / supprimer le passage', skiLines: 'Lignes des skis', trkPrev: 'Suivi précédent', trkFree: 'Suivi libre', 'proj:flat': 'Projection : normale', 'proj:fish': 'Projection : fisheye', 'proj:planet': 'Projection : petite planète', 'proj:tunnel': 'Projection : tunnel',
+  play: 'Lecture / pause (vue au manche)', replay: 'Relire l’enregistrement / pause', recStart: 'Début de l’enregistrement (puis du précédent… puis de la séquence) ; en lecture, continue', runNext: 'Fin de l’enregistrement (puis du suivant… puis de la séquence) ; en lecture, continue', rec: 'Rec · arrêt → boucle', recKeep: '12 : relire le passage (hors enregistrement) · en Rec : arrêter et garder · Garder ? : garder · maintenu 2 s : annuler / supprimer le passage', runPlay: 'Relire le passage depuis son début', skiLines: 'Lignes des skis', trkPrev: 'Suivi précédent', trkFree: 'Suivi libre', 'proj:flat': 'Projection : normale', 'proj:fish': 'Projection : fisheye', 'proj:planet': 'Projection : petite planète', 'proj:tunnel': 'Projection : tunnel',
   hdgL: 'Tourner à gauche (maintenu)', hdgR: 'Tourner à droite (maintenu)', pitchU: 'Regarder plus haut (maintenu)', pitchD: 'Regarder plus bas (maintenu)', zoomIn: 'Zoomer (maintenu)', zoomOut: 'Dézoomer (maintenu)', level: 'Horizon à plat', noteNext: 'Annotation suivante', notePrev: 'Annotation précédente', bug: '🐞 Noter un bug dans le journal' };
 // v1 actions that v2 no longer has (keys, aim mode, scenes…): shown as such, they do nothing
 export const V1_GONE = { aim: 'Mode viser', key: 'Poser une clé', keyDel: 'Supprimer la clé', recDel: 'Supprimer l’enregistrement', follow: 'Suivre l’enregistrement', plan: 'Suivre le plan', center: 'Recentrer', sIn: 'Début de scène', sOut: 'Fin de scène', note: 'Note', esc: 'Échap', shift: 'Modificateur', other: 'Autre', scrub: 'Position dans le temps', aimX: 'Viseur ↔', aimY: 'Viseur ↕' };
@@ -123,8 +123,9 @@ export function act(a, ctx = {}) {
     case 'projCycle': return projCycle(1);
     case 'trk': return trkCycle(1); case 'trkPrev': return trkCycle(-1); case 'trkFree': return trkSet(null);
     case 'level': return fvSet({ ...S.fvs, roll: 0 });
-    case 'play': if (S.replay && !S.recLoop) { S.replay = false; emit('mode'); } return play();
-    case 'replay': return replayToggle();
+    case 'play': return play(); // SE, 0, Espace: only play / pause, whatever the state (RELECTURE stays RELECTURE)
+    case 'replay': case 'runPlay': return S.rec || S.recAsk ? null : runPlay();
+    case 'esc': return leaveReplay('Vue libre');
     case 'recStart': return recStart(); case 'runNext': return runNav(1);
     case 'rec': return recToggle();
     case 'keep': return S.recAsk ? recAnswer(true) : emit('chip', 'Rien à garder : ⏎ / 12 servent après une prise');
@@ -178,7 +179,8 @@ export function poll(now) {
   for (const id of ['sx', 'sy', 'tw', 'rk']) {
     const a = M[id].act, v = ax(id); if (!a || !v) continue;
     if (a === 'hdg') h += v; else if (a === 'pitch') pt += v; else if (a === 'fov') z += v;
-    else if (a === 'roll') { const o = S.fvs; emitView({ ...o, roll: clamp(o.roll + v * 45 * dt, -60, 60) }); }
+    else if ((a === 'roll' || a === 'proj') && S.replay && !S.recLoop) punchIn();
+    if (a === 'roll') { const o = S.fvs; emitView({ ...o, roll: clamp(o.roll + v * 45 * dt, -60, 60) }); }
     else if (a === 'proj') { const o = S.fvs, d = clamp(o.d + v * .8 * dt, 0, 1); if (following()) S.proj = { fov: baseFov(), pitch: S.proj?.pitch ?? null, d }; emitView({ ...o, d }); }
   }
   for (const id in cur) { // held buttons that move the view (the arrows in move mode, or any button given these actions)
@@ -193,13 +195,18 @@ export function poll(now) {
     let a = M[id].act; if (a === 'hat') a = HAT[S.hat][1][id];
     const on = cur[id], hit = on && !was[id];
     if (hit) { live.hot = id; live.hotT = now; live.input = now; log('btn', { id, on: 1, a }); } else if (!on && was[id]) log('btn', { id, on: 0, a });
+    if (hit && S.replay && !S.recLoop && /^(hdg[LR]|pitch[UD]|zoom(In|Out))$/.test(a)) punchIn(); // arrows in move mode: a move too
     if (!a || /^(hdg[LR]|pitch[UD]|zoom(In|Out))$/.test(a) || V1_GONE[a]) continue;
     if (a === 'recKeep') { // 12: short press keeps the take, held 2 s cancels it (only while « Garder ? » is asked)
+      // 12 — the state machine (v2/etats.html): REC: short = stop + keep, held 2 s = stop + cancel · GARDER ?: short = keep, held = cancel
+      // · LIBRE / RELECTURE: short = replay the passage from its start, held 2 s on a passage = delete it
       if (hit) { hold[id] = now; hold.run = null; }
-      else if (on && hold[id] != null && (S.recAsk || hold.run || (hold.run = runHere()))) { // held: cancel the asked take, or delete the passage under the playhead
-        const t = now - hold[id]; S.holdP = t > 250 ? Math.min(1, t / REC_LONG) : 0; S.holdRun = S.recAsk ? null : hold.run;
-        if (t > REC_LONG) { hold[id] = null; S.holdP = 0; S.holdRun = null; if (S.recAsk) recAnswer(false); else runDelete(hold.run.a, hold.run.b); hold.run = null; } }
-      else if (!on && was[id] && hold[id] != null) { const t = now - hold[id]; hold[id] = null; S.holdP = 0; S.holdRun = null; hold.run = null; if (S.recAsk || t < 250) act('keep'); }
+      else if (on && hold[id] != null && (S.rec || S.recAsk || hold.run || (hold.run = runHere()))) {
+        const t = now - hold[id]; S.holdP = t > 250 ? Math.min(1, t / REC_LONG) : 0; S.holdRun = S.rec || S.recAsk ? null : hold.run;
+        if (t > REC_LONG) { hold[id] = null; S.holdP = 0; S.holdRun = null; log('act', { a: '12 maintenu', rec: S.rec, ask: S.recAsk });
+          if (S.rec) { recToggle(false); recAnswer(false); } else if (S.recAsk) recAnswer(false); else { if (S.replay) leaveReplay(); runDelete(hold.run.a, hold.run.b); } hold.run = null; } }
+      else if (!on && was[id] && hold[id] != null) { const t = now - hold[id]; hold[id] = null; S.holdP = 0; S.holdRun = null; hold.run = null;
+        if (S.recAsk) act('keep'); else if (t < 600) { if (S.rec) { log('act', { a: '12 en Rec' }); recToggle(false); recAnswer(true); } else act('runPlay', { by: '12' }); } }
       continue;
     }
     if (a === 'trk') { // 6: short press = next tracking mode (on release); held 0.6 s = no tracking (28/12)
@@ -267,7 +274,7 @@ export function key(e) {
     if (np) act(np); return true; }
   const k = e.key, sh = e.shiftKey;
   const A = { ' ': 'play', ArrowRight: sh ? 'fwd1' : 'next', ArrowLeft: sh ? 'back1' : 'prev', Enter: 'keep', Backspace: 'cancel', r: 'rec', R: 'rec', p: 'projCycle', P: 'projCycle',
-    b: 'bug', B: 'bug', s: 'trk', S: 'trk', l: 'libre', L: 'libre', g: 'skiLines', G: 'skiLines', e: 'replay', E: 'replay', Home: 'recStart', End: 'runNext' }[k];
+    b: 'bug', B: 'bug', s: 'trk', S: 'trk', l: 'libre', L: 'libre', g: 'skiLines', G: 'skiLines', e: 'runPlay', E: 'runPlay', Escape: 'esc', Home: 'recStart', End: 'runNext' }[k];
   if (A) { e.preventDefault(); act(A); return true; }
   if (k === 'ArrowUp' || k === 'ArrowDown') { e.preventDefault(); nudge(0, k === 'ArrowUp' ? 3 : -3); return true; }
   return false;

@@ -41,7 +41,7 @@ function hud(now) {
   set('chTrkT', S.trk ? `Suivi : ${TRKN[S.trk]}` : 'Suivi : libre'); $('chTrk').classList.toggle('off', !S.trk);
   set('chHat', controls.HAT[S.hat][0] + (S.hat === 'sens' ? ' · ↑ ↓ manche · → ← zoom' : '')); set('chSens', controls.sensTxt()); $('chSens').classList.toggle('on', S.hat === 'sens');
   set('chThr', S.thr ? `gaz ${S.thr > 0 ? '▶' : '◀'} ×${Math.abs(S.thr).toFixed(1).replace('.', ',')}` : playing() ? `▶ lecture ×${vid.playbackRate.toFixed(1).replace('.', ',')}` : 'gaz ■ arrêt');
-  const md = S.rec ? '● REC' : S.recLoop ? '↻ Relecture de la prise (en boucle)' : S.replay ? (playing() ? '▶ RELECTURE de l’enregistrement' : '⏸ Relecture en pause') : playing() ? '▶ Lecture simple' : '⏸ Pause';
+  const md = S.rec ? '● REC' : S.recLoop ? '↻ Relecture de la prise (en boucle)' : S.replay ? (playing() ? '▶ RELECTURE · bougez pour réenregistrer' : '⏸ Relecture en pause') : playing() ? '▶ Lecture simple' : '⏸ Pause';
   set('chMode', md); const cm = $('chMode'); cm.classList.toggle('replay', S.replay && !S.rec); cm.classList.toggle('recm', S.rec);
   const vtxt = S.replay ? '' : S.aimLink ? (S.aimLink === 'same' ? 'Viseur → Cible' : 'Viseur ↔ opposé') : '';
   set('chView', vtxt); $('chView').hidden = !vtxt;
@@ -50,7 +50,7 @@ function hud(now) {
   set('tbProj', projLbl()); set('tbLibre', S.libre ? 'Vue libre' : 'Vue ressort'); $('tbLibreIc').classList.toggle('ressort', !S.libre);
   const R = $('rec'), RV = $('chRecV');
   let rh = '', rv = '';
-  if (S.rec) { const n = S.recTake ? S.recTake.b - S.recTake.a + 1 : 0; rh = `REC <span class="mono">${fmt(n)}</span>`; rv = `● REC ${fmt(n)}`; }
+  if (S.rec) { const n = S.recTake ? S.recTake.b - S.recTake.a + 1 : 0; rh = `REC <span class="mono">${fmt(n)}</span> <span class="k">12</span> arrêter et garder <span class="k">12 · 2 s</span> annuler` + (S.holdP ? ` <span class="hold"><i style="width:${Math.round(S.holdP * 100)}%"></i></span>` : ''); rv = `● REC ${fmt(n)}`; }
   else if (S.recAsk) { const n = S.recTake ? S.recTake.b - S.recTake.a + 1 : 0;
     rh = `Garder la prise (${(n / S.fps).toFixed(1).replace('.', ',')} s) ? <span class="k">12</span> garder <span class="k">12 · 2 s</span> annuler <span class="k">11</span> continuer` + (S.holdP ? ` <span class="hold"><i style="width:${Math.round(S.holdP * 100)}%"></i></span>` : '');
     rv = 'Garder la prise ? 12 court · 12 2 s = annuler · Rec continuer'; }

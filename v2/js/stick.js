@@ -6,7 +6,7 @@ import { S, emit } from './state.js';
 import { wrap, clamp } from './util.js';
 import { fvSet, fovMax } from './view.js';
 import { trkView } from './track.js';
-import { solveAt } from './rec.js';
+import { solveAt, punchIn } from './rec.js';
 import { frame } from './video.js';
 
 let anchView = null, fovBase = null;
@@ -33,7 +33,7 @@ export function follow(f) { // every screen frame: the view = what it follows + 
 export function resetOffsets() { S.look = [0, 0]; S.zoom = 0; S.anch = [0, 0, 0]; fovBase = S.fvs.fov; if (!S.libre) anchView = { ...S.fvs }; }
 export function stickInput(dt, h, p, z) { // deflections −1..1 (summed over the devices)
   const span = Math.min(S.fvs.fov, 180) * .9 * dt, b = base(frame());
-  if (S.replay && b) { if ((h || p || z) && performance.now() - warnT > 3000) { warnT = performance.now(); emit('chip', 'Relecture : la vue joue l’enregistrement tel quel (Rec pour le reprendre)'); } return; }
+  if (S.replay && b) { if (h || p || z) { if (!S.recLoop && punchIn()) return stickInput(dt, h, p, z); if (performance.now() - warnT > 3000) { warnT = performance.now(); emit('chip', 'Garder la prise ? 12 garder · 12 maintenu annuler · 11 continuer'); } } return; } // RELECTURE: a move = Rec over it
   if (b && !S.libre) { // ressort: spring offsets around the anchor (full deflection 100° / 60° / ×2.5 zoom)
     const k = 1 - Math.exp(-dt * 10), want = [S.anch[0] + h * 100, S.anch[1] + p * 60, S.anch[2] + z * Math.log(2.5)];
     const near = (a, w, e) => Math.abs(a - w) < e ? w : a + (w - a) * k;
@@ -46,7 +46,7 @@ export function stickInput(dt, h, p, z) { // deflections −1..1 (summed over th
 }
 let warnT = 0;
 export function nudge(dh, dp, dz = 0) { // mouse drag, wheel, arrows in move mode
-  if (S.replay && base(frame())) return;
+  if (S.replay && base(frame())) { if (!S.recLoop && punchIn()) return nudge(dh, dp, dz); return; }
   if (base(frame())) { S.look = [S.look[0] + dh, S.look[1] + dp]; S.zoom += dz; if (!S.libre) S.anch = [S.anch[0] + dh, S.anch[1] + dp, S.anch[2] + dz]; return; }
   const v = S.fvs; fvSet({ ...v, hdg: v.hdg + dh, pitch: v.pitch + dp, fov: v.fov * Math.exp(dz) });
 }

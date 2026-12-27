@@ -2,7 +2,7 @@
 import { S, emit, fmt, val } from './state.js';
 import { $, css, fit } from './util.js';
 import { frame, seek } from './video.js';
-import { runAt, runDelete, replayToggle } from './rec.js';
+import { runAt, runDelete, runPlay, leaveReplay } from './rec.js';
 import { KCOL, edit, setNote } from './notes.js';
 
 const c = $('tlc');
@@ -69,7 +69,7 @@ export function init() {
       if (!run) emit('chip', 'Rien d’enregistré ici'); drag = { scrub: !run }; return;
     }
     if (py >= ROWS[3][0]) { const n = noteAt(px, f); if (n) { drag = { note: n, f0: f, orig: { ...n }, moved: false }; return; } }
-    drag = { scrub: true }; seek(f);
+    drag = { scrub: true }; leaveReplay(); seek(f);
   });
   c.addEventListener('pointermove', e => {
     if (!drag) return; const r = c.getBoundingClientRect(), f = xf(e.clientX - r.left);
@@ -80,7 +80,7 @@ export function init() {
   c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
   c.addEventListener('dblclick', e => { const r = c.getBoundingClientRect(); if ((e.clientY - r.top) / r.height * 96 >= ROWS[3][0]) { seek(xf(e.clientX - r.left)); edit(null); } });
   $('selClose').onclick = () => { S.sel = null; selShow(); };
-  $('selPlay').onclick = () => { const s = S.sel; if (!s) return; S.replay = false; seek(s.a); replayToggle(); };
+  $('selPlay').onclick = () => { const s = S.sel; if (!s) return; runPlay(s); };
   $('selDel').onclick = () => { const s = S.sel; if (!s) return; if (!confirm(`Supprimer le passage enregistré img ${s.a} → ${s.b} (${s.b - s.a + 1} images) ?`)) return; runDelete(s.a, s.b); S.sel = null; selShow(); };
 }
 export const resetCache = () => { mov = null; };

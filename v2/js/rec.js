@@ -80,6 +80,8 @@ export function recTick(now) { // called every screen frame
       S.GS = null;
     }
   }
+  const RR = S.replayRun; // RELECTURE: at the end of the passage, pause there → LIBRE
+  if (RR && S.replay && !S.recLoop && playing() && !seeking() && frame() >= RR.b) { play(false); leaveReplay('Fin de l’enregistrement : vue libre (12 : relire, bougez + 11 : enregistrer)'); }
   const L = S.recLoop;
   if (L && playing() && !seeking()) { // the take in a loop; going elsewhere (timeline, arrows) ends it
     const f = frame(), busy = now - L.t < 800;
@@ -104,11 +106,28 @@ export function recToggle(on = !S.rec) {
   }
   dirtyG(); emit('mode');
 }
-export function recAnswer(keep, quiet) { // after Rec: keep the take, or give the track back as it was
+export function recAnswer(keep, quiet) { // after Rec: keep the take, or give the track back as it was → LIBRE, paused
   if (!S.recAsk) return; S.recAsk = false;
-  if (!keep && S.recSnap) { S.G = S.recSnap; S.recTake = null; if (S.recLoop) { S.recLoop = null; S.replay = false; if (playing()) play(false); } }
+  if (!keep && S.recSnap) { S.G = S.recSnap; S.recTake = null; }
+  if (S.recLoop) { S.recLoop = null; S.replay = false; S.replayRun = null; if (playing()) play(false); if (keep && S.recTake) seek(S.recTake.b); } // kept: on its last frame (Rec continues from there)
   S.recSnap = null; dirtyG(); emit('save'); emit('mode');
   if (!quiet) emit('chip', keep ? 'Prise gardée' : 'Prise annulée');
+}
+// ---------- RELECTURE (12 outside a take): the passage under the playhead (else the next one, else the last) from its start ----------
+export function runPlay(run) {
+  const R = runs(); if (!R.length) { emit('chip', 'Rien d’enregistré à relire'); return; }
+  const f = frame(), r = run || runHere() || R.find(x => x.a > f) || R.at(-1), k = R.findIndex(x => x.a === r.a);
+  S.replay = true; S.replayRun = { a: r.a, b: r.b }; S.recLoop = null; S.trk = null; S.look = [0, 0]; S.zoom = 0; S.anch = [0, 0, 0]; S.proj = null;
+  seek(r.a); play(true);
+  emit('chip', `▶ Relecture de l’enregistrement ${k + 1} / ${R.length} (${fmt(r.a)} → ${fmt(r.b)}) · bougez pour réenregistrer par-dessus`); emit('mode');
+}
+export function leaveReplay(why) { // RELECTURE → LIBRE (the view stays where the recording was)
+  if (!S.replay || S.recLoop) return; S.replay = false; S.replayRun = null; if (why) emit('chip', why); emit('mode');
+}
+export function punchIn() { // RELECTURE + a move: Rec starts here, from the recorded view, over the old frames (Garder ? at the end)
+  if (!S.replay || S.recLoop || S.rec) return false;
+  const f = frame(); S.replay = false; S.replayRun = null; recToggle(true);
+  emit('chip', `● REC par-dessus depuis ${fmt(f)} · 11 : arrêter · 12 : arrêter et garder`); return true;
 }
 export function replayToggle() { // SE: replay the recording; again = pause / resume (also in the take's loop), the view stays on it
   if (S.rec) recToggle(false);
@@ -127,6 +146,7 @@ export function runs() { // the recorded passages [{a, b}], in order (a hole > 1
 let nav = null; // where the last ST / 8 went: the next press goes on from there (even while it plays)
 export function runNav(dir) { // ST (dir −1): start of this passage, again = start of the previous one…, then the start of the sequence
   // 8 (dir +1): end of this passage, again = end of the next one…, then the end of the sequence. Playing: it goes on playing from there (not from the very end); paused: it stays paused on that frame.
+  if (S.replay && !S.recLoop) leaveReplay(); // ST / 8 in RELECTURE: back to LIBRE, then go
   const R = runs(), now = performance.now(), f = frame(), end = S.N - 1;
   const recent = nav && nav.dir === dir && now - nav.t < 4000 && f >= nav.f && f <= nav.f + Math.round((now - nav.t) / 1000 * S.fps * 4) + 5;
   const T = dir < 0 ? [0, ...R.map(r => r.a)] : [...R.map(r => r.b), end];

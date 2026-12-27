@@ -26,7 +26,7 @@ const kind = id => BIND[id][0] === 'a' ? 'a' : /^hat/.test(id) ? 'h' : 'b';
 const desc = b => b[0] === 'a' ? `axe ${b[1]}` : b[0] === 'b' ? `bouton ${b[1]}` : `chapeau (axe ${b[1]} = ${(+b[2]).toFixed(2)})`;
 const ACTN = { next: 'image suivante', hatMode: 'flèches : mouvement / 1 s / image / sensibilité', libre: 'vue libre ↔ ressort', aimOpp: '⚫ Viseur opposé à la ◆ Cible', projCycle: 'projection suivante',
   trk: 'suivi suivant (maintenu : aucun suivi)', aimLink: '⚫ Viseur suit la ◆ Cible', runNext: 'fin de l’enregistrement (puis du suivant)', play: 'lecture / pause', replay: 'relire l’enregistrement', recStart: 'début de l’enregistrement (puis du précédent)',
-  rec: 'Rec', recKeep: 'garder la prise · maintenu 2 s : annuler / supprimer', '': '(rien pour l’instant)' };
+  rec: 'Rec', recKeep: 'relire le passage · en Rec : arrêter et garder · Garder ? : garder · maintenu 2 s : annuler / supprimer', '': '(rien pour l’instant)' };
 
 function prompt(id) {
   const M = mapping(), a = M[id].act, k = kind(id);

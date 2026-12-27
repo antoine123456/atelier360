@@ -16,6 +16,12 @@ reprise, avec un **assistant « Refaire l'attribution »** (Réglages) : chaque 
 ou on l'appuie, l'éditeur enregistre l'axe / le bouton / la valeur du chapeau qui a vraiment bougé, et le sens. Aucun nom d'axe
 deviné : les dessins montrent l'index Chrome de chaque axe. Détails : `v2/UI-v2.md`. Suite : `v2/idee.md`.
 
+v2.14 (28/12) : **machine à états** de l'enregistrement, décrite dans [`v2/etats.html`](v2/etats.html) (diagramme + table bouton × état) :
+**SE** = lecture / pause seulement (affectation changée dans `v2/hotas-binding.json`) ; **12** court hors enregistrement = relire le passage sous la tête
+(sinon le suivant) depuis son début ; en relecture, **bouger** (manche, torsion, bascule, flèches, souris) ou 11 = **Rec par-dessus** depuis l'image affichée ;
+**12** court en Rec = arrêter et garder, maintenu 2 s = arrêter et annuler ; fin du passage relu = pause, vue libre ; Échap = quitter la relecture.
+Sauvegarde de l'état d'avant : tag `backup-v2.13-ok`.
+
 v2.13 (28/12) : relecture = rendu au degré près : là où c'est enregistré, l'enregistrement gagne sur les anciennes clés v1 ; les « éclairs » d'enregistrement
 (1 à 3 images où la vue saute ailleurs puis revient) sont remplacés par la ligne entre les deux côtés (même règle que `camera_solve.despike`) ; un saut qui reste est gardé.
 

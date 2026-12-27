@@ -9,7 +9,7 @@ export const S = {
   libre: true, // vue libre (offsets stay) or vue ressort (back to where ressort was switched on)
   look: [0, 0], zoom: 0, anch: [0, 0, 0], // offsets around the followed point (deg, deg, log fov ratio); ressort anchor
   rec: false, recAsk: false, recTake: null, recLoop: null, recWait: null, recSnap: null, recF: -1,
-  replay: false, // the view follows the recorded track
+  replay: false, replayRun: null, // RELECTURE: the view plays the recorded track (of the passage replayRun, started by 12)
   hat: 'frame', // arrows mode: move | sec | frame
   skiLines: false,
   devOn: false, // a HOTAS is driving (window focused)
