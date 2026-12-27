@@ -1853,13 +1853,10 @@ function hotasRec(on) {
   setTimeout(() => $('fvmsg').textContent = '', 2500);
 }
 const hoHold = {};
-function recKeepShort() { if (recAsk) recAnswer(true); else bigHud('Rien à garder', '12 maintenu : supprimer l’enregistrement (ou le passage sélectionné)', 1800); }
-function recKeepLong() {
-  if (recAsk) return recAnswer(false);
-  if (sel?.col === 'gyro') { recRunDelete(sel.a, sel.b); sel = null; return; }
-  if (!G.some(Boolean)) return bigHud('Aucun enregistrement', '', 1500);
-  if (hoRec) hoRecF = -1; gyroClear(); recLoop = null; recTake = null; recHud('Enregistrement supprimé'); setTimeout(() => recHud(), 1500);
-}
+function recKeepShort() { if (recAsk) recAnswer(true); else bigHud('Rien à garder', '12 sert après une prise : court = garder, maintenu 2 s = annuler la prise', 1800); }
+function recKeepLong() { if (recAsk) recAnswer(false); } // only cancels the take being asked about: never deletes a kept recording
+const REC_LONG = 2000; // 12 held 2 s: long enough not to happen by mistake
+const hoThrSusp = {}; // a frame / second step pauses the throttle until it is moved again (a throttle left a bit off its stop must not go on stepping)
 const HO_CTR = new Set(['sx', 'sy', 'tw', 'rk', 'nxAil', 'nxEle', 'nxRud']), hoRest = {};
 function hotasPoll(now) { // the HOTAS and the radio (NX8) together: the sticks add up, the springs act once
   const dt = Math.min(.05, (now - hoT) / 1000 || 0); hoT = now;
@@ -1939,8 +1936,10 @@ function hotasDev(now, dt, p, MAP, nx, S, span, spr) { // one device: its axes a
       if (hoThr0[c.id] == null && nx && p.axes[c.bind.i] === 0) continue; // Chrome shows 0 until the radio sends the channel
       if (hoThr0[c.id] == null) hoThr0[c.id] = v; if (!hoThrOn[c.id] && Math.abs(v - hoThr0[c.id]) > .05) hoThrOn[c.id] = true;
       if (!hoThrOn[c.id]) continue;
+      if (hoThrSusp[c.id] === true) hoThrSusp[c.id] = v; // where it was at the step
+      if (typeof hoThrSusp[c.id] === 'number') { if (Math.abs(v - hoThrSusp[c.id]) < .08) continue; delete hoThrSusp[c.id]; }
       // the radio's throttle has no centre and rests at the bottom: bottom = stop, up = faster forward (the HOTAS keeps its middle stop)
-      const dz = c.fwd ? .08 : .12, t = c.fwd ? (1 + v) / 2 : Math.abs(v), r = t < dz ? 0 : (c.fwd ? 1 : Math.sign(v)) * ((t - dz) / (1 - dz)) ** 2 * GP_SCRUB;
+      const dz = c.fwd ? .08 : .2, t = c.fwd ? (1 + v) / 2 : Math.abs(v), r = t < dz ? 0 : (c.fwd ? 1 : Math.sign(v)) * ((t - dz) / (1 - dz)) ** 2 * GP_SCRUB;
       if (hoPos != null && hoPosF != null && frame() !== hoPosF && !vs.seeking && !vo.seeking) hoPos = frame() + .5; // moved elsewhere (arrows, timeline): go on from there
       if (r) {
         if (hoPos == null) hoPos = frame() + .5;
@@ -1977,17 +1976,22 @@ function hotasDev(now, dt, p, MAP, nx, S, span, spr) { // one device: its axes a
       else if (c.act === 'pitchU') viewNudge(0, span); else if (c.act === 'pitchD') viewNudge(0, -span);
       else if (c.act === 'zoomIn' || c.act === 'zoomOut') fvSet({ ...fvs, fov: gpClamp(fvs.fov * Math.exp((c.act === 'zoomIn' ? -1 : 1) * GP_ZOOM * dt), 20, 300) }, false);
     }
-    if (c.act === 'recKeep') { // 12: short press keeps the take, long press (0.7 s) deletes
+    if (c.act === 'recKeep') { // 12: short press keeps the take, held 2 s cancels the take (only while « Garder ? » is asked)
       if (hit) hoHold[c.id] = now;
-      else if (on && hoHold[c.id] != null && now - hoHold[c.id] > 700) { hoHold[c.id] = null; recKeepLong(); }
-      else if (!on && was[c.id] && hoHold[c.id] != null) { hoHold[c.id] = null; recKeepShort(); }
+      else if (on && hoHold[c.id] != null && recAsk) {
+        const t = now - hoHold[c.id];
+        if (t > REC_LONG) { hoHold[c.id] = null; bigHud('', '', 1); recKeepLong(); }
+        else if (t > 250) { const n = Math.round(t / REC_LONG * 10); bigHud('Annuler la prise ?', '▮'.repeat(n) + '▯'.repeat(10 - n) + ' · lâcher = garder', 400); }
+      }
+      else if (!on && was[c.id] && hoHold[c.id] != null) { const t = now - hoHold[c.id]; hoHold[c.id] = null; if (t > 250 && recAsk) bigHud('', '', 1); recKeepShort(); }
       continue;
     }
     // repeat while held (frame / second steps)
     const rep = { next: 1, prev: -1, fwd1: Math.round(fps), back1: -Math.round(fps) }[c.act];
     if (rep) {
-      if (hit) { seek(frame() + rep); hoRep[c.id] = now + 350; }
-      else if (on && now > (hoRep[c.id] || Infinity) && !vs.seeking) { seek(frame() + rep); hoRep[c.id] = now + 1000 / 15; }
+      if (hit) { seek(frame() + rep); hoRep[c.id] = now + 350; for (const k of MAP) if (k.act === 'speed') hoThrSusp[k.id] = true; hoPos = null; hoPosF = null; }
+      else if (!on) delete hoRep[c.id]; // released: no repeat left armed
+      else if (hoRep[c.id] != null && now > hoRep[c.id] && !vs.seeking) { seek(frame() + rep); hoRep[c.id] = now + 1000 / 15; }
       continue;
     }
     if (!hit) continue;
@@ -2107,7 +2111,7 @@ function restoreState() {
 addEventListener('pagehide', saveState); document.addEventListener('visibilitychange', () => { if (document.hidden) saveState(); else checkUpdate(); });
 $('gResume').onclick = () => { $('gResume').hidden = true; gyroStart(); };
 /* new version published? reload by itself (keeps files, time and view), never in the middle of playing or recording */
-const BUILD = '20261227111058';
+const BUILD = '20261227120738';
 { // version label, bottom right, also in full screen: v + date and time of the build (BUILD, stamped by the pre-commit hook)
   const b = BUILD, e = document.createElement('div'); e.id = 'verLbl';
   e.textContent = `v${b.slice(0, 4)}.${b.slice(4, 6)}.${b.slice(6, 8)}-${b.slice(8, 12)}`; e.title = 'Version de l’éditeur (date et heure de publication)';

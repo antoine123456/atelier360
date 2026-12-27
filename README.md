@@ -122,7 +122,7 @@ donc lu directement par l'éditeur). Correspondance actuelle :
 | Rotation du manche | zoom (sens inversé) |
 | Manette des gaz | vitesse de défilement : en avant = avance, en arrière = recule, au milieu = arrêt (inactive tant qu'elle n'a pas bougé) |
 | Bascule | projection plat → planète |
-| Gâchette (bouton 0) | image suivante (répété si maintenu) |
+| Gâchette (bouton 0) | image suivante (répété si maintenu) ; un pas image met les gaz en pause jusqu'à ce qu'on les bouge (des gaz laissés un peu hors du cran du milieu ne font plus défiler image par image) ; cran d'arrêt des gaz élargi (±20 %) |
 | Pouce (« 2 » du schéma) | mode des flèches, en boucle, affiché en gros au changement : **mouvement** (← → tourner, ↑ ↓ haut / bas) → **saut 1 s** (← → −1 s / +1 s) → **saut image** (← → image par image) ; dans les deux modes de saut, ↑ ↓ vont de clé en clé |
 | Chapeau, mode temps | ↑ ↓ : +1 s / −1 s · ← → : clé précédente / suivante |
 | Chapeau, mode mouvement | ← → : tourner · ↑ ↓ : regarder plus haut / plus bas |
@@ -131,7 +131,7 @@ donc lu directement par l'éditeur). Correspondance actuelle :
 | Gaz 8 | lecture / pause libre : quitte « suivre le plan » et « suivre l'enregistrement », le manche pilote la vue |
 | Gaz 5 | projection suivante : plat → fisheye → planète → tunnel (touche P) |
 | Socle 11 | ● Rec : lancer / arrêter l'enregistrement du suivi (le ⚫ Viseur reste au centre ; « ● REC » en gros sur la vue) ; à l'arrêt : « Garder l'enregistrement ? » — la prise se relit en boucle (vue sur le suivi) ; Entrée garde, ⌫ (retour arrière) annule la prise, Rec à nouveau revient à sa dernière image (avec sa vue) pour la continuer |
-| Socle 12 | après un Rec : appui court = garder la prise, appui long (0,7 s) = l'annuler ; sinon appui long = supprimer le passage sélectionné sur la timeline, ou tout l'enregistrement |
+| Socle 12 | après un Rec : appui court = garder la prise, maintenu 2 s (barre de progression) = l'annuler ; ne supprime jamais un enregistrement gardé |
 | (2 écrans) | une ligne d'état en haut des réglages reprend les messages affichés sur la vidéo (REC, modes, manette, temps) |
 | Tête 3 | **vue libre** ↔ **vue ressort** (le ⚫ Viseur reste au centre de la vue dans les deux, dès que le HOTAS ou la radio pilote) : vue libre = le manche et la rotation (zoom) déplacent la vue et le Viseur, ils restent où on les laisse (en suivi et en relecture, comme décalage autour du point / de l'enregistrement) ; vue ressort = la vue et le Viseur reviennent toujours là où le mode ressort a été activé (en suivi / relecture : ce même décalage autour du point ; choisir un suivi, lancer une relecture ou la lecture libre remet ce point de retour à la position du moment) |
 | Tête 4 | ⚫ Viseur à l'opposé de la ◆ Cible (on / off) : en suivi, la vue tourne vers l'opposé et le suit ; en Rec le Viseur reste au centre |
