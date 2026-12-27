@@ -16,6 +16,8 @@ reprise, avec un **assistant « Refaire l'attribution »** (Réglages) : chaque 
 ou on l'appuie, l'éditeur enregistre l'axe / le bouton / la valeur du chapeau qui a vraiment bougé, et le sens. Aucun nom d'axe
 deviné : les dessins montrent l'index Chrome de chaque axe. Détails : `v2/UI-v2.md`. Suite : `v2/idee.md`.
 
+v2.20 (28/12) : en deux écrans, le bouton **2 écrans** devient **1 écran** : il ferme la fenêtre vidéo et l'éditeur reprend la vidéo tout de suite.
+
 v2.19 (28/12) : **deux écrans avec plusieurs éditeurs ouverts** : la fenêtre vidéo suit un seul éditeur (celui qui a eu le focus en dernier) ; avant, un vieil onglet sur un autre segment lui répondait aussi et elle se rechargeait toutes les 5 s (écran noir, « img 0 »).
 
 v2.18 (28/12) : **cap stabilisé** en relecture comme au rendu : le petit va-et-vient gauche-droite du cap disparaît (bande morte de ±6 % du champ, 2 à 10°, passée dans les deux sens : pas de retard dans un panoramique, un virage net se pose tout de suite).

@@ -74,7 +74,8 @@ function hud(now) {
 const setInst = on => { document.body.classList.toggle('noinst', !on); $('instB').setAttribute('aria-pressed', on); $('instB').classList.toggle('on', on); $('instB').textContent = on ? 'Instruments ✓' : 'Instruments'; try { localStorage.setItem('atelier360v2:inst', on ? '1' : '0'); } catch {} };
 { let o = true; try { o = localStorage.getItem('atelier360v2:inst') !== '0'; } catch {} setInst(o); }
 $('instB').onclick = () => setInst(document.body.classList.contains('noinst')); $('instHide').onclick = () => setInst(false);
-$('dualB').onclick = screens.openView;
+$('dualB').onclick = () => S.dual ? screens.closeView() : screens.openView();
+on('layout', () => { const b = $('dualB'); b.textContent = S.dual ? '1 écran' : '2 écrans'; b.title = S.dual ? 'Revenir à un seul écran (ferme la fenêtre vidéo)' : 'Ouvrir la vidéo dans une fenêtre à part (autre écran)'; });
 document.addEventListener('keydown', e => {
   if (!$('settings').hidden) return;
   if ((e.key === 'n' || e.key === 'N') && !e.target.matches('input,select,textarea')) { e.preventDefault(); notes.edit(null); return; }

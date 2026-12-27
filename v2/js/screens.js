@@ -16,23 +16,25 @@ let seen = 0, hello = 0, lastMsg = '', got = false;
 // its hello in turn and it reloaded every 5 s (black screen, « img 0 »)
 const EID = Math.random().toString(36).slice(2, 8);
 let bound = null; try { bound = sessionStorage.getItem('atelier360v2:eid'); } catch {}
-let boundSeen = 0;
+let boundSeen = 0, closed = false;
 const bind = id => { boundSeen = performance.now(); bound = id; try { sessionStorage.setItem('atelier360v2:eid', id); } catch {} };
 const padCopy = p => ({ id: p.id, connected: true, mapping: p.mapping, axes: [...p.axes], buttons: [...p.buttons].map(b => ({ pressed: b.pressed, value: b.value })) });
 export function init() {
   S.viewer = VIEW;
   if (VIEW) { document.body.classList.add('viewer'); document.title = 'Atelier 360 · vue';
     addEventListener('pointerdown', () => { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {}); });
-    addEventListener('keydown', e => { if (e.key === 'f' || e.key === 'F') return; e.preventDefault(); bc?.postMessage({ k: 'key', eid: bound, key: e.key, code: e.code, shift: e.shiftKey }); }); }
+    addEventListener('keydown', e => { if (e.key === 'f' || e.key === 'F') return; e.preventDefault(); if (!closed) bc?.postMessage({ k: 'key', eid: bound, key: e.key, code: e.code, shift: e.shiftKey }); }); }
   if (!bc) return;
   if (VIEW) { const iv = setInterval(() => { if (got) clearInterval(iv); else tick(performance.now()); }, 400); // before the editor answers, the loop is not running
     setInterval(sendPad, 16); }
   else { const claim = () => bc.postMessage({ k: 'claim', eid: EID, clip: S.CLIP }); addEventListener('focus', claim); on('loaded', () => setTimeout(claim, 50)); }
   bc.onmessage = ({ data: m }) => {
     if (VIEW) {
+      if (closed) return;
       if (m.k === 'claim') { if (m.eid !== bound) { const wasGot = got; bind(m.eid); if (wasGot && m.clip !== S.CLIP) location.reload(); } return; }
       if (bound && m.eid !== bound) return; // another editor window
       boundSeen = performance.now(); if (m.k === 'here') return;
+      if (m.k === 'close') { closeSelf(); return; }
       if (m.k === 'init') { if (!bound) bind(m.eid); boot(m); } else if (m.k === 'state') apply(m); else if (m.k === 'track' && m.clip === S.CLIP) { S.G = m.G; S.keys = m.keys || []; S.GS = null; } return; }
     if (m.eid && m.eid !== EID) return; // the video window follows another editor
     if (m.k === 'hello') { seen = performance.now(); bc.postMessage({ k: 'here', eid: EID }); if (!m.has || m.has !== S.CLIP) sendInit(); }
@@ -43,6 +45,7 @@ export function init() {
 export function tick(now) {
   if (!bc) return;
   if (VIEW) {
+    if (closed) return;
     if (bound && now - boundSeen > 3000) { bound = null; try { sessionStorage.removeItem('atelier360v2:eid'); } catch {} } // that editor is gone
     if (now - hello > (got ? 1000 : 400)) { hello = now; bc.postMessage({ k: 'hello', eid: bound, has: got ? S.CLIP : null });
       if (!got) { const t = $('toast'); t.hidden = false; t.style.opacity = '1'; t.textContent = bc ? 'En attente de l’éditeur : ouvrez un segment dans la fenêtre des outils' : 'Ce navigateur ne relie pas les fenêtres'; } }
@@ -62,8 +65,18 @@ export function tick(now) {
 function follows() { // the video window in RELECTURE: the view of the recording on its own image
   const v = S.G.length ? solveAt(shownFrame()) : null; if (v) fvSet(v); return !!v;
 }
+// v2.20: back to one screen from the editor (button « 1 écran »): the video window closes itself, or goes quiet if Chrome refuses
+function closeSelf() {
+  closed = true; try { vid.pause(); } catch {}
+  window.close();
+  setTimeout(() => { const t = $('toast'); t.hidden = false; t.style.opacity = '1'; t.textContent = 'Un seul écran : l’éditeur a repris la vidéo, fermez cette fenêtre (Cmd+W)'; }, 300);
+}
+export function closeView() { // the tools window: back to one screen
+  if (!bc) return; bc.postMessage({ k: 'close', eid: EID }); seen = -1e9;
+  S.dual = false; document.body.classList.remove('dual'); emit('layout');
+}
 function sendPad() { // the video window has the focus: Chrome gives the pad to it only, so it forwards it to the editor
-  if (!document.hasFocus()) return;
+  if (closed || !document.hasFocus()) return;
   let p = null; try { p = [...(navigator.getGamepads?.() || [])].find(p => p && p.connected && p.mapping !== 'standard'); } catch {}
   if (p) bc.postMessage({ k: 'pad', eid: bound, p: padCopy(p) });
 }

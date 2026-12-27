@@ -52,7 +52,7 @@ Les changements de mode s'affichent un instant au milieu.
 - un clic va à l'image ;
 - un clic sur la bande verte sélectionne le passage enregistré, avec Relire et « Supprimer ce passage… ».
 
-**2 écrans** : la vidéo s'ouvre seule dans une autre fenêtre, en plein écran. Elle n'ouvre aucun fichier : elle reçoit tout de la
+**2 écrans** : la vidéo s'ouvre seule dans une autre fenêtre, en plein écran. En deux écrans le bouton devient **1 écran** (ferme la fenêtre vidéo). Elle n'ouvre aucun fichier : elle reçoit tout de la
 fenêtre des outils. Celle-ci montre alors les dessins du HOTAS et du pavé, avec la dernière commande pressée en bleu.
 
 **Réglages**
