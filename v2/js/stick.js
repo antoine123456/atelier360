@@ -3,7 +3,7 @@
 // While the view follows something (🎯 Cible, or the recording in replay) the moves are offsets around that point.
 import { S, emit } from './state.js';
 import { wrap, clamp } from './util.js';
-import { fvSet } from './view.js';
+import { fvSet, fovMax } from './view.js';
 import { trkView } from './track.js';
 import { solveAt } from './rec.js';
 import { frame } from './video.js';
@@ -17,9 +17,12 @@ function base(f) {
   return null;
 }
 export const following = () => !!base(frame());
+export const baseFov = () => { const b = base(frame()); return S.proj?.fov ?? b?.fov ?? S.fvs.fov; };
 export function follow(f) { // every screen frame: the view = what it follows + the offsets
   const b = base(f); if (!b) return;
-  fvSet({ hdg: wrap(b.hdg + S.look[0]), pitch: clamp(b.pitch + S.look[1], -90, 90), roll: b.roll ?? S.fvs.roll, fov: clamp(b.fov * Math.exp(S.zoom), 20, 300), d: b.d ?? S.fvs.d });
+  const P = S.proj, d = P ? P.d : b.d ?? S.fvs.d, f0 = P ? P.fov : b.fov, hi = fovMax(d);
+  S.zoom = clamp(S.zoom, Math.log(20 / f0), Math.log(hi / f0)); // the zoom offset stops at the limits (no hidden zoom to unwind)
+  fvSet({ hdg: wrap(b.hdg + S.look[0]), pitch: P?.pitch != null ? P.pitch : clamp(b.pitch + S.look[1], -90, 90), roll: b.roll ?? S.fvs.roll, fov: f0 * Math.exp(S.zoom), d });
 }
 export function resetOffsets() { S.look = [0, 0]; S.zoom = 0; S.anch = [0, 0, 0]; fovBase = S.fvs.fov; if (!S.libre) anchView = { ...S.fvs }; }
 export function stickInput(dt, h, p, z) { // deflections −1..1 (summed over the devices)
@@ -53,4 +56,4 @@ export function aimLinkSet(m) { // 7: Viseur suit la Cible · 4: opposé — the
   if (S.aimLink && !S.trk) emit('chip', 'Pas de Cible : choisissez un suivi (gaz 6)');
   emit('mode');
 }
-export function modeChanged() { fovBase = S.fvs.fov; if (!S.libre && !S.trk && !S.replay) anchView = { ...S.fvs }; }
+export function modeChanged() { fovBase = S.fvs.fov; if (S.proj) S.proj.fov = S.fvs.fov; if (!S.libre && !S.trk && !S.replay) anchView = { ...S.fvs }; }

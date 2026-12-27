@@ -63,7 +63,7 @@ function callout(id, label, inv, hot, b) { // axes: badge = the Chrome axis inde
 }
 export function hotasSVG(M = mapping(), hot = null) {
   if (/^hat/.test(hot || '')) hot = 'hatU';
-  const lbl = id => { const a = M[id].act; if (a === 'hat') return { move: 'Flèches : tourner / regarder', sec: 'Flèches : ± 1 s · ↑ ↓ annotations', frame: 'Flèches : ± 1 image · ↑ ↓ annotations' }[S.hat]; return short(a); };
+  const lbl = id => { const a = M[id].act; if (a === 'hat') return { move: 'Flèches : tourner / regarder', sec: 'Flèches : ± 1 s · ↑ ↓ annotations', frame: 'Flèches : ± 1 image · ↑ ↓ annotations', sens: 'Flèches : sensibilité · ↑ ↓ manche · → ← zoom' }[S.hat]; return short(a); };
   const ids = [...THROTTLE, ...STICK].filter(id => !/^hat[DLR]$/.test(id));
   return `<svg class="hxSvg" viewBox="-20 30 1300 610" role="img" aria-label="Thrustmaster T.Flight HOTAS X : manette des gaz à gauche, manche à droite, avec l’action de chaque commande">
 <defs><marker id="hxa" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="hx-ah"/></marker></defs>

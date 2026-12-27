@@ -13,7 +13,10 @@ ceux de `index.html` (v1) ; interface et commandes v2 : `v2/UI-v2.md`.
 | Stabilisation de la vue | v1 du 26/12 | `texUp` / `fvDrawNow` | 462fa0d, dfe9be0 |
 | Lissage du suivi enregistré | gaussienne σ 0,2 s, coupée aux trous > 15 images | `gs` = `scripts/camera_solve.py` `SMOOTH` | 6e0ae93 |
 | **Attribution HOTAS** | celle de `hotas.html` (localStorage `atelier360:hotas`, migrations m1–m14), lue par la v1 et la v2 ; copie de référence `v2/hotas-binding.json` | `hotasMap` / `hotasMigrate` / `hotasSeed` (v2) | e8a8959 (m14), #5 |
-| Axes, gaz, torsion, bascule | exactement le code v1 : repos appris près du centre (1,2 s, < 0,2), zone morte 0,1 (gaz : cran ±20 %, attend un premier mouvement) | `hotasDev` | 6e0ae93, ba8440a, a22ff7d |
+| Axes, gaz, torsion, bascule | repos appris près du centre (1,2 s, < 0,2) ; zone morte 0,04 sur le manche X / Y (v2.07 : 0,1 faisait un angle mort), 0,1 torsion / bascule ; gaz : cran ±20 %, attend un premier mouvement | `controls.poll` `ax` | 6e0ae93, ba8440a, a22ff7d, v2.07 |
+| Sensibilité des axes (v2) | 2 → « Flèches : sensibilité » : ↑ ↓ manche, → ← zoom, ×0,25 … ×4, affichée dans le HUD, gardée dans le navigateur | `controls.sensStep` | v2.07 |
+| Limite du zoom (v2) | champ ≤ 2 × (90° + asin d) − 12° (plat 168°, stéréographique 330°) : l'image ne se retourne plus ; le décalage de zoom en suivi s'arrête à la limite | `view.fovMax`, `stick.follow` | v2.07 |
+| Projection en suivi (v2) | 5 / pavé / bascule gardés par-dessus le suivi, la relecture et le ressort (`S.proj`) ; une relecture repart de la projection enregistrée | `view.projSet`, `stick.follow` | v2.07 |
 | Manettes sans focus | en pause (Chrome fige leurs valeurs), sauf manette relayée par la fenêtre vidéo < 250 ms | `hotasPoll` | ba8440a |
 | Gâchette / pas image | 1 appui = 1 image, maintenu = répète (350 ms puis 15/s), relâcher arrête ; un pas met les gaz en pause jusqu'à ce qu'ils bougent de 0,08 | `hotasDev` (rep) | a22ff7d |
 | Vue libre / ressort | ressort : ±100° / ±60° / ×2,5 au plein débattement, retour k = 1 − e^(−10·dt) ; libre : vitesse = champ × 0,9 /s | `hotasPoll` | 916a635 |
@@ -47,7 +50,7 @@ d'après une supposition (les noms « gaz », « torsion »… de mes schémas �
 | 2 (pouce) | mode des flèches (mouvement / 1 s / image) | Gaz 6 | suivi suivant |
 | 3 | vue libre ↔ ressort | Gaz 7 | ⚫ Viseur suit la ◆ Cible |
 | 4 | ⚫ Viseur opposé à la ◆ Cible | Gaz 8 | v1 : lecture / pause · v2 : fin de l'enregistrement, puis du suivant + lecture |
-| Chapeau | selon le mode du 2 | SE | relire l'enregistrement / pause |
+| Chapeau | selon le mode du 2 (v2 : mouvement / 1 s / image / sensibilité) | SE | relire l'enregistrement / pause |
 | axe 0 | cap | ST | début de l'enregistrement, puis du précédent, puis de la séquence, + lecture |
 | axe 1 | assiette (non inversé) | 11 | Rec |
 | axe 5 | zoom (inversé) | 12 | garder (court) · annuler / supprimer (2 s) |

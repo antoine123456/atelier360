@@ -100,7 +100,7 @@ export function replayToggle() { // SE: replay the recording; again = pause / re
   const fr = [...S.keys.map(k => k.frame), ...recFrames()];
   if (!fr.length) { emit('chip', 'Rien d’enregistré à relire'); return; }
   const a = Math.min(...fr), b = Math.max(...fr), f = frame();
-  S.replay = true; S.trk = null; S.look = [0, 0]; S.zoom = 0; S.anch = [0, 0, 0];
+  S.replay = true; S.trk = null; S.look = [0, 0]; S.zoom = 0; S.anch = [0, 0, 0]; S.proj = null;
   seek(f >= a && f < b - 5 ? f : a); play(true); emit('chip', '▶ Relecture de l’enregistrement'); emit('mode');
 }
 export function runs() { // the recorded passages [{a, b}], in order (a hole > 15 frames splits them)

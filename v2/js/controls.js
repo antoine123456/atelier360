@@ -5,7 +5,7 @@ import { clamp } from './util.js';
 import { frame, seek, play, playing, setRate, seeking, vid } from './video.js';
 import { projCycle, projSet, fvSet } from './view.js';
 import { trkCycle, trkSet } from './track.js';
-import { stickInput, nudge, libreToggle, aimLinkSet } from './stick.js';
+import { stickInput, nudge, libreToggle, aimLinkSet, following, baseFov } from './stick.js';
 import { recToggle, recAnswer, replayToggle, recStart, runNav, runHere, runDelete } from './rec.js';
 import { noteJump } from './notes.js';
 import BINDING from '../hotas-binding.json' with { type: 'json' };
@@ -19,7 +19,7 @@ export const STICK = ['trig', 'b2', 'b3', 'b4', 'hatU', 'hatD', 'hatL', 'hatR', 
 export const REF = Object.fromEntries(Object.keys(BIND).map(id => { const c = BINDING.controls[id] || {}; return [id, { act: c.act ?? '', inv: !!c.inv, bind: c.bind || BIND[id] }]; }));
 export const DEF = Object.fromEntries(Object.entries(REF).map(([id, c]) => [id, c.act]));
 export const DEF_INV = Object.fromEntries(Object.entries(REF).map(([id, c]) => [id, c.inv]));
-export const ACT_BT = { '': 'Rien', next: 'Image suivante', prev: 'Image précédente', fwd1: '+1 s', back1: '−1 s', hat: 'Flèches (selon le mode du 2)', hatMode: 'Flèches : mouvement / 1 s / image',
+export const ACT_BT = { '': 'Rien', next: 'Image suivante', prev: 'Image précédente', fwd1: '+1 s', back1: '−1 s', hat: 'Flèches (selon le mode du 2)', hatMode: 'Flèches : mouvement / 1 s / image / sensibilité',
   libre: 'Vue libre ↔ vue ressort', aimLink: '⚫ Viseur suit la ◆ Cible', aimOpp: '⚫ Viseur opposé à la ◆ Cible', projCycle: 'Projection suivante', trk: 'Suivi suivant',
   play: 'Lecture / pause (vue au manche)', replay: 'Relire l’enregistrement / pause', recStart: 'Début de l’enregistrement (puis du précédent… puis de la séquence) + lecture', runNext: 'Fin de l’enregistrement (puis du suivant… puis de la séquence) + lecture', rec: 'Rec · arrêt → boucle', recKeep: 'Garder · maintenu 2 s : annuler la prise / supprimer le passage', skiLines: 'Lignes des skis', trkPrev: 'Suivi précédent', trkFree: 'Suivi libre', 'proj:flat': 'Projection : normale', 'proj:fish': 'Projection : fisheye', 'proj:planet': 'Projection : petite planète', 'proj:tunnel': 'Projection : tunnel',
   hdgL: 'Tourner à gauche (maintenu)', hdgR: 'Tourner à droite (maintenu)', pitchU: 'Regarder plus haut (maintenu)', pitchD: 'Regarder plus bas (maintenu)', zoomIn: 'Zoomer (maintenu)', zoomOut: 'Dézoomer (maintenu)', level: 'Horizon à plat', noteNext: 'Annotation suivante', notePrev: 'Annotation précédente' };
@@ -27,7 +27,8 @@ export const ACT_BT = { '': 'Rien', next: 'Image suivante', prev: 'Image précé
 export const V1_GONE = { aim: 'Mode viser', key: 'Poser une clé', keyDel: 'Supprimer la clé', recDel: 'Supprimer l’enregistrement', follow: 'Suivre l’enregistrement', plan: 'Suivre le plan', center: 'Recentrer', sIn: 'Début de scène', sOut: 'Fin de scène', note: 'Note', esc: 'Échap', shift: 'Modificateur', other: 'Autre', scrub: 'Position dans le temps', aimX: 'Viseur ↔', aimY: 'Viseur ↕' };
 export const ACT_AX = { '': 'Rien', hdg: 'Cap', pitch: 'Assiette', roll: 'Roulis', fov: 'Zoom', proj: 'Projection', speed: 'Vitesse de lecture' };
 export const HAT = { move: ['Flèches : mouvement', { hatL: 'hdgL', hatR: 'hdgR', hatU: 'pitchU', hatD: 'pitchD' }], sec: ['Flèches : 1 s', { hatL: 'back1', hatR: 'fwd1', hatU: 'noteNext', hatD: 'notePrev' }],
-  frame: ['Flèches : image', { hatL: 'prev', hatR: 'next', hatU: 'noteNext', hatD: 'notePrev' }] };
+  frame: ['Flèches : image', { hatL: 'prev', hatR: 'next', hatU: 'noteNext', hatD: 'notePrev' }],
+  sens: ['Flèches : sensibilité', { hatU: 'sensXYUp', hatD: 'sensXYDn', hatR: 'sensZUp', hatL: 'sensZDn' }] }; // ↑ ↓ manche (cap / assiette) · → ← zoom
 export const NUMPAD_DEF = { Numpad7: 'trk:head', Numpad8: 'trk:gaze', Numpad9: 'trk:person', Numpad4: 'trk:skis', Numpad5: 'trk:', Numpad6: 'trk:move', Numpad1: 'trk:slope', Numpad2: 'skiLines', Numpad3: 'aimOpp',
   Numpad0: 'play', NumpadDecimal: 'aimLink', NumpadDivide: 'proj:flat', NumpadMultiply: 'proj:fish', NumpadSubtract: 'proj:planet', NumpadAdd: 'proj:tunnel', NumpadEnter: 'keep' };
 export const ACT_NP = { '': 'Rien', 'trk:head': 'Suivi : tête', 'trk:gaze': 'Suivi : regard', 'trk:person': 'Suivi : personne', 'trk:skis': 'Suivi : skis', 'trk:': 'Suivi : libre', 'trk:move': 'Suivi : sens du mouvement',
@@ -96,6 +97,16 @@ export function resetMappings() { try { localStorage.removeItem(LSD); localStora
 let HM = mapping(); addEventListener('storage', e => { if (e.key === LSD) { HM = mapping(); emit('mapping'); } });
 try { let h = localStorage.getItem('atelier360v2:hat') || localStorage.getItem('hotasHat'); if (h === 'time') h = 'sec'; if (HAT[h]) S.hat = h; } catch {} // v1's arrow mode until changed here
 
+// ---------- axis sensitivity (2 → « Flèches : sensibilité »: ↑ ↓ the stick, → ← the zoom), kept in this browser ----------
+S.sens = { xy: 1, z: 1 }; try { Object.assign(S.sens, JSON.parse(localStorage.getItem('atelier360v2:sens') || '{}')); } catch {}
+const SENS = [.25, .35, .5, .7, 1, 1.4, 2, 2.8, 4];
+function sensStep(a) {
+  const k = a.startsWith('sensXY') ? 'xy' : 'z', up = a.endsWith('Up'), i = SENS.reduce((b, x, j) => Math.abs(x - S.sens[k]) < Math.abs(SENS[b] - S.sens[k]) ? j : b, 0);
+  S.sens[k] = SENS[clamp(i + (up ? 1 : -1), 0, SENS.length - 1)]; try { localStorage.setItem('atelier360v2:sens', JSON.stringify(S.sens)); } catch {}
+  emit('chip', `Sensibilité ${k === 'xy' ? 'manche (cap / assiette)' : 'zoom'} ×${String(S.sens[k]).replace('.', ',')}`);
+}
+export const sensTxt = () => `sens. manche ×${String(S.sens.xy).replace('.', ',')} · zoom ×${String(S.sens.z).replace('.', ',')}`;
+
 // ---------- actions ----------
 const stepHold = { susp: false }; // a frame / second step pauses the throttle until it is moved again
 function step(n) { seek(frame() + n); stepHold.susp = true; thrPos = null; }
@@ -103,7 +114,8 @@ export function act(a, ctx = {}) {
   switch (a) {
     case 'next': return step(1); case 'prev': return step(-1);
     case 'fwd1': return step(Math.round(S.fps)); case 'back1': return step(-Math.round(S.fps));
-    case 'hatMode': { const o = ['move', 'sec', 'frame']; S.hat = o[(o.indexOf(S.hat) + 1) % 3]; try { localStorage.setItem('atelier360v2:hat', S.hat); } catch {} emit('chip', HAT[S.hat][0]); return emit('mode'); }
+    case 'sensXYUp': case 'sensXYDn': case 'sensZUp': case 'sensZDn': return sensStep(a);
+    case 'hatMode': { const o = ['move', 'sec', 'frame', 'sens']; S.hat = o[(o.indexOf(S.hat) + 1) % o.length]; try { localStorage.setItem('atelier360v2:hat', S.hat); } catch {} emit('chip', HAT[S.hat][0]); return emit('mode'); }
     case 'libre': return libreToggle();
     case 'aimLink': return aimLinkSet('same'); case 'aimOpp': return aimLinkSet('opp');
     case 'projCycle': return projCycle(1);
@@ -146,8 +158,9 @@ export function poll(now) {
     let v = raw(id); if (Math.abs(v) > 1.01) return 0;
     const st = rest[id] ||= { v: 0, last: v, t: now };
     if (Math.abs(v - st.last) > .03) { st.last = v; st.t = now; } else if (now - st.t > 1200 && Math.abs(v) < .2) st.v = v;
-    if (Math.abs(v) < .1) v = st.v;
-    v -= st.v; const dz = .1, o = Math.abs(v) < dz ? 0 : Math.sign(v) * Math.min(1, (Math.abs(v) - dz) / (1 - dz));
+    const dz = id === 'sx' || id === 'sy' ? .04 : .1; // stick X / Y: small dead zone around the learnt rest (0.1 felt like a dead angle)
+    if (Math.abs(v) < dz) v = st.v;
+    v -= st.v; const o = Math.abs(v) < dz ? 0 : Math.sign(v) * Math.min(1, (Math.abs(v) - dz) / (1 - dz));
     live.ax[id] = { raw: raw(id), rest: st.v, dz, v: o }; return M[id].inv ? -o : o;
   };
   const cur = {}; for (const id in BIND) if (BIND[id][0] !== 'a') cur[id] = raw(id);
@@ -159,13 +172,13 @@ export function poll(now) {
     const a = M[id].act, v = ax(id); if (!a || !v) continue;
     if (a === 'hdg') h += v; else if (a === 'pitch') pt += v; else if (a === 'fov') z += v;
     else if (a === 'roll') { const o = S.fvs; emitView({ ...o, roll: clamp(o.roll + v * 45 * dt, -60, 60) }); }
-    else if (a === 'proj') { const o = S.fvs; emitView({ ...o, d: clamp(o.d + v * .8 * dt, 0, 1) }); }
+    else if (a === 'proj') { const o = S.fvs, d = clamp(o.d + v * .8 * dt, 0, 1); if (following()) S.proj = { fov: baseFov(), pitch: S.proj?.pitch ?? null, d }; emitView({ ...o, d }); }
   }
   for (const id in cur) { // held buttons that move the view (the arrows in move mode, or any button given these actions)
     if (!cur[id]) continue; let a = M[id].act; if (a === 'hat') a = HAT[S.hat][1][id];
     if (a === 'hdgL') h -= 1; else if (a === 'hdgR') h += 1; else if (a === 'pitchU') pt += 1; else if (a === 'pitchD') pt -= 1; else if (a === 'zoomIn') z -= 1; else if (a === 'zoomOut') z += 1;
   }
-  stickInput(dt, h, pt, z);
+  stickInput(dt, h * S.sens.xy, pt * S.sens.xy, z * S.sens.z);
   throttle(now, dt, M.thr.act === 'speed' ? raw('thr') * (M.thr.inv ? -1 : 1) : null);
   // buttons
   for (const id in cur) {

@@ -37,7 +37,7 @@ function hud(now) {
   const f = frame(), set = (id, t) => { const e = $(id); if (e.textContent !== t) e.textContent = t; };
   set('chTc', `img ${f} · ${fmt(f)}` + (S.recLoop ? ` · boucle ${S.recLoop.a} → ${S.recLoop.b}` : ''));
   set('chTrkT', S.trk ? `Suivi : ${TRKN[S.trk]}` : 'Suivi : libre'); $('chTrk').classList.toggle('off', !S.trk);
-  set('chHat', controls.HAT[S.hat][0]);
+  set('chHat', controls.HAT[S.hat][0] + (S.hat === 'sens' ? ' · ↑ ↓ manche · → ← zoom' : '')); set('chSens', controls.sensTxt()); $('chSens').classList.toggle('on', S.hat === 'sens');
   set('chThr', S.thr ? `gaz ${S.thr > 0 ? '▶' : '◀'} ×${Math.abs(S.thr).toFixed(1).replace('.', ',')}` : playing() ? `▶ lecture ×${vid.playbackRate.toFixed(1).replace('.', ',')}` : 'gaz ■ arrêt');
   const vtxt = S.replay ? (S.recLoop ? 'Boucle de la prise' : 'Relecture de l’enregistrement') : S.aimLink ? (S.aimLink === 'same' ? 'Viseur → Cible' : 'Viseur ↔ opposé') : '';
   set('chView', vtxt); $('chView').hidden = !vtxt;

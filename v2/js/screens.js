@@ -39,7 +39,7 @@ export function tick(now) {
   const a = aimNow(), d = cible(), r = v => Math.round(v * 100) / 100;
   const m = { k: 'state', clip: S.CLIP, t: Math.round(vid.currentTime * 1000) / 1000, play: !vid.paused, at: vid.paused ? 0 : Date.now(), rate: vid.playbackRate, fvs: { ...S.fvs },
     aim: a && { hdg: r(a.hdg), pitch: r(a.pitch) }, dia: d && { hdg: r(d.hdg), pitch: r(d.pitch) }, ski: S.skiLines, trk: S.trk,
-    chips: ['chTc', 'chTrkT', 'chHat', 'chThr', 'chView', 'chRecV', 'toast'].map(id => { const e = $(id); return [e.textContent, e.hidden, e.style.opacity]; }) };
+    chips: ['chTc', 'chTrkT', 'chHat', 'chSens', 'chThr', 'chView', 'chRecV', 'toast'].map(id => { const e = $(id); return [e.textContent, e.hidden, e.style.opacity]; }) };
   const s = JSON.stringify(m); if (s !== lastMsg) { lastMsg = s; bc.postMessage(m); }
 }
 function sendInit() { // the tools window: what the video window needs to show the same view
@@ -56,7 +56,7 @@ function apply(m) {
   if (!S.D) return;
   if (m.clip !== S.CLIP) return; // a new init follows
   fvSet(m.fvs); S.remoteAim = m.aim; S.remoteDia = m.dia; S.skiLines = m.ski; S.trk = m.trk;
-  ['chTc', 'chTrkT', 'chHat', 'chThr', 'chView', 'chRecV', 'toast'].forEach((id, i) => { const e = $(id), [t, h, o] = m.chips[i]; e.textContent = t; e.hidden = h; e.style.opacity = o; });
+  ['chTc', 'chTrkT', 'chHat', 'chSens', 'chThr', 'chView', 'chRecV', 'toast'].forEach((id, i) => { const e = $(id), [t, h, o] = m.chips[i]; e.textContent = t; e.hidden = h; e.style.opacity = o; });
   if (!m.play && vid.playbackRate !== m.rate) vid.playbackRate = m.rate;
   if (m.play) { // follow the editor's clock by the rate (no seek, so no jump), a seek only when far off
     if (vid.paused) vid.play().catch(() => {});

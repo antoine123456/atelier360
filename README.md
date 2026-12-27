@@ -16,6 +16,9 @@ reprise, avec un **assistant « Refaire l'attribution »** (Réglages) : chaque 
 ou on l'appuie, l'éditeur enregistre l'axe / le bouton / la valeur du chapeau qui a vraiment bougé, et le sens. Aucun nom d'axe
 deviné : les dessins montrent l'index Chrome de chaque axe. Détails : `v2/UI-v2.md`. Suite : `v2/idee.md`.
 
+v2.07 (27/12) : le zoom arrière s'arrête avant que l'image se retourne (plat 168°) ; **5** (et le pavé, la bascule) change la projection aussi en suivi, en relecture et en ressort ;
+**2** a un 4ᵉ mode « sensibilité » : flèches ↑ ↓ = sensibilité du manche (cap / assiette), → ← = du zoom, affichée dans le HUD ; zone morte du manche X / Y réduite (0,1 → 0,04).
+
 v2.06 (27/12) : **ST** = début de l'enregistrement, appui suivant = début du précédent…, puis début de la séquence (aussi sans enregistrement) ;
 **8** = l'inverse : fin de l'enregistrement, puis fin du suivant…, puis fin de la séquence. Les deux lancent la lecture (sauf à la toute fin).
 

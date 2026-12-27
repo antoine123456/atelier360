@@ -36,9 +36,12 @@ function upload(f) { // the texture and its stabilising rotation always belong t
   texT = vid.currentTime; texF = Math.max(0, Math.min(S.N - 1, f)); dirty = true;
 }
 export const redraw = () => { dirty = true; };
+// widest field before the image turns over: the focal (d + cos(fov/2)) / sin(fov/2) reaches 0 at fov/2 = 90° + asin(d)
+// (flat 180°, stereographic 360°); kept 12° short of it so the edges never flip
+export const fovMax = (d = S.fvs.d) => Math.min(330, 2 * (90 + deg(Math.asin(clamp(d, 0, 1)))) - 12);
 export function fvSet(v) {
   const o = S.fvs;
-  o.hdg = wrap(+v.hdg); o.pitch = clamp(+v.pitch, -90, 90); o.roll = clamp(+(v.roll || 0), -90, 90); o.fov = clamp(+v.fov, 20, 300); o.d = clamp(+v.d, 0, 1);
+  o.hdg = wrap(+v.hdg); o.pitch = clamp(+v.pitch, -90, 90); o.roll = clamp(+(v.roll || 0), -90, 90); o.d = clamp(+v.d, 0, 1); o.fov = clamp(+v.fov, 20, fovMax(o.d));
   dirty = true; emit('view');
 }
 export const focal = () => { const hh = rad(Math.min(S.fvs.fov, 359) / 2); return (S.fvs.d + Math.cos(hh)) / Math.sin(hh); };
@@ -126,6 +129,8 @@ export const projName = (v = S.fvs) => v.d < .3 ? 'flat' : v.d < .85 ? 'fish' : 
 export function projSet(n) {
   const v = { ...S.fvs, ...PRE[n], roll: 0 };
   if (n === 'flat' || n === 'fish') v.pitch = Math.abs(S.fvs.pitch) > 60 ? PRE[n].pitch : S.fvs.pitch, v.hdg = S.fvs.hdg;
+  // while the view follows something (🎯, the recording, ressort) the projection is kept over it, else follow() would put the old one back
+  S.proj = { d: v.d, fov: v.fov, pitch: n === 'planet' || n === 'tunnel' ? v.pitch : null }; S.zoom = 0; S.anch[2] = 0;
   fvSet(v); emit('chip', 'Projection → ' + PROJN[n]);
 }
 export const projCycle = (dir = 1) => projSet(PROJ[(PROJ.indexOf(projName()) + dir + 4) % 4]);

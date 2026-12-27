@@ -43,6 +43,7 @@ input[type=number]{width:64px}
 .chips.tl{left:12px;top:12px}.chips.tr{right:12px;top:12px}.chips.bl{left:12px;bottom:12px}.chips.br{right:12px;bottom:12px}
 .chip{background:rgba(12,15,20,.62);color:#e9edf3;font:500 12px/1 Inter,sans-serif;padding:6px 9px;border-radius:6px;display:inline-flex;gap:6px;align-items:center;white-space:nowrap}
 .chip.mono{font-family:'JetBrains Mono',monospace}
+#chSens{opacity:.7}#chSens.on{opacity:1;box-shadow:0 0 0 1.5px var(--view)}
 .chip .dia{width:8px;height:8px;border:2px solid #3dff8a;background:none;transform:rotate(45deg)}
 .chip.off .dia{border-color:#8d98a8}
 .recChip{background:rgba(58,20,24,.88);color:#ffd0d3}
@@ -106,7 +107,7 @@ body.dual .pad.np{grid-column:3}
 
 /* the video window (?ecran=vue) */
 body.viewer #top,body.viewer #side,body.viewer #tl,body.viewer .status{display:none}
-body.viewer .chips.tl::before{content:'v2.06';background:rgba(255,122,47,.9);color:#fff;font:700 12px/1 Inter;padding:6px 8px;border-radius:6px}
+body.viewer .chips.tl::before{content:'v2.07';background:rgba(255,122,47,.9);color:#fff;font:700 12px/1 Inter;padding:6px 8px;border-radius:6px}
 #viewInfo{display:none}body.viewer #viewInfo{display:inline-flex}
 
 /* settings */
