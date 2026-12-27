@@ -68,7 +68,10 @@ function gauss(x, s) { // scipy gaussian_filter1d(mode nearest, truncate 4) on x
   return o;
 }
 export function polish(X, dirS = .5, zoomS = .3) {
-  const cuts = viewCuts(X), w = Math.round(dirS * S.fps) | 1, sz = zoomS * S.fps;
+  let cuts = viewCuts(X); const w = Math.round(dirS * S.fps) | 1, sz = zoomS * S.fps;
+  // 1–2 stray frames at the very start / end (a row left from another take) → the neighbour (= camera_solve.polish)
+  if (cuts.length && cuts[0] <= 2) { for (let t = 0; t < cuts[0]; t++) X[t] = [...X[cuts[0]]]; cuts = cuts.slice(1); }
+  if (cuts.length && X.length - cuts.at(-1) <= 2) { const c = cuts.at(-1); for (let t = c; t < X.length; t++) X[t] = [...X[c - 1]]; cuts = cuts.slice(0, -1); }
   for (const [a, b] of [0, ...cuts].map((c, i) => [c, i < cuts.length ? cuts[i] : X.length])) {
     const P = X.slice(a, b).map(r => [...r]); for (let t = 1; t < P.length; t++) P[t][0] = P[t - 1][0] + wrap(P[t][0] - P[t - 1][0]);
     if (b - a > w) for (const c of [0, 1, 2]) { const y = savgol2(P.map(r => r[c]), w); P.forEach((r, t) => { r[c] = y[t]; }); }

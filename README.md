@@ -16,6 +16,8 @@ reprise, avec un **assistant « Refaire l'attribution »** (Réglages) : chaque 
 ou on l'appuie, l'éditeur enregistre l'axe / le bouton / la valeur du chapeau qui a vraiment bougé, et le sens. Aucun nom d'axe
 deviné : les dessins montrent l'index Chrome de chaque axe. Détails : `v2/UI-v2.md`. Suite : `v2/idee.md`.
 
+v2.17 (28/12) : 1–2 images égarées au tout début / à la fin d'un passage (reste d'une autre prise : 014_s02 image 0) prennent la vue voisine, en relecture comme au rendu.
+
 v2.16 (28/12) : **relecture = le rendu** : la relecture joue la trajectoire lissée exactement comme `render_atelier.py`
 (changements de vue nets, mouvements et zooms adoucis : même calcul que `camera_solve.polish`, écart 0) ; en arrière (gaz, image
 précédente) la vue suit l'image affichée et non l'image demandée (avant : la vue partait vers l'image visée pendant que l'ancienne
