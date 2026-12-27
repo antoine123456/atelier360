@@ -1,6 +1,6 @@
 // Rec: the edited view is recorded frame by frame (G), the ⚫ Viseur at the centre. Stop → the take plays in a loop and
 // « Garder ? » is asked (12 court / ⏎ garder · 12 maintenu 2 s / ⌫ annuler · Rec : continuer depuis la fin).
-// Replay (SE): the view follows the recorded track = keys (strong, untouched from v1 files) + the track smoothed σ 0.2 s,
+// RELECTURE (12): the view follows the recorded track, polished exactly as the render (polish below = camera_solve.polish),
 // the same maths as scripts/camera_solve.py.
 import { S, emit, fmt } from './state.js';
 import { wrap, clamp, sph, unsph, slerp, ease } from './util.js';
@@ -19,7 +19,7 @@ export function gs(f) { // smoothed recorded view (runs split at holes > 15 fram
       const a = fs[i], b = fs[j], n = b - a + 1, A = [];
       for (let k = i; k <= j; k++) { const r = [...G[fs[k]]]; if (A.length) { const pr = A[A.length - 1][1]; r[0] = pr[0] + wrap(r[0] - pr[0]); } A.push([fs[k], r]); }
       const X = []; for (let k = 0, f = a; f <= b; f++) { while (A[k + 1] && A[k + 1][0] <= f) k++; const [f0, r0] = A[k], nx = A[k + 1]; X.push(!nx || f === f0 ? r0 : r0.map((v, c) => v + (nx[1][c] - v) * (f - f0) / (nx[0] - f0))); }
-      if (!(G_SM > 0)) { despike(X); for (let t = 0; t < n; t++) GS[a + t] = X[t]; i = j + 1; continue; } // no smoothing: the recorded rows (holes ≤ 15 frames filled)
+      if (!(G_SM > 0)) { despike(X); if (POLISH) polish(X); for (let t = 0; t < n; t++) GS[a + t] = X[t]; i = j + 1; continue; } // the recorded rows (holes ≤ 15 frames filled), polished as the render
       for (let t = 0; t < n; t++) { const o = [0, 0, 0, 0, 0]; let w = 0; for (let d = -R; d <= R; d++) { const r = X[clamp(t + d, 0, n - 1)]; for (let c = 0; c < 5; c++) o[c] += W[d + R] * r[c]; w += W[d + R]; }
         GS[a + t] = o.map((v, c) => c === 0 ? wrap(v / w) : v / w); }
       i = j + 1;
@@ -39,6 +39,41 @@ export function despike(X) {
       const line = []; for (let m = i; m < j; m++) line.push(X[i - 1].map((v, c) => v + (m - i + 1) / (j - i + 1) * d[c]));
       if (line.every((l, q) => ang(X[i + q], l) > 15)) { line.forEach((l, q) => { X[i + q] = [wrap(l[0]), ...l.slice(1)]; }); i = j - 1; break; }
     }
+  }
+  return X;
+}
+// the render's polish (camera_solve.polish, 28/12, the user's rule for every render): changes of view (> 45° in one frame, or a
+// projection switch) stay instant; between them direction / roll Savitzky-Golay 0.5 s order 2 (edges: fit on the first / last
+// window), zoom gaussian 0.3 s on log fov (ends point-reflected). The replay shows what the render will be.
+export let POLISH = true; export const setPolish = on => { POLISH = on; dirtyG(); };
+export function viewCuts(X, cut = 45, dstep = .3) { const c = []; for (let i = 1; i < X.length; i++) if (ang(X[i - 1], X[i]) > cut || Math.abs(X[i][4] - X[i - 1][4]) > dstep) c.push(i); return c; }
+function savgol2(y, w) { // order 2, window w (odd); scipy mode 'interp': the edges use the polynomial of the first / last window
+  const n = y.length, h = w >> 1, o = y.slice();
+  const fitAt = (a, x) => { // least squares a0 + a1 t + a2 t² on y[a..a+w-1], t centred, evaluated at x (index)
+    let S0 = 0, S1 = 0, S2 = 0, S3 = 0, S4 = 0, T0 = 0, T1 = 0, T2 = 0; const c = a + h;
+    for (let k = a; k < a + w; k++) { const t = k - c, t2 = t * t; S0++; S1 += t; S2 += t2; S3 += t2 * t; S4 += t2 * t2; T0 += y[k]; T1 += t * y[k]; T2 += t2 * y[k]; }
+    const M = [[S0, S1, S2], [S1, S2, S3], [S2, S3, S4]], B = [T0, T1, T2];
+    const det = m => m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+    const D = det(M), r = [0, 1, 2].map(j => det(M.map((row, i) => row.map((v, q) => q === j ? B[i] : v))) / D), t = x - c;
+    return r[0] + r[1] * t + r[2] * t * t;
+  };
+  for (let i = 0; i < n; i++) o[i] = fitAt(Math.max(0, Math.min(n - w, i - h)), i);
+  return o;
+}
+function gauss(x, s) { // scipy gaussian_filter1d(mode nearest, truncate 4) on x point-reflected by 3 s at both ends
+  const n = x.length, k = Math.min(Math.floor(3 * s), n - 1); if (k <= 1) return x;
+  const P = [...x.slice(1, k + 1).reverse().map(v => 2 * x[0] - v), ...x, ...x.slice(n - k - 1, n - 1).reverse().map(v => 2 * x[n - 1] - v)];
+  const R = Math.floor(4 * s + .5), W = Array.from({ length: 2 * R + 1 }, (_, i) => Math.exp(-((i - R) ** 2) / (2 * s * s))), Ws = W.reduce((a, b) => a + b);
+  const o = []; for (let i = k; i < k + n; i++) { let v = 0; for (let d = -R; d <= R; d++) v += W[d + R] * P[clamp(i + d, 0, P.length - 1)]; o.push(v / Ws); }
+  return o;
+}
+export function polish(X, dirS = .5, zoomS = .3) {
+  const cuts = viewCuts(X), w = Math.round(dirS * S.fps) | 1, sz = zoomS * S.fps;
+  for (const [a, b] of [0, ...cuts].map((c, i) => [c, i < cuts.length ? cuts[i] : X.length])) {
+    const P = X.slice(a, b).map(r => [...r]); for (let t = 1; t < P.length; t++) P[t][0] = P[t - 1][0] + wrap(P[t][0] - P[t - 1][0]);
+    if (b - a > w) for (const c of [0, 1, 2]) { const y = savgol2(P.map(r => r[c]), w); P.forEach((r, t) => { r[c] = y[t]; }); }
+    const z = gauss(P.map(r => Math.log(Math.max(1, r[3]))), sz); P.forEach((r, t) => { r[3] = Math.exp(z[t]); r[0] = wrap(r[0]); r[1] = clamp(r[1], -90, 90); });
+    for (let t = 0; t < P.length; t++) X[a + t] = P[t];
   }
   return X;
 }

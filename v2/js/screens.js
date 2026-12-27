@@ -1,10 +1,11 @@
 // two screens: ?ecran=vue is the video window (the view alone, full screen), this window keeps the tools.
 // The video window is an extension of the editor: it opens no file and asks the editor for what it has open (data, rotations,
 // targets, the video's URL); then the editor sends its state, and the video window sends back the HOTAS (with the focus) and the keys.
-import { S, emit } from './state.js';
+import { S, emit, on } from './state.js';
 import { $ } from './util.js';
 import { vid, frame } from './video.js';
-import { aimNow, cible, fvSet, redraw } from './view.js';
+import { aimNow, cible, fvSet, redraw, shownFrame } from './view.js';
+import { solveAt, dirtyG } from './rec.js';
 import { setFwdPad } from './controls.js';
 
 export const VIEW = new URLSearchParams(location.search).get('ecran') === 'vue';
@@ -20,7 +21,7 @@ export function init() {
   if (VIEW) { const iv = setInterval(() => { if (got) clearInterval(iv); else tick(performance.now()); }, 400); // before the editor answers, the loop is not running
     setInterval(sendPad, 16); }
   bc.onmessage = ({ data: m }) => {
-    if (VIEW) { if (m.k === 'init') boot(m); else if (m.k === 'state') apply(m); return; }
+    if (VIEW) { if (m.k === 'init') boot(m); else if (m.k === 'state') apply(m); else if (m.k === 'track' && m.clip === S.CLIP) { S.G = m.G; S.keys = m.keys || []; S.GS = null; } return; }
     if (m.k === 'hello') { seen = performance.now(); if (!m.has || m.has !== S.CLIP) sendInit(); }
     else if (m.k === 'pad') setFwdPad(m.p);
     else if (m.k === 'key') document.dispatchEvent(new KeyboardEvent('keydown', { key: m.key, code: m.code, shiftKey: m.shift, bubbles: true, cancelable: true }));
@@ -31,6 +32,7 @@ export function tick(now) {
   if (VIEW) {
     if (now - hello > (got ? 1000 : 400)) { hello = now; bc.postMessage({ k: 'hello', has: got ? S.CLIP : null });
       if (!got) { const t = $('toast'); t.hidden = false; t.style.opacity = '1'; t.textContent = bc ? 'En attente de l’éditeur : ouvrez un segment dans la fenêtre des outils' : 'Ce navigateur ne relie pas les fenêtres'; } }
+    if (got && S.replay && follows()) redraw();
     return; // the pad goes on its own timer (sendPad), not on the frames: a busy or throttled frame loop dropped presses
 
   }
@@ -38,10 +40,13 @@ export function tick(now) {
   if (dual !== S.dual) { S.dual = dual; document.body.classList.toggle('dual', dual); emit('layout'); }
   if (!dual) return;
   const a = aimNow(), d = cible(), r = v => Math.round(v * 100) / 100;
-  const m = { k: 'state', clip: S.CLIP, t: Math.round(vid.currentTime * 1000) / 1000, play: !vid.paused, at: vid.paused ? 0 : Date.now(), rate: vid.playbackRate, fvs: { ...S.fvs },
+  const m = { k: 'state', clip: S.CLIP, replay: !!S.replay, t: Math.round(vid.currentTime * 1000) / 1000, play: !vid.paused, at: vid.paused ? 0 : Date.now(), rate: vid.playbackRate, fvs: { ...S.fvs },
     aim: a && { hdg: r(a.hdg), pitch: r(a.pitch) }, dia: d && { hdg: r(d.hdg), pitch: r(d.pitch) }, ski: S.skiLines, trk: S.trk,
     chips: ['chTc', 'chMode', 'chTrkT', 'chHat', 'chSens', 'chThr', 'chView', 'chRecV', 'toast'].map(id => { const e = $(id); return [e.textContent, e.hidden, e.style.opacity]; }) };
   const s = JSON.stringify(m); if (s !== lastMsg) { lastMsg = s; bc.postMessage(m); }
+}
+function follows() { // the video window in RELECTURE: the view of the recording on its own image
+  const v = S.G.length ? solveAt(shownFrame()) : null; if (v) fvSet(v); return !!v;
 }
 function sendPad() { // the video window has the focus: Chrome gives the pad to it only, so it forwards it to the editor
   if (!document.hasFocus()) return;
@@ -50,8 +55,12 @@ function sendPad() { // the video window has the focus: Chrome gives the pad to 
 }
 function sendInit() { // the tools window: what the video window needs to show the same view
   if (!S.D || !S.mediaURL) return;
-  bc.postMessage({ k: 'init', clip: S.CLIP, D: S.D, Q: S.Q, TG: S.TG, url: S.mediaURL }); lastMsg = '';
+  bc.postMessage({ k: 'init', clip: S.CLIP, D: S.D, Q: S.Q, TG: S.TG, url: S.mediaURL }); lastMsg = ''; sendTrack(true);
 }
+// the recorded track goes to the video window too: in RELECTURE it computes the view for the image IT shows (its own frame
+// callbacks), instead of the editor's view for the editor's frame — the two videos are never on exactly the same image
+function sendTrack(force) { if (bc && !VIEW && (force || S.dual)) bc.postMessage({ k: 'track', clip: S.CLIP, G: S.G, keys: S.keys }); }
+let trackT = 0; on('changed', () => { clearTimeout(trackT); trackT = setTimeout(sendTrack, 150); });
 function boot(m) { // the video window: same data as the editor, no file to open
   if (got && m.clip === S.CLIP) return;
   if (got) { location.reload(); return; } // the editor opened another segment
@@ -61,7 +70,7 @@ function boot(m) { // the video window: same data as the editor, no file to open
 function apply(m) {
   if (!S.D) return;
   if (m.clip !== S.CLIP) return; // a new init follows
-  fvSet(m.fvs); S.remoteAim = m.aim; S.remoteDia = m.dia; S.skiLines = m.ski; S.trk = m.trk;
+  S.replay = m.replay; if (!(m.replay && follows())) fvSet(m.fvs); S.remoteAim = m.aim; S.remoteDia = m.dia; S.skiLines = m.ski; S.trk = m.trk;
   ['chTc', 'chMode', 'chTrkT', 'chHat', 'chSens', 'chThr', 'chView', 'chRecV', 'toast'].forEach((id, i) => { const e = $(id), [t, h, o] = m.chips[i]; e.textContent = t; e.hidden = h; e.style.opacity = o; });
   if (!m.play && vid.playbackRate !== m.rate) vid.playbackRate = m.rate;
   if (m.play) { // follow the editor's clock by the rate (no seek, so no jump), a seek only when far off

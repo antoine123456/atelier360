@@ -1,13 +1,15 @@
 // the edited view: WebGL reprojection of the levelled 360 (orient.json), the ⚫ Viseur, the ◆ Cible and the ski lines
 import { S, emit, val } from './state.js';
 import { rad, deg, wrap, clamp, rotM, mul, fit } from './util.js';
-import { vid, frame } from './video.js';
+import { vid, frame, seeking } from './video.js';
 import { trkTarget, trkBase } from './track.js';
 
 let cv = null, ov = null, gl = null, prog = null, tex = null, U = {};
 let texT = -1, texF = 0, cbT = 0, dirty = true;
 export const texFrame = () => texF;
-export const shownFrame = () => RVFC && !vid.paused && performance.now() - cbT < 250 ? texF : frame(); // playing: the frame on screen, not the audio clock (follow / Rec on the image seen)
+// the frame on screen, not the clock: playing (frame callbacks), and while a seek runs (stepping / throttle backward: frame() is already
+// the target, the image is still the old one; following the target turned the view away from the image — « en arrière, perd le suivi »)
+export const shownFrame = () => RVFC && (seeking() || (!vid.paused && performance.now() - cbT < 250)) ? texF : frame();
 const RVFC = 'requestVideoFrameCallback' in HTMLVideoElement.prototype;
 
 export function init(canvas, overlay) {
@@ -112,7 +114,7 @@ export function drawNow() {
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   gl.viewport(0, 0, w, h);
   const live = RVFC && performance.now() - cbT < 250 && !vid.paused; // playing: the frame callbacks upload
-  if (vid.readyState >= 2 && !live && texT !== vid.currentTime) upload(Math.floor(vid.currentTime * S.fps + 1e-3));
+  if (vid.readyState >= 2 && !live && !vid.seeking && texT !== vid.currentTime) upload(Math.floor(vid.currentTime * S.fps + 1e-3)); // not mid-seek: currentTime is the target, the image not yet
   const q = S.Q[texF] || S.Q[0], Qm = [q.slice(0, 3), q.slice(3, 6), q.slice(6, 9)], v = S.fvs;
   const M = mul(Qm, rotM(v.hdg, v.pitch, v.roll)), hh = rad(Math.min(v.fov, 359) / 2);
   gl.uniformMatrix3fv(U.M, false, [M[0][0], M[1][0], M[2][0], M[0][1], M[1][1], M[2][1], M[0][2], M[1][2], M[2][2]]);

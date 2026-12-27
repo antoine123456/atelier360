@@ -16,6 +16,11 @@ reprise, avec un **assistant « Refaire l'attribution »** (Réglages) : chaque 
 ou on l'appuie, l'éditeur enregistre l'axe / le bouton / la valeur du chapeau qui a vraiment bougé, et le sens. Aucun nom d'axe
 deviné : les dessins montrent l'index Chrome de chaque axe. Détails : `v2/UI-v2.md`. Suite : `v2/idee.md`.
 
+v2.16 (28/12) : **relecture = le rendu** : la relecture joue la trajectoire lissée exactement comme `render_atelier.py`
+(changements de vue nets, mouvements et zooms adoucis : même calcul que `camera_solve.polish`, écart 0) ; en arrière (gaz, image
+précédente) la vue suit l'image affichée et non l'image demandée (avant : la vue partait vers l'image visée pendant que l'ancienne
+restait à l'écran, le suivi semblait perdu) ; avec deux écrans, la fenêtre vidéo calcule elle-même la vue de l'image qu'elle montre.
+
 v2.15 (28/12) : **deux écrans** : le HOTAS passe par la fenêtre vidéo sans trous (envoi sur minuterie, appuis brefs retenus,
 tolérance 0,8 s au lieu de 0,25 s : avant, « HOTAS en pause » clignotait et des appuis se perdaient) ; l'éditeur continue de tourner
 quand sa fenêtre est cachée (écran noirci par la vue en plein écran, autre bureau) et sa vidéo n'est plus mise en pause par Chrome ;
