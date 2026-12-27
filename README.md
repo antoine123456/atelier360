@@ -143,7 +143,7 @@ s'additionnent). Mêmes rôles que le HOTAS ; tableau aussi dans hotas.html.
 | Manche droit ↔ (ailerons, axe 3) | cap : à droite = tourner à droite |
 | Manche droit ↕ (profondeur, axe 4) | assiette : en avant = regarder plus haut |
 | Manche gauche ↔ (dérive, axe 0) | zoom : à droite = zoomer |
-| Manche gauche ↕ (gaz, axe 1) | vitesse de lecture : haut = avance, bas = recule, milieu = arrêt |
+| Manche gauche ↕ (gaz, axe 1) | vitesse de lecture : bas = arrêt, plus haut = avance plus vite (pas de cran au milieu) |
 | Voie 5 (axe 7) | ● Rec : haut / milieu = enregistrer, bas = arrêter (puis « Garder l'enregistrement ? ») |
 | Voie 6 (axe 2) | — (suit les gaz dans le modèle actuel) |
 | Voie 7, inter 3 positions (axe 5) | 🎯 suivi : bas = libre, milieu = tête, haut = skis |

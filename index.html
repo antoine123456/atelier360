@@ -1705,19 +1705,19 @@ function hotasMap() {
   });
 }
 let HM = hotasMap(); addEventListener('storage', e => { if (e.key === 'atelier360:hotas') HM = hotasMap(); });
-var hoRec = false, hoRecF = -1; let hoAx = {}, hoMsgT = 0, hoPrev = {}, hoT = 0, hoRep = {}, hoThr0 = {}, hoThrOn = {}, hoPos = null;
+var hoRec = false, hoRecF = -1; let hoAx = {}, hoMsgT = 0, hoPrev = {}, hoT = 0, hoRep = {}, hoThr0 = {}, hoThrOn = {}, hoPos = null, hoPosF = null;
 const hotasPad = pads => pads.find(p => p.mapping !== 'standard' && /hotas|thrustmaster|044f/i.test(p.id)) || null;
 /* Spektrum NX8 in « Game Controller » mode (USB): 8 channels → Chrome axes (Mac): 0 rudder, 1 throttle, 3 aileron, 4 elevator, 7 ch5, 2 ch6, 5 ch7, 6 ch8;
    its buttons only repeat the switch positions. Full stick travel is ±0.67 (Spektrum 100 % throws): NX_SC brings it to ±1.
    Same roles as the HOTAS: right stick = Manche (cap / assiette), rudder = Torsion (zoom), throttle = Gaz (lecture).
-   Directions: Spektrum standard (right / back / throttle up = high): right turns right, forward looks up, rudder right zooms in, throttle up plays forward. */
+   Directions: Spektrum standard (right / back / throttle up = high): right turns right, forward looks up, rudder right zooms in, throttle up plays forward (bottom = stop: it has no centre). */
 const nxPad = pads => pads.find(p => /spektrum|0483.*a338/i.test(p.id)) || null;
 const NX_SC = 1.5;
 const NXM = [
   { id: 'nxAil', kind: 'axis', bind: { t: 'a', i: 3 }, act: 'hdg', inv: false, mode: 'rate' },
   { id: 'nxEle', kind: 'axis', bind: { t: 'a', i: 4 }, act: 'pitch', inv: true, mode: 'rate' },
   { id: 'nxRud', kind: 'axis', bind: { t: 'a', i: 0 }, act: 'fov', inv: true, mode: 'rate' },
-  { id: 'nxThr', kind: 'axis', bind: { t: 'a', i: 1 }, act: 'speed', inv: true, mode: 'rate' },
+  { id: 'nxThr', kind: 'axis', bind: { t: 'a', i: 1 }, act: 'speed', inv: true, mode: 'rate', fwd: true },
 ];
 const NX_SW = { rec: 7, trk: 5, proj: 6 }; // voie 5: Rec · voie 7: suivi (3 positions) · voie 8: projection (continue); voie 6 suit les gaz dans le modèle actuel
 const NX_CH = { 0: 'dérive (manche gauche ↔)', 1: 'gaz (manche gauche ↕)', 3: 'ailerons (manche droit ↔)', 4: 'profondeur (manche droit ↕)', 7: 'voie 5', 2: 'voie 6', 5: 'voie 7', 6: 'voie 8' };
@@ -1867,12 +1867,14 @@ function hotasDev(now, dt, p, MAP, nx, S, span, spr) { // one device: its axes a
       if (hoThr0[c.id] == null && nx && p.axes[c.bind.i] === 0) continue; // Chrome shows 0 until the radio sends the channel
       if (hoThr0[c.id] == null) hoThr0[c.id] = v; if (!hoThrOn[c.id] && Math.abs(v - hoThr0[c.id]) > .05) hoThrOn[c.id] = true;
       if (!hoThrOn[c.id]) continue;
-      const dz = .12, r = Math.abs(v) < dz ? 0 : Math.sign(v) * ((Math.abs(v) - dz) / (1 - dz)) ** 2 * GP_SCRUB;
+      // the radio's throttle has no centre and rests at the bottom: bottom = stop, up = faster forward (the HOTAS keeps its middle stop)
+      const dz = c.fwd ? .08 : .12, t = c.fwd ? (1 + v) / 2 : Math.abs(v), r = t < dz ? 0 : (c.fwd ? 1 : Math.sign(v)) * ((t - dz) / (1 - dz)) ** 2 * GP_SCRUB;
+      if (hoPos != null && hoPosF != null && frame() !== hoPosF && !vs.seeking && !vo.seeking) hoPos = frame() + .5; // moved elsewhere (arrows, timeline): go on from there
       if (r) {
         if (hoPos == null) hoPos = frame() + .5;
         hoPos = gpClamp(hoPos + r * fps * dt, 0, N - .01);
-        const f = Math.floor(hoPos); if (f !== frame() && !vs.seeking && !vo.seeking) seek(f);
-      } else if (hoPos != null) { const f = Math.floor(hoPos); hoPos = null; if (f !== frame()) seek(f); }
+        const f = Math.floor(hoPos); if (f !== frame() && !vs.seeking && !vo.seeking) { seek(f); hoPosF = f; } else if (hoPosF == null) hoPosF = frame();
+      } else if (hoPos != null) { const f = Math.floor(hoPos); hoPos = null; hoPosF = null; if (f !== frame() && !vs.seeking) seek(f); }
       continue;
     }
     if (c.act === 'scrub') { const f = Math.round((ax(c) + 1) / 2 * (N - 1)); if (f !== frame() && !vs.seeking) seek(f); continue; }
@@ -2023,7 +2025,7 @@ function restoreState() {
 addEventListener('pagehide', saveState); document.addEventListener('visibilitychange', () => { if (document.hidden) saveState(); else checkUpdate(); });
 $('gResume').onclick = () => { $('gResume').hidden = true; gyroStart(); };
 /* new version published? reload by itself (keeps files, time and view), never in the middle of playing or recording */
-const BUILD = '20261226234833';
+const BUILD = '20261227103031';
 let updWait = null;
 function checkUpdate() {
   if (location.protocol === 'file:') return;
