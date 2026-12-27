@@ -107,7 +107,7 @@ body.dual .pad.np{grid-column:3}
 
 /* the video window (?ecran=vue) */
 body.viewer #top,body.viewer #side,body.viewer #tl,body.viewer .status{display:none}
-body.viewer .chips.tl::before{content:'v2.08';background:rgba(255,122,47,.9);color:#fff;font:700 12px/1 Inter;padding:6px 8px;border-radius:6px}
+body.viewer .chips.tl::before{content:'v2.09';background:rgba(255,122,47,.9);color:#fff;font:700 12px/1 Inter;padding:6px 8px;border-radius:6px}
 #viewInfo{display:none}body.viewer #viewInfo{display:inline-flex}
 
 /* settings */

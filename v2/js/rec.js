@@ -110,7 +110,7 @@ export function runs() { // the recorded passages [{a, b}], in order (a hole > 1
 }
 let nav = null; // where the last ST / 8 went: the next press goes on from there (even while it plays)
 export function runNav(dir) { // ST (dir −1): start of this passage, again = start of the previous one…, then the start of the sequence
-  // 8 (dir +1): end of this passage, again = end of the next one…, then the end of the sequence. Both play (not from the very end).
+  // 8 (dir +1): end of this passage, again = end of the next one…, then the end of the sequence. Playing: it goes on playing from there (not from the very end); paused: it stays paused on that frame.
   const R = runs(), now = performance.now(), f = frame(), end = S.N - 1;
   const recent = nav && nav.dir === dir && now - nav.t < 4000 && f >= nav.f && f <= nav.f + Math.round((now - nav.t) / 1000 * S.fps * 4) + 5;
   const T = dir < 0 ? [0, ...R.map(r => r.a)] : [...R.map(r => r.b), end];
@@ -119,7 +119,7 @@ export function runNav(dir) { // ST (dir −1): start of this passage, again = s
   else { const ref = recent ? nav.f : f + 2; i = T.findIndex(x => x > ref); t = i < 0 ? end : T[i]; }
   t = Math.max(0, Math.min(end, t)); nav = { f: t, t: now, dir };
   const k = R.findIndex(r => (dir < 0 ? r.a : r.b) === t);
-  seek(t); if (t < end) play(true);
+  const was = playing(); seek(t); if (was && t < end) play(true); // paused → stays paused (28/12)
   emit('chip', k >= 0 ? `${dir < 0 ? '⏮ Début' : '⏭ Fin'} de l’enregistrement ${k + 1} / ${R.length} · ${fmt(R[k].a)} → ${fmt(R[k].b)}`
     : dir < 0 ? '⏮ Début de la séquence' : '⏭ Fin de la séquence');
 }

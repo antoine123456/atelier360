@@ -52,9 +52,9 @@ d'après une supposition (les noms « gaz », « torsion »… de mes schémas �
 | Gâchette (1) | image suivante | Gaz 5 | projection suivante |
 | 2 (pouce) | mode des flèches (mouvement / 1 s / image) | Gaz 6 | suivi suivant |
 | 3 | vue libre ↔ ressort | Gaz 7 | ⚫ Viseur suit la ◆ Cible |
-| 4 | ⚫ Viseur opposé à la ◆ Cible | Gaz 8 | v1 : lecture / pause · v2 : fin de l'enregistrement, puis du suivant + lecture |
+| 4 | ⚫ Viseur opposé à la ◆ Cible | Gaz 8 | v1 : lecture / pause · v2 : fin de l'enregistrement, puis du suivant (en pause : reste en pause, v2.09) |
 | Chapeau | selon le mode du 2 (v2 : mouvement / 1 s / image / sensibilité) | SE | relire l'enregistrement / pause |
-| axe 0 | cap | ST | début de l'enregistrement, puis du précédent, puis de la séquence, + lecture |
+| axe 0 | cap | ST | début de l'enregistrement, puis du précédent, puis de la séquence (en pause : reste en pause, v2.09) |
 | axe 1 | assiette (non inversé) | 11 | Rec |
 | axe 5 | zoom (inversé) | 12 | garder (court) · annuler / supprimer (2 s) |
 | axe 2 | vitesse de lecture | axe 6 | projection continue |
