@@ -724,8 +724,8 @@ function drawTL() {
   }
   for (const s of scenes) { x.fillStyle = css('--acc'); x.globalAlpha = .28; x.fillRect(X(s.in), 29, X(s.out) - X(s.in), 46); x.globalAlpha = 1; const sw = sel?.id === s.id ? 4 : 3; if (sel?.id === s.id) x.fillStyle = '#fff'; x.fillRect(X(s.in) - 1, 29, sw, 46); x.fillRect(X(s.out) - sw + 1, 29, sw, 46); x.fillStyle = css('--acc'); for (const ex of [X(s.in), X(s.out)]) x.fillRect(ex - 4, 48, 8, 8); if (s.label) { x.fillStyle = css('--ink'); x.fillText(s.label, X(s.in) + 5, 42); } }
   if (pendingIn != null) { x.fillStyle = css('--acc'); x.fillRect(X(pendingIn), 29, 3, 46); }
-  x.fillStyle = css('--up'); x.globalAlpha = .7; for (let i = 0; i < N; i++) if (G[i]) x.fillRect(X(i), 71, Math.max(1, X(i + 1) - X(i)), 3); x.globalAlpha = 1;
-  if (sel?.col === 'gyro') { x.strokeStyle = '#fff'; x.lineWidth = 2; x.strokeRect(X(sel.a) - 1, 68, X(sel.b + 1) - X(sel.a) + 2, 9); }
+  x.fillStyle = css('--up'); x.globalAlpha = .7; for (let i = 0; i < N; i++) if (G[i]) x.fillRect(X(i), 69, Math.max(1, X(i + 1) - X(i)), 6); x.globalAlpha = 1;
+  if (sel?.col === 'gyro') { x.strokeStyle = '#fff'; x.lineWidth = 2; x.strokeRect(X(sel.a) - 2, 66, X(sel.b + 1) - X(sel.a) + 4, 12); }
   for (const k of keys) { const px = X(k.frame); x.fillStyle = css('--view'); x.strokeStyle = sel?.id === k.id ? '#fff' : '#0008'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(px, 58); x.lineTo(px + 6, 64); x.lineTo(px, 70); x.lineTo(px - 6, 64); x.closePath(); x.fill(); x.stroke(); }
   for (const n of notes) { x.fillStyle = n.color || '#ff7a2f'; x.beginPath(); x.moveTo(X(n.frame), 74); x.lineTo(X(n.frame) - 5, 82); x.lineTo(X(n.frame) + 5, 82); x.fill(); }
   x.fillStyle = css('--ink'); x.fillRect(X(f) - 1, 0, 2, h);
@@ -734,25 +734,25 @@ const tlFrame = e => { const r = tl.getBoundingClientRect(); return Math.max(0, 
 const tlSeek = e => seek(tlFrame(e));
 const tlNote = e => { const f = tlFrame(e); seek(f); askText(e, tl, t => t && save('notes', { id: uid(), clip: CLIP, target: 'timeline', frame: f, kind: 'text', x1: 0, y1: 0, x2: 0, y2: 0, text: t, color })); };
 const tlX = i => { const w = tl.getBoundingClientRect().width; return 8 + (w - 16) * i / Math.max(1, N - 1); };
-function recRun(f) { // the stretch of recorded track around frame f (holes up to 15 frames inside), or null
+function recRun(f, tol = 3) { // the stretch of recorded track around frame f (holes up to 15 frames inside), or null
   const has = i => !!G[i]; let i = -1;
-  for (let d = 0; d <= 3 && i < 0; d++) i = has(f - d) ? f - d : has(f + d) ? f + d : -1;
+  for (let d = 0; d <= tol && i < 0; d++) i = has(f - d) ? f - d : has(f + d) ? f + d : -1;
   if (i < 0) return null;
   let a = i, b = i;
   for (let gap = 0, j = a - 1; j >= 0 && gap <= 15; j--) { if (has(j)) { a = j; gap = 0; } else gap++; }
   for (let gap = 0, j = b + 1; j < N && gap <= 15; j++) { if (has(j)) { b = j; gap = 0; } else gap++; }
   return [a, b];
 }
-function recSelMsg() { status(`Enregistrement sélectionné : img ${sel.a}–${sel.b} (${fmt(sel.a)} → ${fmt(sel.b)}) · Suppr / ⌫ : effacer · SE : le relire`); draw(); }
+function recSelMsg() { status(`Enregistrement sélectionné : img ${sel.a}–${sel.b} (${fmt(sel.a)} → ${fmt(sel.b)}) · Suppr / ⌫ : effacer · SE : le relire`); bigHud('Enregistrement sélectionné', `${fmt(sel.a)} → ${fmt(sel.b)} · Suppr / ⌫ : effacer · SE : relire`, 2500); draw(); }
 function recRunDelete(a, b) {
   for (let f = a; f <= b; f++) if (G[f]) { delete G[f]; gDirty(Math.floor(f / GCH)); }
-  gyroFlush(); draw(); fvDraw(); status(`Enregistrement effacé : img ${a}–${b}`);
+  gyroFlush(); draw(); fvDraw(); status(`Enregistrement effacé : img ${a}–${b}`); bigHud('Enregistrement effacé', `${fmt(a)} → ${fmt(b)}`, 1500);
 }
 function tlHit(e) { // a note title (top lane) or a scene start/end bar under the pointer
   const r = tl.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
   if (py <= 22) { const b = tlHits.find(b => px >= b.x0 && px <= b.x1); if (b) return { kind: 'note', n: b.n }; }
   if (py >= 56 && py <= 72) { const k = keys.find(k => Math.abs(tlX(k.frame) - px) < 7); if (k) return { kind: 'key', k }; }
-  if (py >= 66 && py <= 79) { const f = tlFrame(e), run = recRun(f); if (run) return { kind: 'rec', run }; }
+  if (py >= 62 && py <= 84) { const f = tlFrame(e), run = recRun(f, Math.max(3, Math.ceil(8 / ((r.width - 16) / Math.max(1, N - 1))))); if (run) return { kind: 'rec', run }; } // the green stripe (± 8 px)
   if (py >= 26 && py <= 78) {
     let best = null, bd = 7;
     for (const s of scenes) for (const edge of ['in', 'out']) { const d = Math.abs(tlX(s[edge]) - px); if (d < bd) { bd = d; best = { kind: 'edge', s, edge }; } }
@@ -1175,7 +1175,8 @@ function projCycle(dir = 1) { // plat → fisheye → planète → tunnel → pl
 function projSet(n) { // one projection by name, keeping the direction (numpad, HOTAS, P)
   const v = { ...fvs, ...PRE[n], roll: 0 };
   if (n === 'flat' || n === 'fish') { // keep looking where we were; in tracking mode, back onto the point
-    const b = typeof trk !== 'undefined' && trk && (trkView(frame()) || trkBase);
+    const b = typeof trk !== 'undefined' && trk && !hoSticky && (trkView(frame()) || trkBase); // collante: keep the offset around the point
+    if (b) { hoLook = [0, 0]; }
     v.hdg = b ? b.hdg : fvs.hdg; v.pitch = b ? b.pitch + PRE[n].pitch : (Math.abs(fvs.pitch) > 60 ? PRE[n].pitch : fvs.pitch);
   }
   if (gyroOn) { Object.assign(fvs, v); trkGyroRef(); if (trk && gRaw) gPOff += fvs.pitch - (trkBase?.pitch || 0); gFovShow(); fvDraw(); } else fvSet(v, false);
@@ -1333,7 +1334,7 @@ function replay() { // play the video, the free view driven by the recorded trac
   if (!fr.length) { $('fvmsg').textContent = 'Aucun suivi enregistré dans cette itération'; setTimeout(() => $('fvmsg').textContent = '', 2500); return; }
   const a = Math.min(...fr), b = Math.max(...fr), f = frame();
   if (trk) trkSet(null, true);
-  $('fvFollow').checked = false; $('fvTarget').checked = true;
+  $('fvFollow').checked = false; $('fvTarget').checked = true; hoLook = [0, 0]; hoZoom = 0; fvOffV = null;
   seek(f >= a && f < b - 5 ? f : a); // from here if inside the track, else from its start
   $('play').click();
   $('fvmsg').textContent = '▶ Lecture du suivi enregistré'; setTimeout(() => $('fvmsg').textContent = '', 2500);
@@ -1345,11 +1346,21 @@ $('wipeB').onclick = () => {
   for (const c of COLS) { local[c] = []; apply(c, local[c]); }
   persist(); aim = null; aimLast = null; sel = null; draw(); status('Tout supprimé dans ' + it);
 };
+let fvOffV = null; // the view the replay last set (collante: the difference is the user's offset)
 function fvTargetFollow(f) {
   if (!$('fvTarget').checked || gyroOn || aimMode) return;
-  const v = solveAt(f); if (v) { fvSet({ ...v, hdg: wrap(v.hdg + hoLook[0]), pitch: Math.max(-90, Math.min(90, v.pitch + hoLook[1])), fov: Math.max(20, Math.min(300, v.fov * Math.exp(hoZoom))) }); fvTgtF = f; } else fvTgtF = -1; // + the stick's spring offset
+  const v = solveAt(f);
+  if (v) {
+    if (hoSticky && fvOffV) { // collante: whatever moved the view since the last step (stick, mouse, keys, zoom) becomes part of the offset
+      const dh = wrap(fvs.hdg - fvOffV.hdg), dp = fvs.pitch - fvOffV.pitch, dz = Math.log(fvs.fov / fvOffV.fov);
+      if (Math.abs(dh) > .01 || Math.abs(dp) > .01) hoLook = [hoLook[0] + dh, hoLook[1] + dp];
+      if (Math.abs(dz) > 1e-4) hoZoom += dz;
+    }
+    fvSet({ ...v, hdg: wrap(v.hdg + hoLook[0]), pitch: Math.max(-90, Math.min(90, v.pitch + hoLook[1])), fov: Math.max(20, Math.min(300, v.fov * Math.exp(hoZoom))) }); fvTgtF = f;
+    fvOffV = { hdg: fvs.hdg, pitch: fvs.pitch, fov: fvs.fov };
+  } else fvTgtF = -1; // + the stick's spring offset
 }
-$('fvTarget').onchange = e => { if (e.target.checked) $('fvFollow').checked = false; draw(); };
+$('fvTarget').onchange = e => { if (e.target.checked) $('fvFollow').checked = false; fvOffV = null; draw(); };
 $('fvFollow').addEventListener('change', e => { if (e.target.checked) $('fvTarget').checked = false; });
 for (const id of ['fvFollow', 'fvTarget']) $(id).addEventListener('change', e => { if (e.target.checked && trk) trkSet(null); });
 
@@ -1811,8 +1822,8 @@ function hotasPoll(now) { // the HOTAS and the radio (NX8) together: the sticks 
   const { aimDx, aimDy, stH, stP, stZ } = S;
   const zoomBy = dz => { const f = Math.max(20, Math.min(300, fvs.fov * Math.exp(dz))); hoZoom += Math.log(f / fvs.fov); fvSet({ ...fvs, fov: f }, false); };
   if (spr && hoSticky) { // collant: the stick and the twist move the offsets at a rate, and they stay
-    const dh = stH * span, dp = stP * span; if (dh || dp) { hoLook = [hoLook[0] + dh, hoLook[1] + dp]; viewNudge(dh, dp); }
-    if (stZ) zoomBy(stZ * GP_ZOOM * dt);
+    const dh = stH * span, dp = stP * span; if (dh || dp) viewNudge(dh, dp); // the replay (fvTargetFollow) and tracking (trkTick) keep what moved as the offset
+    if (stZ) fvSet({ ...fvs, fov: Math.max(20, Math.min(300, fvs.fov * Math.exp(stZ * GP_ZOOM * dt))) }, false);
   } else { // ressort: the stick and the twist are spring offsets around the point (full deflection 100° / 60° / ×2.5 zoom), back when let go
     const wz = spr ? stZ * Math.log(2.5) : 0, kz = 1 - Math.exp(-dt * 10), nz = hoZoom + (wz - hoZoom) * kz;
     const dz = Math.abs(nz) < .002 && !wz ? -hoZoom : nz - hoZoom; if (dz) { if (spr) zoomBy(dz); else hoZoom = 0; }
@@ -2025,7 +2036,7 @@ function restoreState() {
 addEventListener('pagehide', saveState); document.addEventListener('visibilitychange', () => { if (document.hidden) saveState(); else checkUpdate(); });
 $('gResume').onclick = () => { $('gResume').hidden = true; gyroStart(); };
 /* new version published? reload by itself (keeps files, time and view), never in the middle of playing or recording */
-const BUILD = '20261227103031';
+const BUILD = '20261227103650';
 let updWait = null;
 function checkUpdate() {
   if (location.protocol === 'file:') return;
