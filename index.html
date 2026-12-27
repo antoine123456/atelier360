@@ -244,9 +244,6 @@ body.gyro::before{content:'';position:fixed;inset:0;background:#000;z-index:6}
 #gMsg{position:absolute;left:12px;top:12px;color:#fff;font-size:14px;text-shadow:0 1px 3px #000}
 /* ---------- phone (iPhone…) ---------- */
 #vidB{display:none}
-#toolStat{display:none;margin:0 0 6px;padding:6px 8px;border-radius:8px;background:var(--panel2,#0001);font-size:13px;line-height:1.35;min-height:2.7em}
-body.dual #toolStat{display:block}
-#toolStat b{color:#ff3b3b}
 body.phone #vidB{display:inline-flex;align-items:center}
 body.phone{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 body.tab.phone #tabB,body.tab.phone #showAll,body.tab.phone #marks,body.tab.phone #color,body.tab.phone .dash{display:none}
@@ -352,7 +349,6 @@ body.tab.phone .fvctl label{flex:1 1 100%;min-height:38px}
   <section class="pane free" aria-label="Vue libre">
     <div class="fvbox"><canvas id="fv" aria-label="Vue libre du 360 : glisser pour orienter, molette pour zoomer"></canvas><canvas id="fvo"></canvas><span id="gpS"></span><span id="fvmsg"></span><div id="recBig" aria-live="polite"></div><div id="bigHud" aria-live="polite"></div><div id="joy" role="application" aria-label="Joystick : tourner la vue (le doigt hors du cercle continue de tourner)"><i></i></div></div>
     <div class="fvctl">
-      <p id="toolStat" aria-live="polite"></p>
       <h2 title="Glisser pour orienter, molette pour le champ">Vue libre</h2>
       <label class="chk"><input type="checkbox" id="fvFollow" checked> suivre le plan</label>
       <label class="chk"><input type="checkbox" id="fvTarget"> suivre l’enregistrement</label>
@@ -1695,7 +1691,7 @@ function gpPoll(now) {
 const HOTAS_BIND = { trig: ['b', 0], b2: ['b', 1], b3: ['b', 2], b4: ['b', 3], hatU: ['h', 9, -1], hatD: ['h', 9, .14286], hatL: ['h', 9, .71429], hatR: ['h', 9, -.42857],
   sx: ['a', 0], sy: ['a', 1], tw: ['a', 5], se: ['b', 8], st: ['b', 9], b11: ['b', 10], b12: ['b', 11], thr: ['a', 2], rk: ['a', 6], b5: ['b', 4], b6: ['b', 5], b7: ['b', 6], b8: ['b', 7] };
 const HOTAS_INV = { tw: true, sy: true }; // zoom: twist the other way (25/12)
-const HOTAS_USER = { trig: 'next', b2: 'hatMode', b5: 'projCycle', b6: 'trk', b7: 'aimLink', b8: 'play', se: 'replay', b3: 'sticky', b4: 'aimOpp', b11: 'rec', b12: 'recKeep', st: 'recStart', sx: 'hdg', sy: 'pitch', tw: 'fov', thr: 'speed', rk: 'proj' }; // from the user's hotas.json (25/12)
+const HOTAS_USER = { trig: 'next', b2: 'hatMode', b5: 'projCycle', b6: 'trk', b7: 'key', b8: 'play', se: 'replay', b3: 'sticky', b4: 'aimOpp', b11: 'rec', b12: 'aimLink', st: 'recStart', sx: 'hdg', sy: 'pitch', tw: 'fov', thr: 'speed', rk: 'proj' }; // from the user's hotas.json (25/12)
 const HOTAS_SUGG = { hatL: 'hdgL', hatR: 'hdgR', hatU: 'fwd1', hatD: 'back1' };
 function hotasMigrate(M) { // 25/12: the user asked to swap pitch and roll on the stick
   try { if (!localStorage.getItem('atelier360:hotas:m1')) { if (M.sx?.act === 'roll' && M.sy?.act === 'pitch') { M.sx.act = 'pitch'; M.sy.act = 'roll'; localStorage.setItem('atelier360:hotas', JSON.stringify(M)); } localStorage.setItem('atelier360:hotas:m1', '1'); } } catch {}
@@ -1735,9 +1731,6 @@ function hotasMigrate(M) { // 25/12: the user asked to swap pitch and roll on th
   try { if (!localStorage.getItem('atelier360:hotas:m13')) { // 26/12 (13): head 3 = collant / ressort
     for (const c of Object.values(M)) if (c.bind?.t === 'b' && c.bind.i === 2) c.act = 'sticky';
     localStorage.setItem('atelier360:hotas', JSON.stringify(M)); localStorage.setItem('atelier360:hotas:m13', '1'); } } catch {}
-  try { if (!localStorage.getItem('atelier360:hotas:m14')) { // 27/12 (14): 7 = Viseur suit la Cible, 12 = garder (court) / supprimer (long) l'enregistrement
-    for (const c of Object.values(M)) { if (c.bind?.t !== 'b') continue; if (c.bind.i === 6) c.act = 'aimLink'; else if (c.bind.i === 11) c.act = 'recKeep'; }
-    localStorage.setItem('atelier360:hotas', JSON.stringify(M)); localStorage.setItem('atelier360:hotas:m14', '1'); } } catch {}
   return M;
 }
 function hotasMap() {
@@ -1819,7 +1812,7 @@ function recHud(msg, ask) { // big REC banner over the free view while recording
   if (!msg && recAsk) { msg = 'Garder l’enregistrement ?'; ask = true; }
   const on = hoRec || !!msg;
   e.style.display = on ? 'block' : 'none';
-  e.innerHTML = msg ? `<b>${msg}</b>` + (ask ? '<small>lecture en boucle · 12 ou Entrée : garder · 12 maintenu ou ⌫ : annuler · Rec : continuer depuis la fin</small><span class="ask"><button id="recYes">✓ Garder</button><button id="recNo">✕ Annuler</button></span>' : '')
+  e.innerHTML = msg ? `<b>${msg}</b>` + (ask ? '<small>lecture en boucle · Entrée : garder · ⌫ Retour arrière : annuler · Rec : continuer depuis la fin</small><span class="ask"><button id="recYes">✓ Garder</button><button id="recNo">✕ Annuler</button></span>' : '')
     : '<b>● REC</b><small>11 : arrêter · ⚫ Viseur au centre</small>';
   e.classList.toggle('warn', !!msg); e.classList.toggle('asking', !!ask);
   if (ask) { $('recYes').onclick = () => recAnswer(true); $('recNo').onclick = () => recAnswer(false); }
@@ -1851,14 +1844,6 @@ function hotasRec(on) {
   fvDraw(); drawPane('orig');
   recHud(recAsk && !on ? 'Garder l’enregistrement ?' : undefined, recAsk && !on);
   setTimeout(() => $('fvmsg').textContent = '', 2500);
-}
-const hoHold = {};
-function recKeepShort() { if (recAsk) recAnswer(true); else bigHud('Rien à garder', '12 maintenu : supprimer l’enregistrement (ou le passage sélectionné)', 1800); }
-function recKeepLong() {
-  if (recAsk) return recAnswer(false);
-  if (sel?.col === 'gyro') { recRunDelete(sel.a, sel.b); sel = null; return; }
-  if (!G.some(Boolean)) return bigHud('Aucun enregistrement', '', 1500);
-  if (hoRec) hoRecF = -1; gyroClear(); recLoop = null; recTake = null; recHud('Enregistrement supprimé'); setTimeout(() => recHud(), 1500);
 }
 const HO_CTR = new Set(['sx', 'sy', 'tw', 'rk', 'nxAil', 'nxEle', 'nxRud']), hoRest = {};
 function hotasPoll(now) { // the HOTAS and the radio (NX8) together: the sticks add up, the springs act once
@@ -1976,12 +1961,6 @@ function hotasDev(now, dt, p, MAP, nx, S, span, spr) { // one device: its axes a
       if (c.act === 'hdgL') viewNudge(-span, 0); else if (c.act === 'hdgR') viewNudge(span, 0);
       else if (c.act === 'pitchU') viewNudge(0, span); else if (c.act === 'pitchD') viewNudge(0, -span);
       else if (c.act === 'zoomIn' || c.act === 'zoomOut') fvSet({ ...fvs, fov: gpClamp(fvs.fov * Math.exp((c.act === 'zoomIn' ? -1 : 1) * GP_ZOOM * dt), 20, 300) }, false);
-    }
-    if (c.act === 'recKeep') { // 12: short press keeps the take, long press (0.7 s) deletes
-      if (hit) hoHold[c.id] = now;
-      else if (on && hoHold[c.id] != null && now - hoHold[c.id] > 700) { hoHold[c.id] = null; recKeepLong(); }
-      else if (!on && was[c.id] && hoHold[c.id] != null) { hoHold[c.id] = null; recKeepShort(); }
-      continue;
     }
     // repeat while held (frame / second steps)
     const rep = { next: 1, prev: -1, fwd1: Math.round(fps), back1: -Math.round(fps) }[c.act];
@@ -2107,7 +2086,7 @@ function restoreState() {
 addEventListener('pagehide', saveState); document.addEventListener('visibilitychange', () => { if (document.hidden) saveState(); else checkUpdate(); });
 $('gResume').onclick = () => { $('gResume').hidden = true; gyroStart(); };
 /* new version published? reload by itself (keeps files, time and view), never in the middle of playing or recording */
-const BUILD = '20261227144920';
+const BUILD = '20261227145302';
 { // version label, bottom right, also in full screen: v + date and time of the build (BUILD, stamped by the pre-commit hook)
   const b = BUILD, e = document.createElement('div'); e.id = 'verLbl';
   e.textContent = `v${b.slice(0, 4)}.${b.slice(4, 6)}.${b.slice(6, 8)}-${b.slice(8, 12)}`; e.title = 'Version de l’éditeur (date et heure de publication)';
@@ -2155,12 +2134,6 @@ function viewTick(now) {
   const dual = now - viewSeen < 3000; // a view window is open: this screen keeps the tools, the video is there
   if (dual !== document.body.classList.contains('dual')) { document.body.classList.toggle('dual', dual); requestAnimationFrame(() => { draw(); fvDraw(); }); }
   if (!dual) return; // no view window open
-  { // the tools screen's status line: what the view window shows over the video
-    const t = id => ($(id)?.style.display === 'none' ? '' : $(id)?.innerText || '').replace(/\s*\n\s*/g, ' · ').trim();
-    const rec = t('recBig'), parts = [t('bigHud'), t('fvmsg'), ($('gpS')?.textContent || '').replace(/^·\s*/, ''), $('fvTc')?.textContent || ''].filter(Boolean);
-    const h = (rec ? `<b>${esc(rec)}</b><br>` : '') + esc(parts.join(' · '));
-    if ($('toolStat').innerHTML !== h) $('toolStat').innerHTML = h;
-  }
   const a = aimNow(), r = v => Math.round(v * 100) / 100, dia = trk ? trkTarget(frame()) || trkBase : null;
   const m = { k: 'state', clip: CLIP, t: Math.round(vs.currentTime * 1000) / 1000, play: !vs.paused, rate: vs.playbackRate, fvs: { ...fvs },
     aim: a && { hdg: r(a.hdg), pitch: r(a.pitch) }, dia: dia && { hdg: r(dia.hdg), pitch: r(dia.pitch) }, am: aimMode, ski: skiLn, tc: $('fvTc').textContent,
