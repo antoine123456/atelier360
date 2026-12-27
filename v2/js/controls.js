@@ -8,15 +8,17 @@ import { trkCycle, trkSet } from './track.js';
 import { stickInput, nudge, libreToggle, aimLinkSet } from './stick.js';
 import { recToggle, recAnswer, replayToggle, recStart, runNav, runHere, runDelete } from './rec.js';
 import { noteJump } from './notes.js';
+import BINDING from '../hotas-binding.json' with { type: 'json' };
 
 // raw controls of the HOTAS X in Chrome (Mac): b = button index, a = axis index, h = hat (axis 9 value)
 export const BIND = { trig: ['b', 0], b2: ['b', 1], b3: ['b', 2], b4: ['b', 3], b5: ['b', 4], b6: ['b', 5], b7: ['b', 6], b8: ['b', 7], se: ['b', 8], st: ['b', 9], b11: ['b', 10], b12: ['b', 11],
   hatU: ['h', 9, -1], hatR: ['h', 9, -.42857], hatD: ['h', 9, .14286], hatL: ['h', 9, .71429], sx: ['a', 0], sy: ['a', 1], tw: ['a', 5], thr: ['a', 2], rk: ['a', 6] };
 export const NAME = { trig: '1', b2: '2', b3: '3', b4: '4', b5: '5', b6: '6', b7: '7', b8: '8', se: 'SE', st: 'ST', b11: '11', b12: '12', hatU: 'hat ↑', hatR: 'hat →', hatD: 'hat ↓', hatL: 'hat ←', sx: 'X', sy: 'Y', tw: 'twist', thr: 'gaz', rk: 'bascule' };
 export const STICK = ['trig', 'b2', 'b3', 'b4', 'hatU', 'hatD', 'hatL', 'hatR', 'sx', 'sy', 'tw'], THROTTLE = ['b5', 'b6', 'b7', 'b8', 'se', 'st', 'b11', 'b12', 'thr', 'rk'];
-export const DEF = { trig: 'next', b2: 'hatMode', b3: 'libre', b4: 'aimOpp', b5: 'projCycle', b6: 'trk', b7: 'aimLink', b8: 'runNext', se: 'replay', st: 'recStart', b11: 'rec', b12: 'recKeep',
-  hatU: 'hat', hatD: 'hat', hatL: 'hat', hatR: 'hat', sx: 'hdg', sy: 'pitch', tw: 'fov', thr: 'speed', rk: 'proj' };
-export const DEF_INV = { sy: true, tw: true };
+// THE assignment: v2/hotas-binding.json (in the repository, versioned). Never replace it by defaults written here.
+export const REF = Object.fromEntries(Object.keys(BIND).map(id => { const c = BINDING.controls[id] || {}; return [id, { act: c.act ?? '', inv: !!c.inv, bind: c.bind || BIND[id] }]; }));
+export const DEF = Object.fromEntries(Object.entries(REF).map(([id, c]) => [id, c.act]));
+export const DEF_INV = Object.fromEntries(Object.entries(REF).map(([id, c]) => [id, c.inv]));
 export const ACT_BT = { '': 'Rien', next: 'Image suivante', prev: 'Image précédente', fwd1: '+1 s', back1: '−1 s', hat: 'Flèches (selon le mode du 2)', hatMode: 'Flèches : mouvement / 1 s / image',
   libre: 'Vue libre ↔ vue ressort', aimLink: '⚫ Viseur suit la ◆ Cible', aimOpp: '⚫ Viseur opposé à la ◆ Cible', projCycle: 'Projection suivante', trk: 'Suivi suivant',
   play: 'Lecture / pause (vue au manche)', replay: 'Relire l’enregistrement / pause', recStart: 'Début de l’enregistrement (puis le précédent) + lecture', runNext: 'Début de l’enregistrement suivant + lecture', rec: 'Rec · arrêt → boucle', recKeep: 'Garder · maintenu 2 s : annuler la prise / supprimer le passage', skiLines: 'Lignes des skis', trkPrev: 'Suivi précédent', trkFree: 'Suivi libre', 'proj:flat': 'Projection : normale', 'proj:fish': 'Projection : fisheye', 'proj:planet': 'Projection : petite planète', 'proj:tunnel': 'Projection : tunnel',
@@ -67,18 +69,31 @@ export function v1Mapping() { // -> {id: {act, inv, bind}} exactly as v1 resolve
     return [id, { act, inv: m ? !!m.inv : !!DEF_INV[id], bind: m?.bind ? [m.bind.t, m.bind.i, m.bind.v] : BIND[id] }];
   }));
 }
+const LSD = 'atelier360v2:hotas:changes'; // only what was changed in the v2 settings, field by field
+try { localStorage.removeItem(LS); } catch {} // v2.01 saved a whole map of its own defaults there: it hid the real assignment
+const changes = () => { try { return JSON.parse(localStorage.getItem(LSD) || '{}'); } catch { return {}; } };
 export function mapping() {
-  let M = {}; try { M = JSON.parse(localStorage.getItem(LS) || '{}'); } catch {}
-  const V = v1Mapping();
-  return Object.fromEntries(Object.keys(BIND).map(id => { const o = V?.[id] || { act: DEF[id], inv: !!DEF_INV[id], bind: BIND[id] };
-    return [id, { act: M[id]?.act ?? o.act, inv: M[id]?.inv ?? o.inv, bind: o.bind }]; }));
+  const D = changes();
+  return Object.fromEntries(Object.keys(BIND).map(id => [id, { act: D[id]?.act ?? REF[id].act, inv: D[id]?.inv ?? REF[id].inv, bind: REF[id].bind }]));
 }
-export const fromV1 = () => !!v1Mapping();
-export function setMapping(id, o) { let M = {}; try { M = JSON.parse(localStorage.getItem(LS) || '{}'); } catch {} M[id] = { ...M[id], ...o }; try { localStorage.setItem(LS, JSON.stringify(M)); } catch {} HM = mapping(); emit('mapping'); }
+export function v1Diff() { // controls where hotas.html (v1, this browser) says something else than the reference
+  const V = v1Mapping(); if (!V) return [];
+  return Object.keys(BIND).filter(id => !/^hat/.test(id) && (V[id].act !== REF[id].act && !(id === 'b8' && V[id].act === 'play') || V[id].inv !== REF[id].inv || String(V[id].bind) !== String(REF[id].bind)));
+}
+export const changed = () => Object.keys(changes()).filter(id => BIND[id]);
+export function setMapping(id, o) {
+  const D = changes(); D[id] = { ...D[id], ...o };
+  for (const k of Object.keys(D[id])) if (D[id][k] === REF[id][k]) delete D[id][k]; // back to the reference: not a change
+  if (!Object.keys(D[id]).length) delete D[id];
+  try { localStorage.setItem(LSD, JSON.stringify(D)); } catch {} HM = mapping(); emit('mapping');
+}
+export function bindingJSON() { // the current assignment, in the file's format (to save it as the new reference)
+  const M = mapping(); return JSON.stringify({ ...BINDING, saved: new Date().toISOString().slice(0, 10), controls: Object.fromEntries(Object.entries(M).map(([id, c]) => [id, { bind: c.bind, act: c.act, ...(BIND[id][0] === 'a' ? { inv: c.inv } : {}) }])) }, null, 1);
+}
 export function npMapping() { let M = {}; try { M = JSON.parse(localStorage.getItem(LSN) || '{}'); } catch {} return { ...NUMPAD_DEF, ...M }; }
 export function setNp(code, act) { const M = npMapping(); M[code] = act; try { localStorage.setItem(LSN, JSON.stringify(M)); } catch {} emit('mapping'); }
-export function resetMappings() { try { localStorage.removeItem(LS); localStorage.removeItem(LSN); } catch {} HM = mapping(); emit('mapping'); }
-let HM = mapping(); addEventListener('storage', e => { if (e.key === LS || e.key === LS1) { HM = mapping(); emit('mapping'); } });
+export function resetMappings() { try { localStorage.removeItem(LSD); localStorage.removeItem(LSN); } catch {} HM = mapping(); emit('mapping'); }
+let HM = mapping(); addEventListener('storage', e => { if (e.key === LSD) { HM = mapping(); emit('mapping'); } });
 try { let h = localStorage.getItem('atelier360v2:hat') || localStorage.getItem('hotasHat'); if (h === 'time') h = 'sec'; if (HAT[h]) S.hat = h; } catch {} // v1's arrow mode until changed here
 
 // ---------- actions ----------

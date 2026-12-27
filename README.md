@@ -19,8 +19,8 @@ Réécriture complète, en petits modules (`v2/js/` : `store` fichiers et enregi
   plus de clés à poser ni d'itérations ; les clés, scènes et notes déjà dans les fichiers sont gardées telles quelles (le rendu s'en sert toujours).
 - **v2.02 (27/12)** : ⚫ Viseur et ◆ Cible creux comme en v1 ; instruments et annotations à gauche de la vidéo ; bouton « image actuelle »
   dans le formulaire d'annotation ; stabilisation de la prévisualisation remise comme en v1 (la vidéo reste rendue, minuscule, pour que
-  `requestVideoFrameCallback` donne la rotation de l'image affichée) ; **l'attribution du HOTAS est celle de la v1** (lue dans ce navigateur,
-  `atelier360:hotas`, migrations m1–m14 et boutons ré-associés compris ; un changement fait dans les réglages v2 passe devant pour cette commande) ;
+  `requestVideoFrameCallback` donne la rotation de l'image affichée) ; **l'attribution du HOTAS est celle de `v2/hotas-binding.json`** (dans le dépôt : l'attribution v1 réelle ;
+  un changement fait dans les réglages v2 reste un écart local montré en orange, « Copier pour Claude » pour en faire la référence) ;
   **ST** = début du passage enregistré courant, appui suivant le précédent… et lecture (même sans enregistrement) ; **8** = début du suivant et lecture
   (lecture / pause : pavé 0, Espace, gaz) ; **12 maintenu 2 s** dans un passage enregistré le supprime (sinon il annule la prise demandée) ;
   le 2ᵉ écran est une extension de l'éditeur (il n'ouvre aucun fichier) ; schémas du HOTAS X et du pavé numérique. Ce qui a marché : `REFERENCE.md`.

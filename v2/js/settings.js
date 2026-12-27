@@ -3,7 +3,7 @@
 // labelled with its action now. In the settings: a dropdown per control, « inverser » for the axes and a live box per axis.
 import { S, emit } from './state.js';
 import { $, esc } from './util.js';
-import { BIND, NAME, STICK, THROTTLE, ACT_BT, ACT_AX, ACT_NP, NP_KEYS, HAT, V1_GONE, mapping, setMapping, npMapping, setNp, resetMappings, fromV1, live } from './controls.js';
+import { BIND, NAME, STICK, THROTTLE, ACT_BT, ACT_AX, ACT_NP, NP_KEYS, HAT, V1_GONE, mapping, setMapping, npMapping, setNp, resetMappings, changed, v1Diff, bindingJSON, live } from './controls.js';
 
 const isAx = id => BIND[id][0] === 'a';
 const SHORT = { '': 'Rien', next: 'Image suivante', prev: 'Image précédente', fwd1: '+1 s', back1: '−1 s', hatMode: 'Flèches : mode', libre: 'Vue libre ↔ ressort',
@@ -97,7 +97,8 @@ ${keys}</svg>`;
 // ---------- settings rows ----------
 function row(id, M) {
   const ax = isAx(id), m = M[id];
-  return `<div class="srow" data-id="${id}"><span class="k">${NAME[id]}</span><select aria-label="Action de ${NAME[id]}">${opts(ax ? ACT_AX : ACT_BT, m.act)}</select>` +
+  const b = m.bind, idx = b[0] === 'a' ? `axe ${b[1]}` : b[0] === 'b' ? `bouton ${b[1]}` : 'chapeau';
+  return `<div class="srow${changed().includes(id) ? ' chg' : ''}" data-id="${id}"><span class="k" title="${idx} (Chrome)">${NAME[id]}</span><span class="bix">${idx}</span><select aria-label="Action de ${NAME[id]}">${opts(ax ? ACT_AX : ACT_BT, m.act)}</select>` +
     (ax ? `<label><input type="checkbox"${m.inv ? ' checked' : ''}>inverser</label><div class="axbox" role="img" aria-label="Entrée de ${NAME[id]}"><div class="dz"></div><div class="c"></div><div class="m"></div></div><span class="axv">+0,00</span>` : '') + '</div>';
 }
 let lastHot = '';
@@ -106,7 +107,10 @@ const curNp = () => live.npHot && performance.now() - live.npT < 1500 ? live.npH
 export function build() {
   const M = mapping();
   $('setFig').innerHTML = hotasSVG(M);
-  $('setSrc').textContent = fromV1() ? 'Attribution reprise de la v1 (hotas.html / éditeur v1). Un changement fait ici ne vaut que pour la v2.' : 'Attribution par défaut (aucune attribution v1 dans ce navigateur).';
+  const ch = changed(), vd = v1Diff();
+  $('setSrc').innerHTML = `Référence : <code>v2/hotas-binding.json</code> (dans le dépôt, versionnée : votre attribution v1 réelle du 27/12).` +
+    (ch.length ? ` <b>Modifié dans ce navigateur : ${ch.map(id => NAME[id]).join(', ')}</b> — « Copier pour Claude » pour en faire la nouvelle référence.` : ' Aucun changement local.') +
+    (vd.length ? ` hotas.html (v1) diffère pour : ${vd.map(id => NAME[id]).join(', ')}.` : '');
   $('setThr').innerHTML = THROTTLE.map(id => row(id, M)).join('');
   $('setStk').innerHTML = STICK.map(id => row(id, M)).join('');
   const NP = npMapping();
@@ -114,8 +118,8 @@ export function build() {
   $('setNp').innerHTML = Object.entries(NP_KEYS).map(([code, k]) => `<div class="srow" data-np="${code}"><span class="k">${esc(k)}</span><select aria-label="Action de la touche ${esc(k)}">${opts(ACT_NP, NP[code] ?? '')}</select></div>`).join('');
   for (const r of document.querySelectorAll('#settings .srow')) {
     const s = r.querySelector('select'), c = r.querySelector('input[type=checkbox]');
-    s.onchange = () => { r.dataset.np ? setNp(r.dataset.np, s.value) : setMapping(r.dataset.id, { act: s.value }); lastHot = ''; };
-    if (c) c.onchange = () => { setMapping(r.dataset.id, { inv: c.checked }); lastHot = ''; };
+    s.onchange = () => { r.dataset.np ? setNp(r.dataset.np, s.value) : setMapping(r.dataset.id, { act: s.value }); build(); };
+    if (c) c.onchange = () => { setMapping(r.dataset.id, { inv: c.checked }); build(); };
   }
   const go = sel => { const r = document.querySelector(sel); if (r) { r.scrollIntoView({ block: 'nearest' }); r.querySelector('select')?.focus(); } };
   $('setFig').onclick = e => { const g = e.target.closest('[data-id]'); if (g) go(`#settings .srow[data-id="${g.dataset.id}"]`); };
@@ -148,7 +152,8 @@ export function tick(now) { // live boxes, the last pressed control lit on the d
 export function init() {
   $('setB').onclick = () => { build(); $('settings').hidden = false; };
   $('setClose').onclick = () => { $('settings').hidden = true; };
-  $('setDef').onclick = () => { if (confirm('Revenir à l’attribution de la v1 (HOTAS) et aux touches par défaut du pavé ?')) { resetMappings(); build(); } };
+  $('setDef').onclick = () => { if (confirm('Revenir à l’attribution de référence (v2/hotas-binding.json) et aux touches par défaut du pavé ?')) { resetMappings(); build(); } };
+  $('setCopy').onclick = async () => { const t = bindingJSON(); try { await navigator.clipboard.writeText(t); emit('chip', 'Attribution copiée : collez-la à Claude pour la garder comme référence'); } catch { prompt('Copiez :', t); } };
   addEventListener('keydown', e => { if (e.key === 'Escape' && !$('settings').hidden) $('settings').hidden = true; });
 }
 export { emit };

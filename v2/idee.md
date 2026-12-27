@@ -35,12 +35,15 @@
 - [X] Viseur ⚫ et Cible ◆ creux comme en v1 (les formes pleines masquaient la vidéo) (#1) @vue @bug
 - [X] stabilisation de la prévisualisation : la vidéo était en display:none, plus de requestVideoFrameCallback, la texture ne correspondait plus à sa rotation ; remise comme en v1 (64 px, opacité .01) (#1) @vue @bug
 - [X] attribution des boutons et axes : la v2 repartait de valeurs par défaut ; elle reprend maintenant celle de la v1 (stockage `atelier360:hotas`, migrations m1–m14, bindings « Associer » compris) (#1) @hotas @bug
+- [X] axes affichés faux (attribution du tout début, manche ↕ inversé) : la référence est maintenant le fichier `v2/hotas-binding.json` du dépôt (attribution v1 réelle lue dans le Chrome du Mac) ; les restes de la v2.01 sont effacés ; un changement local n'est qu'un écart en orange, « Copier pour Claude » pour en faire la référence ; index de chaque axe affiché (#5) @hotas @bug
 
 ## Réponses détaillées
 ### Pourquoi l'attribution avait changé ?
 La v2 gardait ses réglages sous une autre clé (`atelier360v2:hotas`) et partait des valeurs par défaut du code, sans lire ce que la v1
 avait enregistré dans ce navigateur (actions choisies dans hotas.html, inversions d'axes, boutons ré-associés). Elle lit maintenant
 l'attribution v1 telle que la v1 la calcule ; seul un changement fait dans les réglages v2 passe devant, pour cette commande.
+Mise à jour (#5) : la v2.01 avait enregistré dans ce navigateur toute sa table par défaut (manche ↕ inversé…), qui passait devant.
+L'attribution réelle est maintenant gardée dans `v2/hotas-binding.json` (dépôt git), et c'est elle qui fait foi.
 
 ## Plan
 - [X] retours 27/12 : formes creuses, image actuelle, outils à gauche, stabilisation, 2ᵉ écran, attribution v1, schémas (#1) @claude
@@ -53,7 +56,9 @@ l'attribution v1 telle que la v1 la calcule ; seul un changement fait dans les r
   - gantt: 19-25
 - [X] REFERENCE.md, hotas.html, README, commit 96c8b58 (#4) @claude
   - gantt: 25-30
+- [X] attribution de référence dans `v2/hotas-binding.json` (#5) @claude
+  - gantt: 30-38
 - [ ] essayer sur le vrai HOTAS et les deux écrans @toi
-  - gantt: 30-35
+  - gantt: 38-43
 
 ## Pending

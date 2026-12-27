@@ -1,0 +1,166 @@
+{
+ "app": "atelier360-hotas",
+ "device": "Thrustmaster T.Flight HOTAS X (USB 044f:b108)",
+ "version": 1,
+ "saved": "2026-12-27",
+ "source": "attribution v1 réelle lue dans le Chrome du Mac (localStorage atelier360:hotas, migrations m1–m14), + v2.02 : 3 = vue libre ↔ ressort, 8 = enregistrement suivant",
+ "axes_hid": "descripteur HID : X→axe 0 (manche ↔), Y→axe 1 (manche ↕), Z→axe 2 (gaz), Rz→axe 5 (torsion), Slider→axe 6 (bascule), chapeau→axe 9 ; en mode 4 axes (LED rouge, bouton HOME) la bascule et la torsion se partagent Rz : mettre la LED en vert",
+ "controls": {
+  "trig": {
+   "bind": [
+    "b",
+    0
+   ],
+   "act": "next"
+  },
+  "b2": {
+   "bind": [
+    "b",
+    1
+   ],
+   "act": "hatMode"
+  },
+  "b3": {
+   "bind": [
+    "b",
+    2
+   ],
+   "act": "libre"
+  },
+  "b4": {
+   "bind": [
+    "b",
+    3
+   ],
+   "act": "aimOpp"
+  },
+  "hatU": {
+   "bind": [
+    "h",
+    9,
+    -1
+   ],
+   "act": "hat"
+  },
+  "hatR": {
+   "bind": [
+    "h",
+    9,
+    -0.42857
+   ],
+   "act": "hat"
+  },
+  "hatD": {
+   "bind": [
+    "h",
+    9,
+    0.14286
+   ],
+   "act": "hat"
+  },
+  "hatL": {
+   "bind": [
+    "h",
+    9,
+    0.71429
+   ],
+   "act": "hat"
+  },
+  "sx": {
+   "bind": [
+    "a",
+    0
+   ],
+   "act": "hdg",
+   "inv": false
+  },
+  "sy": {
+   "bind": [
+    "a",
+    1
+   ],
+   "act": "pitch",
+   "inv": false
+  },
+  "tw": {
+   "bind": [
+    "a",
+    5
+   ],
+   "act": "fov",
+   "inv": true
+  },
+  "b5": {
+   "bind": [
+    "b",
+    4
+   ],
+   "act": "projCycle"
+  },
+  "b6": {
+   "bind": [
+    "b",
+    5
+   ],
+   "act": "trk"
+  },
+  "b7": {
+   "bind": [
+    "b",
+    6
+   ],
+   "act": "aimLink"
+  },
+  "b8": {
+   "bind": [
+    "b",
+    7
+   ],
+   "act": "runNext"
+  },
+  "se": {
+   "bind": [
+    "b",
+    8
+   ],
+   "act": "replay"
+  },
+  "st": {
+   "bind": [
+    "b",
+    9
+   ],
+   "act": "recStart"
+  },
+  "b11": {
+   "bind": [
+    "b",
+    10
+   ],
+   "act": "rec"
+  },
+  "b12": {
+   "bind": [
+    "b",
+    11
+   ],
+   "act": "recKeep"
+  },
+  "thr": {
+   "bind": [
+    "a",
+    2
+   ],
+   "act": "speed",
+   "inv": false
+  },
+  "rk": {
+   "bind": [
+    "a",
+    6
+   ],
+   "act": "proj",
+   "inv": false
+  }
+ }
+}
