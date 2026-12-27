@@ -15,8 +15,10 @@ import * as screens from './screens.js';
 import * as settings from './settings.js';
 import * as wizard from './wizard.js';
 import * as store from './store.js';
+import * as journal from './log.js';
 
 for (const e of document.querySelectorAll('.ver')) { e.textContent = VERSION; e.title = 'build ' + BUILD; }
+journal.setFrameFn(() => S.D ? frame() : -1); journal.setSink(o => store.sendLog(o));
 screens.init();
 view.init($('fv'), $('fvo'));
 // the video stays rendered (tiny, invisible), as in v1: a display:none video gets no frame callbacks, and the texture then
@@ -91,6 +93,8 @@ on('loaded', tg => {
   view.fvSet({ hdg: S.D.f[0][S.D.meta.fields.indexOf('view_hdg')], pitch: S.D.f[0][S.D.meta.fields.indexOf('view_pitch')], roll: 0, fov: 80, d: 0 });
   document.title = `Atelier 360 · ${S.CLIP}`; $('clip').textContent = S.CLIP; $('loader').hidden = true;
   notes.render(); settings.figures(); tlDirty = true;
+  journal.start({ viewer: S.viewer, frames: S.N, fps: S.fps, mapping: controls.mapping(), sens: S.sens, hat: S.hat, server: store.serverOn() });
+  wake();
   emit('status', `${S.CLIP} ouvert · ${S.notes.length} annotation(s), ${(recFrames().length / S.fps).toFixed(1).replace('.', ',')} s enregistrées` + (S.keys.length ? `, ${S.keys.length} clé(s) v1 gardées` : ''));
   requestAnimationFrame(loop);
 });
@@ -109,11 +113,35 @@ function loop(now) {
     if (!S.dual || S.viewer) view.drawNow();
     if (tlDirty) { tlDirty = false; timeline.draw(); }
     if (instDirty && now - instT > 60) { instDirty = false; instT = now; inst.draw(f); }
-    hud(now);
-  } catch (e) { if (!loop.err) { loop.err = 1; console.error(e); emit('chip', 'Erreur : ' + e.message); } }
+    hud(now); watch(now);
+  } catch (e) { journal.log('error', { msg: e.message, stack: String(e.stack).split('\n').slice(0, 4).join(' | ') }); if (!loop.err) { loop.err = 1; console.error(e); emit('chip', 'Erreur : ' + e.message); } }
 }
 // ---------- open ----------
 $('files').onchange = async e => { try { await store.openFiles(e.target.files); } catch (err) { $('lmsg').textContent = err.message || String(err); } };
 if (!S.viewer) store.open().then(ok => { if (!ok) $('loader').hidden = false; }); // the video window gets everything from the editor (screens.js)
-addEventListener('pagehide', () => { if (!S.viewer) store.flush(); });
-window.__a360 = { S, seek, frame, controls, store, view, wizard }; // for the test harness and the console
+addEventListener('pagehide', () => { if (!S.viewer) store.flush(); journal.flush(true); });
+// ---------- the journal: a state line every second, the « moves alone » watchdog, flushes ----------
+let stT = 0, stSig = '', wf = null;
+function watch(now) {
+  if (S.viewer) return;
+  if (now - stT > 1000) { stT = now; const st = journal.state(), sg = JSON.stringify(st); if (sg !== stSig) { stSig = sg; journal.log('st', { ...st, playing: playing(), rate: vid.playbackRate, ax: controls.live.ax }); } }
+  // the frame changes while the video is paused, with no input (button, key, axis, mouse) for 1.5 s and the throttle idle
+  const f = frame();
+  if (!wf || f === wf.f || playing() || S.thr || now - controls.live.input < 1500 || now - mouseT < 1500) wf = { f, n: 0, t: now };
+  else if (++wf.n >= 3 && !wf.done) { wf.done = true; journal.anomaly('image avance toute seule', { from: wf.f, to: f, dt: Math.round(now - wf.t) }); emit('status', '⚠ l’image a bougé sans commande : noté dans le journal'); }
+  else wf.f = f;
+  journal.flush();
+}
+// ---------- no sleep while the editor is open (screen wake lock, taken again when the page comes back) ----------
+let wl = null;
+async function wake() {
+  if (!('wakeLock' in navigator) || document.visibilityState !== 'visible' || wl) return;
+  try { wl = await navigator.wakeLock.request('screen'); journal.log('wakeLock', { on: true }); wl.addEventListener('release', () => { wl = null; journal.log('wakeLock', { on: false }); }); }
+  catch (e) { journal.log('wakeLock', { on: false, err: e.message }); }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') wake(); });
+addEventListener('pointerdown', () => wake(), { capture: true }); // some browsers want a gesture first
+let mouseT = 0; addEventListener('pointermove', () => { mouseT = performance.now(); }, { capture: true }); addEventListener('wheel', () => { mouseT = performance.now(); }, { capture: true, passive: true });
+addEventListener('pointerdown', () => { mouseT = performance.now(); }, { capture: true });
+$('bugB').onclick = e => e.shiftKey ? journal.download() : journal.mark('bouton 🐞');
+window.__a360 = { S, seek, frame, controls, store, view, wizard, journal }; // for the test harness and the console

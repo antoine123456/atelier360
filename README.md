@@ -16,6 +16,13 @@ reprise, avec un **assistant « Refaire l'attribution »** (Réglages) : chaque 
 ou on l'appuie, l'éditeur enregistre l'axe / le bouton / la valeur du chapeau qui a vraiment bougé, et le sens. Aucun nom d'axe
 deviné : les dessins montrent l'index Chrome de chaque axe. Détails : `v2/UI-v2.md`. Suite : `v2/idee.md`.
 
+v2.08 (27/12) : **journal** pour traquer les derniers bugs : boutons, axes (valeur brute, repos appris, après zone morte), lectures / pauses / sauts
+de la vidéo avec qui les a demandés, état de la vue chaque seconde, erreurs ; envoyé toutes les 3 s à `serve_atelier.py` (POST /log →
+`output/atelier_<clip>/logs/AAAAMMJJ.jsonl`), les 3 000 dernières lignes gardées dans le navigateur. **B** ou 🐞 (Maj + clic : télécharger) note
+« bug ici » ; des gardes notent seules un axe poussé sans effet, une lecture partie seule (arrêtée), une image qui bouge sans commande.
+Manche Y : en petite planète / tunnel pendant un suivi il était bloqué (assiette fixée) ; le décalage vertical s'arrête au zénith / nadir
+(plus de décalage caché à rattraper) ; le repos n'est appris que sous 0,1. L'écran ne se met plus en veille (Wake Lock).
+
 v2.07 (27/12) : le zoom arrière s'arrête avant que l'image se retourne (plat 168°) ; **5** (et le pavé, la bascule) change la projection aussi en suivi, en relecture et en ressort ;
 **2** a un 4ᵉ mode « sensibilité » : flèches ↑ ↓ = sensibilité du manche (cap / assiette), → ← = du zoom, affichée dans le HUD ; zone morte du manche X / Y réduite (0,1 → 0,04).
 

@@ -8,6 +8,7 @@ import { trkCycle, trkSet } from './track.js';
 import { stickInput, nudge, libreToggle, aimLinkSet, following, baseFov } from './stick.js';
 import { recToggle, recAnswer, replayToggle, recStart, runNav, runHere, runDelete } from './rec.js';
 import { noteJump } from './notes.js';
+import { log, anomaly, mark } from './log.js';
 import BINDING from '../hotas-binding.json' with { type: 'json' };
 
 // raw controls of the HOTAS X in Chrome (Mac): b = button index, a = axis index, h = hat (axis 9 value)
@@ -22,7 +23,7 @@ export const DEF_INV = Object.fromEntries(Object.entries(REF).map(([id, c]) => [
 export const ACT_BT = { '': 'Rien', next: 'Image suivante', prev: 'Image précédente', fwd1: '+1 s', back1: '−1 s', hat: 'Flèches (selon le mode du 2)', hatMode: 'Flèches : mouvement / 1 s / image / sensibilité',
   libre: 'Vue libre ↔ vue ressort', aimLink: '⚫ Viseur suit la ◆ Cible', aimOpp: '⚫ Viseur opposé à la ◆ Cible', projCycle: 'Projection suivante', trk: 'Suivi suivant',
   play: 'Lecture / pause (vue au manche)', replay: 'Relire l’enregistrement / pause', recStart: 'Début de l’enregistrement (puis du précédent… puis de la séquence) + lecture', runNext: 'Fin de l’enregistrement (puis du suivant… puis de la séquence) + lecture', rec: 'Rec · arrêt → boucle', recKeep: 'Garder · maintenu 2 s : annuler la prise / supprimer le passage', skiLines: 'Lignes des skis', trkPrev: 'Suivi précédent', trkFree: 'Suivi libre', 'proj:flat': 'Projection : normale', 'proj:fish': 'Projection : fisheye', 'proj:planet': 'Projection : petite planète', 'proj:tunnel': 'Projection : tunnel',
-  hdgL: 'Tourner à gauche (maintenu)', hdgR: 'Tourner à droite (maintenu)', pitchU: 'Regarder plus haut (maintenu)', pitchD: 'Regarder plus bas (maintenu)', zoomIn: 'Zoomer (maintenu)', zoomOut: 'Dézoomer (maintenu)', level: 'Horizon à plat', noteNext: 'Annotation suivante', notePrev: 'Annotation précédente' };
+  hdgL: 'Tourner à gauche (maintenu)', hdgR: 'Tourner à droite (maintenu)', pitchU: 'Regarder plus haut (maintenu)', pitchD: 'Regarder plus bas (maintenu)', zoomIn: 'Zoomer (maintenu)', zoomOut: 'Dézoomer (maintenu)', level: 'Horizon à plat', noteNext: 'Annotation suivante', notePrev: 'Annotation précédente', bug: '🐞 Noter un bug dans le journal' };
 // v1 actions that v2 no longer has (keys, aim mode, scenes…): shown as such, they do nothing
 export const V1_GONE = { aim: 'Mode viser', key: 'Poser une clé', keyDel: 'Supprimer la clé', recDel: 'Supprimer l’enregistrement', follow: 'Suivre l’enregistrement', plan: 'Suivre le plan', center: 'Recentrer', sIn: 'Début de scène', sOut: 'Fin de scène', note: 'Note', esc: 'Échap', shift: 'Modificateur', other: 'Autre', scrub: 'Position dans le temps', aimX: 'Viseur ↔', aimY: 'Viseur ↕' };
 export const ACT_AX = { '': 'Rien', hdg: 'Cap', pitch: 'Assiette', roll: 'Roulis', fov: 'Zoom', proj: 'Projection', speed: 'Vitesse de lecture' };
@@ -111,6 +112,7 @@ export const sensTxt = () => `sens. manche ×${String(S.sens.xy).replace('.', ',
 const stepHold = { susp: false }; // a frame / second step pauses the throttle until it is moved again
 function step(n) { seek(frame() + n); stepHold.susp = true; thrPos = null; }
 export function act(a, ctx = {}) {
+  if (a) { log('act', { a, by: ctx.by }); live.input = performance.now(); }
   switch (a) {
     case 'next': return step(1); case 'prev': return step(-1);
     case 'fwd1': return step(Math.round(S.fps)); case 'back1': return step(-Math.round(S.fps));
@@ -128,6 +130,7 @@ export function act(a, ctx = {}) {
     case 'keep': return S.recAsk ? recAnswer(true) : emit('chip', 'Rien à garder : ⏎ / 12 servent après une prise');
     case 'cancel': return S.recAsk ? recAnswer(false) : null;
     case 'skiLines': S.skiLines = !S.skiLines; emit('chip', S.skiLines ? 'Lignes des skis' : 'Lignes des skis masquées'); return emit('mode');
+    case 'bug': return mark(ctx.by ? 'bouton ' + ctx.by : '');
     case 'noteNext': return noteJump(1); case 'notePrev': return noteJump(-1);
   }
   if (a?.startsWith('trk:')) return trkSet(a.slice(4) || null);
@@ -140,7 +143,7 @@ const pick = pads => { // the HOTAS whatever Chrome's mapping, else the pad the 
   return c.find(p => /hotas|thrustmaster|044f/i.test(p.id)) || (id && c.find(p => p.id === id)) || null; };
 export let fwdPad = null; export const setFwdPad = p => { fwdPad = { p, at: performance.now() }; };
 let prev = {}, T = 0, rep = {}, hold = {}, rest = {}, thr0 = null, thrOn = false, thrV0 = null, thrPos = null, thrPlay = false;
-export const live = { pad: null, ax: {}, hot: null, hotT: 0, npHot: null, npT: 0 }; // for the settings view
+export const live = { pad: null, ax: {}, hot: null, hotT: 0, npHot: null, npT: 0, input: 0 }; // for the settings view
 const CTR = new Set(['sx', 'sy', 'tw', 'rk']);
 export const REC_LONG = 2000;
 export function poll(now) {
@@ -149,19 +152,23 @@ export function poll(now) {
   const useFwd = !document.hasFocus() && fwdPad && now - fwdPad.at < 250; // the video window has the focus: it forwards the pad
   const p = useFwd ? fwdPad.p : pick(pads);
   live.pad = p;
+  if ((p?.id || null) !== padSeen) { padSeen = p?.id || null; log('padPick', { id: padSeen, fwd: useFwd, n: pads.filter(Boolean).length, mapping: p?.mapping, axes: p?.axes.length, sy: Object.fromEntries(['sx', 'sy', 'tw', 'thr', 'rk'].map(k => [k, HM[k]])) }); }
   if (!p) { S.devOn = false; prev = {}; return; }
-  if (!document.hasFocus() && !useFwd) { S.devOn = false; emit('status', 'HOTAS en pause : cliquez dans une fenêtre de l’éditeur'); return; } // Chrome freezes a pad's values in a window without the focus
+  if (!document.hasFocus() && !useFwd) { if (S.devOn) log('padPause', { reason: 'focus' }); S.devOn = false; emit('status', 'HOTAS en pause : cliquez dans une fenêtre de l’éditeur'); return; } // Chrome freezes a pad's values in a window without the focus
   S.devOn = true;
   const M = HM;
   const raw = id => { const [t, i, v] = M[id].bind || BIND[id]; if (t === 'b') return p.buttons[i]?.pressed ? 1 : 0; const x = p.axes[i] ?? 0; if (t === 'h') return Math.abs(x - v) < .08 ? 1 : 0; return x; };
   const ax = id => { // dead zone around the rest point the stick really comes back to (learnt near the centre only)
     let v = raw(id); if (Math.abs(v) > 1.01) return 0;
     const st = rest[id] ||= { v: 0, last: v, t: now };
-    if (Math.abs(v - st.last) > .03) { st.last = v; st.t = now; } else if (now - st.t > 1200 && Math.abs(v) < .2) st.v = v;
+    if (Math.abs(v - st.last) > .03) { st.last = v; st.t = now; }
+    else if (now - st.t > 1200 && Math.abs(v) < .1 && Math.abs(v - st.v) > .005) { log('rest', { id, from: st.v, to: v }); st.v = v; } // learnt only near the centre (0.2 learnt a held push as the rest)
     const dz = id === 'sx' || id === 'sy' ? .04 : .1; // stick X / Y: small dead zone around the learnt rest (0.1 felt like a dead angle)
     if (Math.abs(v) < dz) v = st.v;
     v -= st.v; const o = Math.abs(v) < dz ? 0 : Math.sign(v) * Math.min(1, (Math.abs(v) - dz) / (1 - dz));
-    live.ax[id] = { raw: raw(id), rest: st.v, dz, v: o }; return M[id].inv ? -o : o;
+    live.ax[id] = { raw: raw(id), rest: st.v, dz, v: o };
+    const L = axLog[id] ||= { raw: 9, t: 0 }, rw = raw(id); if (Math.abs(L.raw - rw) > .02 && now - L.t > 100) { L.raw = rw; L.t = now; log('ax', { id, raw: rw, rest: st.v, v: o, act: M[id].act, inv: M[id].inv }); live.input = now; }
+    return M[id].inv ? -o : o;
   };
   const cur = {}; for (const id in BIND) if (BIND[id][0] !== 'a') cur[id] = raw(id);
   const was = prev; prev = cur;
@@ -179,12 +186,13 @@ export function poll(now) {
     if (a === 'hdgL') h -= 1; else if (a === 'hdgR') h += 1; else if (a === 'pitchU') pt += 1; else if (a === 'pitchD') pt -= 1; else if (a === 'zoomIn') z -= 1; else if (a === 'zoomOut') z += 1;
   }
   stickInput(dt, h * S.sens.xy, pt * S.sens.xy, z * S.sens.z);
+  axWatch(now, M);
   throttle(now, dt, M.thr.act === 'speed' ? raw('thr') * (M.thr.inv ? -1 : 1) : null);
   // buttons
   for (const id in cur) {
     let a = M[id].act; if (a === 'hat') a = HAT[S.hat][1][id];
     const on = cur[id], hit = on && !was[id];
-    if (hit) { live.hot = id; live.hotT = now; }
+    if (hit) { live.hot = id; live.hotT = now; live.input = now; log('btn', { id, on: 1, a }); } else if (!on && was[id]) log('btn', { id, on: 0, a });
     if (!a || /^(hdg[LR]|pitch[UD]|zoom(In|Out))$/.test(a) || V1_GONE[a]) continue;
     if (a === 'recKeep') { // 12: short press keeps the take, held 2 s cancels it (only while « Garder ? » is asked)
       if (hit) { hold[id] = now; hold.run = null; }
@@ -201,10 +209,26 @@ export function poll(now) {
       else if (rep[id] != null && now > rep[id] && !seeking()) { act(a); rep[id] = now + 1000 / 15; }
       continue;
     }
-    if (hit) act(a);
+    if (hit) act(a, { by: NAME[id] });
   }
 }
 const emitView = v => fvSet(v);
+let padSeen, axLog = {}, axW = {};
+// watchdog: a stick axis held off its rest for 0.4 s while the view does not move along it → an « anomaly » line, once per push
+let vPrev = null;
+function axWatch(now, M) { // S.fvs here = the view drawn last frame (follow() ran after the previous poll)
+  const v0 = vPrev || S.fvs; vPrev = { ...S.fvs };
+  for (const id of ['sx', 'sy']) {
+    const a = M[id].act, L = live.ax[id]; if (!L || (a !== 'hdg' && a !== 'pitch')) continue;
+    const w = axW[id] ||= { t: 0, moved: 0, done: false };
+    if (Math.abs(L.v) < .25) { w.t = 0; w.moved = 0; w.done = false; continue; }
+    if (!w.t) { w.t = now; w.moved = 0; }
+    w.moved += Math.abs(a === 'hdg' ? ((S.fvs.hdg - v0.hdg + 540) % 360) - 180 : S.fvs.pitch - v0.pitch);
+    if (!w.done && now - w.t > 400) { w.done = true; if (w.moved < .5) {
+      anomaly('axe sans effet', { id, act: a, raw: L.raw, rest: L.rest, v: L.v, inv: M[id].inv, moved: w.moved, pitchLimit: Math.abs(S.fvs.pitch) > 89 });
+      emit('status', `⚠ manche ${NAME[id]} poussé sans effet sur la vue : noté dans le journal`); } }
+  }
+}
 function throttle(now, dt, v) { // throttle: forward plays forward, back plays backward, the middle (±20 %) stops; waits until it is moved once
   if (v == null) return;
   v = -v; live.ax.thr = { raw: -v, rest: 0, dz: .2, v: S.thr ? 1 : 0 };
@@ -237,7 +261,7 @@ export function key(e) {
     if (np) act(np); return true; }
   const k = e.key, sh = e.shiftKey;
   const A = { ' ': 'play', ArrowRight: sh ? 'fwd1' : 'next', ArrowLeft: sh ? 'back1' : 'prev', Enter: 'keep', Backspace: 'cancel', r: 'rec', R: 'rec', p: 'projCycle', P: 'projCycle',
-    s: 'trk', S: 'trk', l: 'libre', L: 'libre', g: 'skiLines', G: 'skiLines', e: 'replay', E: 'replay', Home: 'recStart', End: 'runNext' }[k];
+    b: 'bug', B: 'bug', s: 'trk', S: 'trk', l: 'libre', L: 'libre', g: 'skiLines', G: 'skiLines', e: 'replay', E: 'replay', Home: 'recStart', End: 'runNext' }[k];
   if (A) { e.preventDefault(); act(A); return true; }
   if (k === 'ArrowUp' || k === 'ArrowDown') { e.preventDefault(); nudge(0, k === 'ArrowUp' ? 3 : -3); return true; }
   return false;

@@ -22,7 +22,10 @@ export function follow(f) { // every screen frame: the view = what it follows + 
   const b = base(f); if (!b) return;
   const P = S.proj, d = P ? P.d : b.d ?? S.fvs.d, f0 = P ? P.fov : b.fov, hi = fovMax(d);
   S.zoom = clamp(S.zoom, Math.log(20 / f0), Math.log(hi / f0)); // the zoom offset stops at the limits (no hidden zoom to unwind)
-  fvSet({ hdg: wrap(b.hdg + S.look[0]), pitch: P?.pitch != null ? P.pitch : clamp(b.pitch + S.look[1], -90, 90), roll: b.roll ?? S.fvs.roll, fov: f0 * Math.exp(S.zoom), d });
+  // the vertical offset stops at the zenith / nadir too: no hidden offset that the stick must unwind before the view moves again
+  // (planet / tunnel while following: the stick Y moves around the projection's pitch, which used to be locked)
+  const p0 = P?.pitch != null ? P.pitch : b.pitch; S.look[1] = clamp(S.look[1], -90 - p0, 90 - p0);
+  fvSet({ hdg: wrap(b.hdg + S.look[0]), pitch: clamp(p0 + S.look[1], -90, 90), roll: b.roll ?? S.fvs.roll, fov: f0 * Math.exp(S.zoom), d });
 }
 export function resetOffsets() { S.look = [0, 0]; S.zoom = 0; S.anch = [0, 0, 0]; fovBase = S.fvs.fov; if (!S.libre) anchView = { ...S.fvs }; }
 export function stickInput(dt, h, p, z) { // deflections −1..1 (summed over the devices)

@@ -76,5 +76,11 @@ export function exportFile() {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(doc(), null, 1)], { type: 'application/json' }));
   a.download = `atelier360_${S.CLIP}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); flush(true);
 }
+// the journal (log.js) → POST /log on the Mac's server (output/atelier_<clip>/logs/); without a server it stays in this browser
+export async function sendLog(o) {
+  if (!srv || (NOSAVE && !P.has('log'))) return true;
+  const r = await fetch((base || LOCAL) + 'log', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(o) });
+  return (await r.json()).ok === true;
+}
 // first load: remember what the file held, so opening it does not count as a change
 export function markClean() { last = JSON.stringify({ ...doc(), saved: 0 }); }
