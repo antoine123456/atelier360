@@ -7,6 +7,33 @@ la cible se déplace sur la sphère et la vue la suit (« suivre la cible »).
 
 **En ligne : https://antoine123456.github.io/atelier360/**
 
+**Nouvelle version (peau neuve) : https://antoine123456.github.io/atelier360/v2/** — à essayer avant qu'elle remplace celle-ci.
+
+## Version 2 (`v2/`)
+
+Réécriture complète, en petits modules (`v2/js/` : `store` fichiers et enregistrement, `view` vue WebGL, `video`, `controls` HOTAS + pavé + clavier,
+`stick` vue libre / ressort, `track` suivis 🎯, `rec` Rec / boucle / relecture, `timeline`, `notes` annotations, `instruments`, `screens` deux écrans,
+`settings` réglages des manettes). Thème clair / sombre automatique (celui du système).
+
+- **Une seule vidéo** : la vue d'édition (le 360 stabilisé et remis à niveau). Plus de Plan v1 / 360 brut à l'écran, plus de flèches sur les vidéos,
+  plus de clés à poser ni d'itérations ; les clés, scènes et notes déjà dans les fichiers sont gardées telles quelles (le rendu s'en sert toujours).
+- **Barre du haut** : v2.01, clip, ⚫ Viseur, projection et champ, vue libre / ressort, **REC** (point rouge + durée) puis la question
+  « Garder la prise ? » (12 court / ⏎ garder · 12 maintenu 2 s avec barre de progression / ⌫ annuler · 11 continuer depuis la fin).
+- **Pastilles discrètes** dans les coins de la vidéo : image et temps, suivi, mode des flèches, gaz / lecture ; les changements de mode passent en bref au centre.
+- **Instruments** (horizon, cap, caméra, forces G) de la vue éditée, masquables (bouton ou I).
+- **Timeline** : temps, mouvement, enregistrement (clic sur la bande verte = sélectionner le passage : Relire / Supprimer… avec confirmation), annotations.
+- **Annotations** (« + Annoter ici », N, ou double-clic sur la ligne Annotations) : Instruction, Coupe (img a → b), Transition, Texte ; glisser pour déplacer.
+  Enregistrées dans `notes` : `{target:'timeline', kind: instruction|cut|transition|text, frame, frame2?, text}` ; `render_atelier.py` les liste.
+- **Deux écrans** : « 2 écrans » ouvre la vidéo seule dans une fenêtre (sur l'autre écran si Chrome le permet) ; cet écran-ci garde la ligne d'état,
+  les instruments, les annotations, le schéma du HOTAS et du pavé avec leurs actions, et la timeline.
+- **Réglages** : le HOTAS et le pavé numérique, une liste d'actions par commande, « inverser » pour les axes, et un petit rectangle par axe qui montre
+  l'entrée en direct (zone morte grise autour du point de repos, trait vert quand l'axe agit). Gardé dans ce navigateur (`atelier360v2:hotas`, `atelier360v2:numpad`).
+- **Gâchette** : un appui = une image, maintenu = répète ; relâcher arrête toujours. Un pas image met les gaz en pause jusqu'à ce qu'on les bouge ;
+  cran d'arrêt des gaz ±20 %. Les gaz en avant lisent la vidéo à cette vitesse (fluide), en arrière image par image.
+- Enregistrement : même fichier qu'avant (`atelier360_<clip>.json` via le serveur du Mac, versions datées), `editor: "v2.01 <build>"`.
+- Clavier : Espace lecture · ← → image (Maj : 1 s) · ↑ ↓ assiette · ⏎ garder · ⌫ annuler · R Rec · E relire · Début = début de l'enregistrement ·
+  P projection · S suivi · L libre / ressort · G lignes des skis · N annoter · I instruments · Suppr = supprimer le passage sélectionné.
+
 Page autonome, sans serveur ni compte : rien n'est envoyé, tout reste dans le navigateur (localStorage).
 
 ## Utilisation
