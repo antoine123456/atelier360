@@ -16,6 +16,8 @@ reprise, avec un **assistant « Refaire l'attribution »** (Réglages) : chaque 
 ou on l'appuie, l'éditeur enregistre l'axe / le bouton / la valeur du chapeau qui a vraiment bougé, et le sens. Aucun nom d'axe
 deviné : les dessins montrent l'index Chrome de chaque axe. Détails : `v2/UI-v2.md`. Suite : `v2/idee.md`.
 
+v2.12 (28/12) : le HUD affiche l'image sur le total et ce qui reste (« img 430 / 491 · reste 61 »).
+
 v2.11 (28/12) : la **relecture joue exactement l'enregistrement** : direction, horizon, zoom et projection de chaque image telles qu'enregistrées
 (plus de lissage σ 0,2 s, qui arrondissait les changements de zoom / projection ; le rendu `camera_solve.py` fait pareil, `CAM_SMOOTH=0,2` pour lisser),
 Viseur au centre, sans décalage du manche ni projection par-dessus (manche, 5, molette ignorés pendant la relecture). Pastille en haut à gauche :

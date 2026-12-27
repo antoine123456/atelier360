@@ -37,7 +37,7 @@ const projLbl = () => `${view.PROJN[view.projName()]} ${Math.round(S.fvs.fov)}°
 function hud(now) {
   if (S.viewer) return;
   const f = frame(), set = (id, t) => { const e = $(id); if (e.textContent !== t) e.textContent = t; };
-  set('chTc', `img ${f} · ${fmt(f)}` + (S.recLoop ? ` · boucle ${S.recLoop.a} → ${S.recLoop.b}` : ''));
+  set('chTc', `img ${f + 1} / ${S.N} · reste ${S.N - 1 - f} · ${fmt(f)}` + (S.recLoop ? ` · boucle ${S.recLoop.a} → ${S.recLoop.b}` : ''));
   set('chTrkT', S.trk ? `Suivi : ${TRKN[S.trk]}` : 'Suivi : libre'); $('chTrk').classList.toggle('off', !S.trk);
   set('chHat', controls.HAT[S.hat][0] + (S.hat === 'sens' ? ' · ↑ ↓ manche · → ← zoom' : '')); set('chSens', controls.sensTxt()); $('chSens').classList.toggle('on', S.hat === 'sens');
   set('chThr', S.thr ? `gaz ${S.thr > 0 ? '▶' : '◀'} ×${Math.abs(S.thr).toFixed(1).replace('.', ',')}` : playing() ? `▶ lecture ×${vid.playbackRate.toFixed(1).replace('.', ',')}` : 'gaz ■ arrêt');
