@@ -146,6 +146,17 @@ export let fwdPad = null; let fwdLatch = []; // a press that comes and goes betw
 export const setFwdPad = p => { fwdPad = { p, at: performance.now() }; p.buttons.forEach((b, i) => { if (b.pressed) fwdLatch[i] = true; }); };
 const FWD_FRESH = 800; // ms: the video window's pad is still the one in use (250 dropped it at every hiccup: « HOTAS en pause »)
 let prev = {}, T = 0, rep = {}, hold = {}, rest = {}, thr0 = null, thrOn = false, thrV0 = null, thrPos = null, thrPlay = false;
+// v2.23: on-screen HOTAS buttons (« lorsque la manette n'est pas connectée ») — a pressed on-screen button is a pressed button of
+// a virtual pad read through the same mapping, so every behaviour (12 held 2 s, 6 held, trigger repeat, hat by mode) is the HOTAS's
+export const vpad = { on: {} };
+export const realPad = () => { let pads = []; try { pads = [...(navigator.getGamepads?.() || [])]; } catch {} return pick(pads); };
+function vPad() {
+  const b = Array.from({ length: 16 }, () => ({ pressed: false, value: 0 })), ax = Array(10).fill(0);
+  for (const id in BIND) { const bd = HM[id].bind || BIND[id];
+    if (bd[0] === 'b' && vpad.on[id]) b[bd[1]] = { pressed: true, value: 1 };
+    else if (bd[0] === 'h') { if (ax[bd[1]] === 0) ax[bd[1]] = 3; if (vpad.on[id]) ax[bd[1]] = bd[2]; } } // hat: 3 = neutral (no direction within .08)
+  return { id: 'Boutons à l’écran', virtual: true, connected: true, mapping: '', buttons: b, axes: ax };
+}
 export const live = { pad: null, ax: {}, hot: null, hotT: 0, npHot: null, npT: 0, input: 0 }; // for the settings view
 const CTR = new Set(['sx', 'sy', 'tw', 'rk']);
 export const REC_LONG = 2000, TRK_LONG = 600;
@@ -153,7 +164,7 @@ export function poll(now) {
   const dt = Math.min(.05, (now - T) / 1000 || 0); T = now;
   let pads = []; try { pads = [...(navigator.getGamepads?.() || [])]; } catch {}
   const useFwd = !document.hasFocus() && fwdPad && now - fwdPad.at < FWD_FRESH; // the video window has the focus: it forwards the pad
-  let p = useFwd ? fwdPad.p : pick(pads);
+  let p = useFwd ? fwdPad.p : pick(pads) || vPad();
   if (useFwd) p = { ...p, buttons: p.buttons.map((b, i) => fwdLatch[i] && !b.pressed ? { pressed: true, value: 1 } : b) }; // released since: seen once, up next poll
   fwdLatch = [];
   live.pad = p;

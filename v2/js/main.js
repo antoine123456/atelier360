@@ -16,6 +16,7 @@ import * as settings from './settings.js';
 import * as wizard from './wizard.js';
 import * as store from './store.js';
 import * as journal from './log.js';
+import * as vbtn from './vbtn.js';
 
 for (const e of document.querySelectorAll('.ver')) { e.textContent = VERSION; e.title = 'build ' + BUILD; }
 journal.setFrameFn(() => S.D ? frame() : -1); journal.setSink(o => store.sendLog(o));
@@ -25,7 +26,7 @@ view.init($('fv'), $('fvo'));
 // no longer matches its stabilising rotation (the preview shakes)
 vid.style.cssText = 'position:fixed;left:0;bottom:0;width:64px;height:36px;opacity:.01;pointer-events:none;z-index:-1';
 document.body.append(vid);
-notes.init(); timeline.init(); settings.init(); wizard.init();
+notes.init(); timeline.init(); settings.init(); wizard.init(); vbtn.init();
 
 // ---------- HUD ----------
 let toastT = 0, chipT = 0;
@@ -58,7 +59,7 @@ function hud(now) {
   if (R.innerHTML !== rh) R.innerHTML = rh; R.hidden = !rh; R.classList.toggle('live', S.rec);
   set('chRecV', rv); RV.hidden = !(rv && (S.dual || S.holdRun));
   // status line (and the two-screen state line)
-  const parts = [S.devOn ? 'HOTAS connecté' : controls.live.pad ? 'HOTAS en pause (focus)' : 'HOTAS non détecté', controls.HAT[S.hat][0], S.trk ? `Suivi : ${TRKN[S.trk]}` : 'Suivi : libre', S.libre ? 'Vue libre' : 'Vue ressort', `enregistré ${(recFrames().length / S.fps).toFixed(1).replace('.', ',')} s`];
+  const parts = [S.devOn ? (controls.live.pad?.virtual ? 'Boutons HOTAS à l’écran' : 'HOTAS connecté') : controls.live.pad ? 'HOTAS en pause (focus)' : 'HOTAS non détecté', controls.HAT[S.hat][0], S.trk ? `Suivi : ${TRKN[S.trk]}` : 'Suivi : libre', S.libre ? 'Vue libre' : 'Vue ressort', `enregistré ${(recFrames().length / S.fps).toFixed(1).replace('.', ',')} s`];
   set('status', parts.join(' · ') + (statusMsg && now - statusT < 8000 ? ' · ' + statusMsg : ''));
   if (S.dual) { const st = [`img ${f} · ${fmt(f)}`, S.rec ? '● REC' : S.recAsk ? 'Garder la prise ?' : S.recLoop ? `Boucle de la prise ${S.recLoop.a} → ${S.recLoop.b}` : S.replay ? 'Relecture' : playing() ? 'Lecture' : 'Pause', ...parts.slice(1, 4), $('chThr').textContent];
     const h = '<span class="lab">État</span>' + st.map(s => `<span>${s}</span>`).join(''); if ($('state').innerHTML !== h) $('state').innerHTML = h; }

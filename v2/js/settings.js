@@ -12,7 +12,7 @@ const SHORT = { '': 'Rien', next: 'Image suivante', prev: 'Image précédente', 
   'proj:flat': 'Normale', 'proj:fish': 'Fisheye', 'proj:planet': 'Petite planète', 'proj:tunnel': 'Tunnel', hdgL: 'Tourner ←', hdgR: 'Tourner →', pitchU: 'Regarder ↑',
   pitchD: 'Regarder ↓', zoomIn: 'Zoomer', zoomOut: 'Dézoomer', level: 'Horizon à plat', noteNext: 'Annotation suiv.', notePrev: 'Annotation préc.',
   hdg: 'Cap', pitch: 'Assiette', roll: 'Roulis', fov: 'Zoom', proj: 'Projection', speed: 'Vitesse de lecture' };
-const short = a => SHORT[a] ?? (V1_GONE[a] ? `(v1) ${V1_GONE[a]}` : a);
+export const short = a => SHORT[a] ?? (V1_GONE[a] ? `(v1) ${V1_GONE[a]}` : a);
 const opts = (O, cur) => (cur && !(cur in O) ? `<option value="${esc(cur)}" selected>${esc(V1_GONE[cur] ? `(v1) ${V1_GONE[cur]} — absent de la v2, sans effet` : cur)}</option>` : '') +
   Object.entries(O).map(([v, t]) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(t)}</option>`).join('');
 
