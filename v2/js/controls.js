@@ -286,10 +286,13 @@ function throttle(now, dt, v) { // throttle: forward plays forward, back plays b
 // (mouvement turns / looks, ± 1 s, ± 1 image, sensibilité) — they always stepped the image before. Shift + ← → = ± 1 s.
 export const kbd = {};
 // the keyboard's own keys (v2.27: written on the on-screen buttons that do the same)
-export const KB = { ' ': 'play', Enter: 'keep', Backspace: 'cancel', r: 'rec', p: 'projCycle', b: 'bug', s: 'trk', l: 'libre', g: 'skiLines', e: 'runPlay', Escape: 'esc', Home: 'recStart', End: 'runNext', Tab: 'hatMode' }; // v2.28: Tab = arrows mode, like 2
+export const KB = { Backspace: 'cancel', b: 'bug', s: 'trk', g: 'skiLines', Escape: 'esc', Home: 'recStart', End: 'runNext' };
+// v2.29: the user's keys for the HOTAS buttons (28/12) — a key held = that button held (same long presses, repeats, arrows' mode)
+export const KBTN = { a: 'trig', Tab: 'b2', l: 'b3', e: 'b4', p: 'b5', x: 'b6', w: 'b7', d: 'b8', ' ': 'se', q: 'st', r: 'b11', Enter: 'b12' };
+const kk = k => k.length === 1 ? k.toLowerCase() : k;
 export const KBN = { ' ': 'Espace', Enter: '⏎', Backspace: '⌫', Escape: 'Échap', Home: 'fn ←', End: 'fn →', Tab: 'Tab', ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓' };
 const ARW = { ArrowLeft: 'hatL', ArrowRight: 'hatR', ArrowUp: 'hatU', ArrowDown: 'hatD' };
-export function keyUp(e) { const id = ARW[e.key]; if (id) kbd[id] = false; }
+export function keyUp(e) { if (e.target?.matches?.('input,select,textarea')) return; const id = ARW[e.key] || KBTN[kk(e.key)]; if (id) { kbd[id] = false; e.preventDefault(); } }
 export const keysOff = () => { for (const id in kbd) kbd[id] = false; };
 let last0 = 0;
 export function key(e) {
@@ -303,7 +306,8 @@ export function key(e) {
   const k = e.key, sh = e.shiftKey;
   if (ARW[k] && !sh) { e.preventDefault(); kbd[ARW[k]] = true; return true; }
   if (sh && (k === 'ArrowRight' || k === 'ArrowLeft')) { e.preventDefault(); act(k === 'ArrowRight' ? 'fwd1' : 'back1'); return true; }
-  const A = KB[k.length === 1 ? k.toLowerCase() : k];
+  if (KBTN[kk(k)] && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); kbd[KBTN[kk(k)]] = true; return true; }
+  const A = KB[kk(k)];
   if (A) { e.preventDefault(); act(A); return true; }
   if (k === 'ArrowUp' || k === 'ArrowDown') { e.preventDefault(); nudge(0, k === 'ArrowUp' ? 3 : -3); return true; }
   return false;

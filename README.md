@@ -28,6 +28,8 @@ v2.27 (28/12) : la **touche du clavier** qui fait la même chose est écrite sou
 
 v2.28 (28/12) : **Tab** fait tourner le mode des flèches (mouvement → ± 1 s → ± 1 image → sensibilité), comme le bouton 2.
 
+v2.29 (28/12) : **le clavier fait les boutons du HOTAS** (tenus comme eux : gâchette répétée, 6 tenu, 12 tenu 2 s) : A 1 · Tab 2 · L 3 · E 4 · P 5 · X 6 · W 7 · D 8 · Espace SE · Q ST · R 11 · ⏎ 12 ; ← ↑ ↓ → les flèches selon leur mode ; ⇧ ← → ± 1 s. La touche est écrite sous chaque bouton à l'écran.
+
 v2.22 (28/12) : **vue ressort + image suivante** (gâchette, flèches, ←/→) : la vue du moment devient le nouveau centre du ressort ; le manche ne compte plus tant qu'il n'est pas revenu au neutre (la vue reste en place quand on le lâche), puis repart de là. **Changement de projection** (bouton 5) sans saut de direction : fondu de 0,4 s au lieu d'une coupe nette, en relecture comme au rendu.
 
 v2.21 (28/12) : **7 (⚫ Viseur suit la ◆ Cible) marche dans toutes les projections** : en petite planète / tunnel la vue gardait la hauteur fixe (nadir / zénith) et ne faisait que tourner vers la Cible ; maintenant la Cible est au centre. Si le manche a écarté la vue de la Cible (vue libre), **7** la remet d'abord sur la Cible, un nouvel appui libère (pareil pour 4).

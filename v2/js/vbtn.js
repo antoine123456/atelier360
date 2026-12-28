@@ -4,7 +4,7 @@
 // A button held on screen = that HOTAS button held (controls.vpad): same actions, same long presses, same repeats.
 import { S, on } from './state.js';
 import { $, esc } from './util.js';
-import { NAME, HAT, mapping, vpad, realPad, setHat, KB, KBN, npMapping, NP_KEYS } from './controls.js';
+import { NAME, HAT, mapping, vpad, realPad, setHat, KB, KBN, KBTN, npMapping, NP_KEYS } from './controls.js';
 import { short } from './settings.js';
 
 const LS = 'atelier360v2:instMode';
@@ -23,7 +23,8 @@ const act = id => { const M = mapping(); let a = M[id]?.act ?? ''; if (a === 'ha
 const label = id => { const a = act(id); return TINY[a] ?? short(a); };
 // v2.27: the keyboard key that does the same, in the button's corner (arrows: the keyboard arrows are the hat)
 const HATK = { hatL: '←', hatU: '↑', hatD: '↓', hatR: '→' };
-const keyOf = id => { if (HATK[id]) return HATK[id]; let a = mapping()[id]?.act; if (a === 'hat') a = HAT[S.hat][1][id];
+const keyOf = id => { if (HATK[id]) return HATK[id];
+  const kb = Object.keys(KBTN).find(k => KBTN[k] === id); if (kb) return KBN[kb] || kb.toUpperCase(); let a = mapping()[id]?.act; if (a === 'hat') a = HAT[S.hat][1][id];
   const k = Object.keys(KB).find(k => KB[k] === a) || (a === 'fwd1' ? '⇧ →' : a === 'back1' ? '⇧ ←' : a === 'recKeep' ? 'Enter' : null);
   if (k) return k === 'Enter' ? '⏎' : KBN[k] || k.toUpperCase();
   const np = a && Object.entries(npMapping()).find(([, v]) => v === a); return np ? 'pavé ' + NP_KEYS[np[0]] : ''; };
