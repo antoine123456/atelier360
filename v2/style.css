@@ -107,7 +107,7 @@ body.dual .pad.np{grid-column:3}
 
 /* the video window (?ecran=vue) */
 body.viewer #top,body.viewer #side,body.viewer #tl,body.viewer .status{display:none}
-body.viewer .chips.tl::before{content:'v2.29';background:rgba(255,122,47,.9);color:#fff;font:700 12px/1 Inter;padding:6px 8px;border-radius:6px}
+body.viewer .chips.tl::before{content:'v2.30';background:rgba(255,122,47,.9);color:#fff;font:700 12px/1 Inter;padding:6px 8px;border-radius:6px}
 #viewInfo{display:none}body.viewer #viewInfo{display:inline-flex}
 
 /* settings */
@@ -167,3 +167,7 @@ body.mouseLook #fv{cursor:none}
 #vbtn .hats button{height:30px;border-radius:0;font-size:11px;margin-left:-1px}#vbtn .hats button:first-child{border-radius:6px 0 0 6px;margin-left:0}#vbtn .hats button:last-child{border-radius:0 6px 6px 0}
 #vbtn .hats button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
 #chHat{cursor:pointer;pointer-events:auto}
+
+/* v2.30: signature, bottom right */
+.sig{position:fixed;right:14px;bottom:4px;z-index:50;pointer-events:none;font:italic 400 22px/1 'Snell Roundhand','Apple Chancery','Brush Script MT','Segoe Script',cursive;color:var(--acc);opacity:.85;letter-spacing:.2px;text-shadow:0 1px 0 rgba(255,255,255,.6)}
+body.viewer .sig{display:none}
