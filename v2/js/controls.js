@@ -286,8 +286,8 @@ function throttle(now, dt, v) { // throttle: forward plays forward, back plays b
 // (mouvement turns / looks, ± 1 s, ± 1 image, sensibilité) — they always stepped the image before. Shift + ← → = ± 1 s.
 export const kbd = {};
 // the keyboard's own keys (v2.27: written on the on-screen buttons that do the same)
-export const KB = { ' ': 'play', Enter: 'keep', Backspace: 'cancel', r: 'rec', p: 'projCycle', b: 'bug', s: 'trk', l: 'libre', g: 'skiLines', e: 'runPlay', Escape: 'esc', Home: 'recStart', End: 'runNext' };
-export const KBN = { ' ': 'Espace', Enter: '⏎', Backspace: '⌫', Escape: 'Échap', Home: 'fn ←', End: 'fn →', ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓' };
+export const KB = { ' ': 'play', Enter: 'keep', Backspace: 'cancel', r: 'rec', p: 'projCycle', b: 'bug', s: 'trk', l: 'libre', g: 'skiLines', e: 'runPlay', Escape: 'esc', Home: 'recStart', End: 'runNext', Tab: 'hatMode' }; // v2.28: Tab = arrows mode, like 2
+export const KBN = { ' ': 'Espace', Enter: '⏎', Backspace: '⌫', Escape: 'Échap', Home: 'fn ←', End: 'fn →', Tab: 'Tab', ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓' };
 const ARW = { ArrowLeft: 'hatL', ArrowRight: 'hatR', ArrowUp: 'hatU', ArrowDown: 'hatD' };
 export function keyUp(e) { const id = ARW[e.key]; if (id) kbd[id] = false; }
 export const keysOff = () => { for (const id in kbd) kbd[id] = false; };
