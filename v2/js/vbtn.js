@@ -4,7 +4,7 @@
 // A button held on screen = that HOTAS button held (controls.vpad): same actions, same long presses, same repeats.
 import { S, on } from './state.js';
 import { $, esc } from './util.js';
-import { NAME, HAT, mapping, vpad, realPad } from './controls.js';
+import { NAME, HAT, mapping, vpad, realPad, setHat } from './controls.js';
 import { short } from './settings.js';
 
 const LS = 'atelier360v2:instMode';
@@ -14,7 +14,9 @@ const THROT = [['b5', '5'], ['b6', '6'], ['b7', '7'], ['b8', '8'], ['se', 'SE'],
 const TINY = { next: 'image +1', prev: 'image −1', fwd1: '+1 s', back1: '−1 s', noteNext: 'annot. suiv.', notePrev: 'annot. préc.', hatMode: 'mode flèches',
   libre: 'libre / ressort', aimOpp: '⚫ opposé ◆', aimLink: '⚫ suit ◆', projCycle: 'projection', trk: 'suivi · tenu : aucun', runNext: 'fin ⏭',
   recStart: 'début ⏮', play: 'lecture', rec: '● Rec', recKeep: 'garder · tenu : annuler', hdgL: 'tourner ←', hdgR: 'tourner →', pitchU: 'regarder ↑',
-  pitchD: 'regarder ↓', zoomIn: 'zoom +', zoomOut: 'zoom −', skiLines: 'lignes skis', level: 'horizon' };
+  pitchD: 'regarder ↓', sensXYUp: 'manche +', sensXYDn: 'manche −', sensZUp: 'zoom sens. +', sensZDn: 'zoom sens. −', zoomIn: 'zoom +', zoomOut: 'zoom −', skiLines: 'lignes skis', level: 'horizon' };
+// v2.25: « Flèches » switch under the stick (the function of ← ↑ ↓ →, as button 2 cycles it)
+const HATS = [['move', 'mouvement'], ['sec', '± 1 s'], ['frame', '± 1 image'], ['sens', 'sensibilité']];
 let mode = null, shown = null;
 const choice = () => { try { return localStorage.getItem(LS); } catch { return null; } };
 const act = id => { const M = mapping(); let a = M[id]?.act ?? ''; if (a === 'hat') a = HAT[S.hat][1][id]; return a || ''; };
@@ -25,10 +27,13 @@ function btn([id, k]) {
 }
 function render() {
   const box = $('vbtn');
-  box.innerHTML = `<div class="grp"><span class="lab">Manche</span><div class="grid">${STICK.map(btn).join('')}</div></div>` +
+  box.innerHTML = `<div class="grp"><span class="lab">Manche</span><div class="grid">${STICK.map(btn).join('')}</div>` +
+    `<span class="lab">Flèches ← ↑ ↓ →</span><div class="hats" role="group" aria-label="Fonction des flèches">${HATS.map(([h, t]) =>
+      `<button type="button" data-hat="${h}" title="${esc(HAT[h][0])}" aria-pressed="false">${esc(t)}</button>`).join('')}</div></div>` +
     `<div class="grp"><span class="lab">Manette des gaz</span><div class="grid">${THROT.map(btn).join('')}</div></div>`;
 }
-function relabel() { for (const b of $('vbtn').querySelectorAll('button[data-v]')) { const t = label(b.dataset.v), s = b.querySelector('span'); if (s.textContent !== t) s.textContent = t; } }
+function hatOn() { for (const b of $('vbtn').querySelectorAll('button[data-hat]')) { const o = b.dataset.hat === S.hat; b.classList.toggle('on', o); b.setAttribute('aria-pressed', o); } }
+function relabel() { hatOn(); for (const b of $('vbtn').querySelectorAll('button[data-v]')) { const t = label(b.dataset.v), s = b.querySelector('span'); if (s.textContent !== t) s.textContent = t; } }
 function apply() {
   const want = choice() || (realPad() ? 'inst' : 'btn');
   if (want === shown) return; shown = want;
@@ -41,6 +46,7 @@ const release = id => { if (vpad.on[id]) { vpad.on[id] = false; $('vbtn').queryS
 export function init() {
   render();
   const box = $('vbtn');
+  box.addEventListener('click', e => { const h = e.target.closest('button[data-hat]'); if (h) { setHat(h.dataset.hat); relabel(); } });
   box.addEventListener('pointerdown', e => { const b = e.target.closest('button[data-v]'); if (!b) return; e.preventDefault();
     b.setPointerCapture(e.pointerId); vpad.on[b.dataset.v] = true; b.classList.add('down'); });
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) box.addEventListener(ev, e => { const b = e.target.closest?.('button[data-v]'); if (b) release(b.dataset.v); });

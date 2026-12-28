@@ -111,13 +111,15 @@ export const sensTxt = () => `sens. manche ×${String(S.sens.xy).replace('.', ',
 // ---------- actions ----------
 const stepHold = { susp: false }; // a frame / second step pauses the throttle until it is moved again
 function step(n) { ressortHere(); seek(frame() + n); stepHold.susp = true; thrPos = null; }
+// v2.25: the arrows' function set directly (on-screen « Flèches » switch), same as cycling with 2
+export function setHat(h) { if (!HAT[h]) return; S.hat = h; try { localStorage.setItem('atelier360v2:hat', S.hat); } catch {} emit('chip', HAT[S.hat][0]); emit('mode'); }
 export function act(a, ctx = {}) {
   if (a) { log('act', { a, by: ctx.by }); live.input = performance.now(); }
   switch (a) {
     case 'next': return step(1); case 'prev': return step(-1);
     case 'fwd1': return step(Math.round(S.fps)); case 'back1': return step(-Math.round(S.fps));
     case 'sensXYUp': case 'sensXYDn': case 'sensZUp': case 'sensZDn': return sensStep(a);
-    case 'hatMode': { const o = ['move', 'sec', 'frame', 'sens']; S.hat = o[(o.indexOf(S.hat) + 1) % o.length]; try { localStorage.setItem('atelier360v2:hat', S.hat); } catch {} emit('chip', HAT[S.hat][0]); return emit('mode'); }
+    case 'hatMode': { const o = Object.keys(HAT); return setHat(o[(o.indexOf(S.hat) + 1) % o.length]); }
     case 'libre': return libreToggle();
     case 'aimLink': return aimLinkSet('same'); case 'aimOpp': return aimLinkSet('opp');
     case 'projCycle': return projCycle(1);
