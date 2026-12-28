@@ -8,14 +8,20 @@ import { NAME, HAT, mapping, vpad, realPad } from './controls.js';
 import { short } from './settings.js';
 
 const LS = 'atelier360v2:instMode';
-const STICK = [['ph'], ['hatU', '↑'], ['ph'], ['hatL', '←'], ['trig', '1'], ['hatR', '→'], ['b2', '2'], ['hatD', '↓'], ['b3', '3'], ['b4', '4']];
+// v2.24: tidy rows of four, short labels (the full ones are in the tooltip)
+const STICK = [['trig', '1'], ['b2', '2'], ['b3', '3'], ['b4', '4'], ['hatL', '←'], ['hatU', '↑'], ['hatD', '↓'], ['hatR', '→']];
 const THROT = [['b5', '5'], ['b6', '6'], ['b7', '7'], ['b8', '8'], ['se', 'SE'], ['st', 'ST'], ['b11', '11'], ['b12', '12']];
+const TINY = { next: 'image +1', prev: 'image −1', fwd1: '+1 s', back1: '−1 s', noteNext: 'annot. suiv.', notePrev: 'annot. préc.', hatMode: 'mode flèches',
+  libre: 'libre / ressort', aimOpp: '⚫ opposé ◆', aimLink: '⚫ suit ◆', projCycle: 'projection', trk: 'suivi · tenu : aucun', runNext: 'fin ⏭',
+  recStart: 'début ⏮', play: 'lecture', rec: '● Rec', recKeep: 'garder · tenu : annuler', hdgL: 'tourner ←', hdgR: 'tourner →', pitchU: 'regarder ↑',
+  pitchD: 'regarder ↓', zoomIn: 'zoom +', zoomOut: 'zoom −', skiLines: 'lignes skis', level: 'horizon' };
 let mode = null, shown = null;
 const choice = () => { try { return localStorage.getItem(LS); } catch { return null; } };
-function label(id) { const M = mapping(); let a = M[id]?.act ?? ''; if (a === 'hat') a = HAT[S.hat][1][id]; return short(a || ''); }
+const act = id => { const M = mapping(); let a = M[id]?.act ?? ''; if (a === 'hat') a = HAT[S.hat][1][id]; return a || ''; };
+const label = id => { const a = act(id); return TINY[a] ?? short(a); };
 function btn([id, k]) {
   if (id === 'ph') return '<button class="ph" tabindex="-1" aria-hidden="true"></button>';
-  return `<button type="button" data-v="${id}" title="HOTAS ${esc(NAME[id])}"><b>${esc(k)}</b><span>${esc(label(id))}</span></button>`;
+  return `<button type="button" data-v="${id}" title="HOTAS ${esc(NAME[id])} : ${esc(short(act(id)))}"><b>${esc(k)}</b><span>${esc(label(id))}</span></button>`;
 }
 function render() {
   const box = $('vbtn');
@@ -26,7 +32,7 @@ function relabel() { for (const b of $('vbtn').querySelectorAll('button[data-v]'
 function apply() {
   const want = choice() || (realPad() ? 'inst' : 'btn');
   if (want === shown) return; shown = want;
-  document.body.classList.toggle('vbtn', want === 'btn'); $('vbtn').hidden = want !== 'btn';
+  document.body.classList.toggle('vbtnOn', want === 'btn'); $('vbtn').hidden = want !== 'btn';
   $('ibInst').classList.toggle('on', want === 'inst'); $('ibBtn').classList.toggle('on', want === 'btn');
   $('ibInst').setAttribute('aria-pressed', want === 'inst'); $('ibBtn').setAttribute('aria-pressed', want === 'btn');
   if (want === 'btn') relabel();
