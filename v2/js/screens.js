@@ -23,7 +23,9 @@ export function init() {
   S.viewer = VIEW;
   if (VIEW) { document.body.classList.add('viewer'); document.title = 'Atelier 360 · vue';
     addEventListener('pointerdown', () => { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {}); });
-    addEventListener('keydown', e => { if (e.key === 'f' || e.key === 'F') return; e.preventDefault(); if (!closed) bc?.postMessage({ k: 'key', eid: bound, key: e.key, code: e.code, shift: e.shiftKey }); }); }
+    addEventListener('keydown', e => { if (e.key === 'f' || e.key === 'F') return; e.preventDefault(); if (!closed) bc?.postMessage({ k: 'key', eid: bound, key: e.key, code: e.code, shift: e.shiftKey }); });
+    addEventListener('keyup', e => { if (!closed) bc?.postMessage({ k: 'keyup', eid: bound, key: e.key, code: e.code }); });
+    addEventListener('blur', () => { if (!closed) for (const key of ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown']) bc?.postMessage({ k: 'keyup', eid: bound, key, code: key }); }); }
   if (!bc) return;
   if (VIEW) { const iv = setInterval(() => { if (got) clearInterval(iv); else tick(performance.now()); }, 400); // before the editor answers, the loop is not running
     setInterval(sendPad, 16); }
@@ -39,6 +41,7 @@ export function init() {
     if (m.eid && m.eid !== EID) return; // the video window follows another editor
     if (m.k === 'hello') { seen = performance.now(); bc.postMessage({ k: 'here', eid: EID }); if (!m.has || m.has !== S.CLIP) sendInit(); }
     else if (m.k === 'pad') setFwdPad(m.p);
+    else if (m.k === 'keyup') document.dispatchEvent(new KeyboardEvent('keyup', { key: m.key, code: m.code, bubbles: true }));
     else if (m.k === 'key') document.dispatchEvent(new KeyboardEvent('keydown', { key: m.key, code: m.code, shiftKey: m.shift, bubbles: true, cancelable: true }));
   };
 }

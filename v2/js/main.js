@@ -85,6 +85,8 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Delete' && S.sel && !e.target.matches('input,select,textarea')) { $('selDel').click(); return; }
   if (S.D && !S.viewer) controls.key(e);
 });
+document.addEventListener('keyup', e => { if (S.D && !S.viewer) controls.keyUp(e); });
+addEventListener('blur', () => controls.keysOff());
 // ---------- events ----------
 let sig = '';
 on('mode', () => { const s = `${S.trk}|${S.aimLink}|${S.replay}|${S.libre}`; if (s !== sig) { sig = s; modeChanged(); } view.redraw(); });

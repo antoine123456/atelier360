@@ -22,6 +22,8 @@ v2.24 (28/12) : boutons à l'écran rangés (rangées de quatre, libellés court
 
 v2.25 (28/12) : **sélecteur Flèches** sous les boutons du manche (mouvement · ± 1 s · ± 1 image · sensibilité) pour choisir directement la fonction des flèches, comme le bouton 2 ; un clic sur la pastille « Flèches : … » de la vidéo les fait aussi tourner.
 
+v2.26 (28/12) : les **flèches du clavier** font comme les flèches du HOTAS et suivent le mode Flèches (en mouvement elles tournent / font regarder, tenues ; avant elles avançaient toujours d'une image). Maj + ← → : ± 1 s.
+
 v2.22 (28/12) : **vue ressort + image suivante** (gâchette, flèches, ←/→) : la vue du moment devient le nouveau centre du ressort ; le manche ne compte plus tant qu'il n'est pas revenu au neutre (la vue reste en place quand on le lâche), puis repart de là. **Changement de projection** (bouton 5) sans saut de direction : fondu de 0,4 s au lieu d'une coupe nette, en relecture comme au rendu.
 
 v2.21 (28/12) : **7 (⚫ Viseur suit la ◆ Cible) marche dans toutes les projections** : en petite planète / tunnel la vue gardait la hauteur fixe (nadir / zénith) et ne faisait que tourner vers la Cible ; maintenant la Cible est au centre. Si le manche a écarté la vue de la Cible (vue libre), **7** la remet d'abord sur la Cible, un nouvel appui libère (pareil pour 4).

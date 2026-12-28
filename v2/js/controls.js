@@ -166,13 +166,14 @@ export function poll(now) {
   const dt = Math.min(.05, (now - T) / 1000 || 0); T = now;
   let pads = []; try { pads = [...(navigator.getGamepads?.() || [])]; } catch {}
   const useFwd = !document.hasFocus() && fwdPad && now - fwdPad.at < FWD_FRESH; // the video window has the focus: it forwards the pad
-  let p = useFwd ? fwdPad.p : pick(pads) || vPad();
+  const kb = Object.values(kbd).some(Boolean); // keyboard arrows held (also forwarded by the video window)
+  let p = useFwd ? fwdPad.p : !document.hasFocus() && kb ? vPad() : pick(pads) || vPad();
   if (useFwd) p = { ...p, buttons: p.buttons.map((b, i) => fwdLatch[i] && !b.pressed ? { pressed: true, value: 1 } : b) }; // released since: seen once, up next poll
   fwdLatch = [];
   live.pad = p;
   if ((p?.id || null) !== padSeen) { padSeen = p?.id || null; log('padPick', { id: padSeen, fwd: useFwd, n: pads.filter(Boolean).length, mapping: p?.mapping, axes: p?.axes.length, sy: Object.fromEntries(['sx', 'sy', 'tw', 'thr', 'rk'].map(k => [k, HM[k]])) }); }
   if (!p) { S.devOn = false; prev = {}; return; }
-  if (!document.hasFocus() && !useFwd) { if (S.devOn) log('padPause', { reason: 'focus' }); S.devOn = false; emit('status', 'HOTAS en pause : cliquez dans une fenêtre de l’éditeur'); return; } // Chrome freezes a pad's values in a window without the focus
+  if (!document.hasFocus() && !useFwd && !kb) { if (S.devOn) log('padPause', { reason: 'focus' }); S.devOn = false; emit('status', 'HOTAS en pause : cliquez dans une fenêtre de l’éditeur'); return; } // Chrome freezes a pad's values in a window without the focus
   S.devOn = true;
   const M = HM;
   const raw = id => { const [t, i, v] = M[id].bind || BIND[id]; if (t === 'b') return p.buttons[i]?.pressed ? 1 : 0; const x = p.axes[i] ?? 0; if (t === 'h') return Math.abs(x - v) < .08 ? 1 : 0; return x; };
@@ -188,7 +189,7 @@ export function poll(now) {
     const L = axLog[id] ||= { raw: 9, t: 0 }, rw = raw(id); if (Math.abs(L.raw - rw) > .02 && now - L.t > 100) { L.raw = rw; L.t = now; log('ax', { id, raw: rw, rest: st.v, v: o, act: M[id].act, inv: M[id].inv }); live.input = now; }
     return M[id].inv ? -o : o;
   };
-  const cur = {}; for (const id in BIND) if (BIND[id][0] !== 'a') cur[id] = raw(id);
+  const cur = {}; for (const id in BIND) if (BIND[id][0] !== 'a') cur[id] = raw(id) || (kbd[id] ? 1 : 0);
   const was = prev; prev = cur;
   if (S.wiz) return; // the attribution assistant is listening: no action
   // axes
@@ -281,6 +282,12 @@ function throttle(now, dt, v) { // throttle: forward plays forward, back plays b
 }
 
 // ---------- keyboard and numpad ----------
+// v2.26: the keyboard arrows are the HOTAS hat: held while the key is down, so they follow the « Flèches » mode
+// (mouvement turns / looks, ± 1 s, ± 1 image, sensibilité) — they always stepped the image before. Shift + ← → = ± 1 s.
+export const kbd = {};
+const ARW = { ArrowLeft: 'hatL', ArrowRight: 'hatR', ArrowUp: 'hatU', ArrowDown: 'hatD' };
+export function keyUp(e) { const id = ARW[e.key]; if (id) kbd[id] = false; }
+export const keysOff = () => { for (const id in kbd) kbd[id] = false; };
 let last0 = 0;
 export function key(e) {
   if (e.target?.matches?.('input,select,textarea')) return false;
@@ -291,7 +298,8 @@ export function key(e) {
     if (e.code === 'Numpad0') last0 = t;
     if (np) act(np); return true; }
   const k = e.key, sh = e.shiftKey;
-  const A = { ' ': 'play', ArrowRight: sh ? 'fwd1' : 'next', ArrowLeft: sh ? 'back1' : 'prev', Enter: 'keep', Backspace: 'cancel', r: 'rec', R: 'rec', p: 'projCycle', P: 'projCycle',
+  if (ARW[k] && !sh) { e.preventDefault(); kbd[ARW[k]] = true; return true; }
+  const A = { ' ': 'play', ArrowRight: 'fwd1', ArrowLeft: 'back1', Enter: 'keep', Backspace: 'cancel', r: 'rec', R: 'rec', p: 'projCycle', P: 'projCycle',
     b: 'bug', B: 'bug', s: 'trk', S: 'trk', l: 'libre', L: 'libre', g: 'skiLines', G: 'skiLines', e: 'runPlay', E: 'runPlay', Escape: 'esc', Home: 'recStart', End: 'runNext' }[k];
   if (A) { e.preventDefault(); act(A); return true; }
   if (k === 'ArrowUp' || k === 'ArrowDown') { e.preventDefault(); nudge(0, k === 'ArrowUp' ? 3 : -3); return true; }
