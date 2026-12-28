@@ -12,7 +12,7 @@ const LS = 'atelier360v2:instMode';
 const STICK = [['trig', '1'], ['b2', '2'], ['b3', '3'], ['b4', '4'], ['hatL', '←'], ['hatU', '↑'], ['hatD', '↓'], ['hatR', '→']];
 const THROT = [['b5', '5'], ['b6', '6'], ['b7', '7'], ['b8', '8'], ['se', 'SE'], ['st', 'ST'], ['b11', '11'], ['b12', '12']];
 const TINY = { next: 'image +1', prev: 'image −1', fwd1: '+1 s', back1: '−1 s', noteNext: 'annot. suiv.', notePrev: 'annot. préc.', hatMode: 'mode flèches',
-  libre: 'libre / ressort', aimOpp: '⚫ opposé ◆', aimLink: '⚫ suit ◆', projCycle: 'projection', trk: 'suivi · tenu : aucun', runNext: 'fin ⏭',
+  libre: 'libre / ressort', aimOpp: '⚫ opposé ◆', aimLink: '⚫ sur ◆ · tenu : libre', projCycle: 'projection', trk: 'suivi · tenu : aucun', runNext: 'fin ⏭',
   recStart: 'début ⏮', play: 'lecture', rec: '● Rec', recKeep: 'garder · tenu : annuler', hdgL: 'tourner ←', hdgR: 'tourner →', pitchU: 'regarder ↑',
   pitchD: 'regarder ↓', sensXYUp: 'manche +', sensXYDn: 'manche −', sensZUp: 'zoom sens. +', sensZDn: 'zoom sens. −', zoomIn: 'zoom +', zoomOut: 'zoom −', skiLines: 'lignes skis', level: 'horizon' };
 // v2.25: « Flèches » switch under the stick (the function of ← ↑ ↓ →, as button 2 cycles it)

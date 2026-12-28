@@ -78,4 +78,13 @@ export function aimLinkSet(m) { // 7: Viseur suit la Cible · 4: opposé — the
   if (S.aimLink && !S.trk) emit('chip', 'Pas de Cible : choisissez un suivi (gaz 6)');
   emit('mode');
 }
-export function modeChanged() { fovBase = S.fvs.fov; if (S.proj) S.proj.fov = S.fvs.fov; if (!S.libre && !S.trk && !S.replay) anchView = { ...S.fvs }; }
+// v2.33: the zoom offset is folded into the new base (it stayed on top of it: every 7 multiplied the zoom again)
+// v2.33 (« pressing W should align visor and aim and engage sticky »): 7 / W = the ⚫ Viseur on the ◆ Cible + Vue libre, every press
+// (pressing again no longer frees it — that toggling, with the zoom bug, felt like zooming); held 0.6 s = Viseur libre
+export function aimAlign() {
+  S.aimLink = 'same'; if (S.trk) { S.look = [0, 0]; S.anch = [0, 0, 0]; }
+  if (!S.libre) { S.libre = true; anchView = null; }
+  emit('chip', S.trk ? 'Viseur sur la Cible · Vue libre (7 maintenu : Viseur libre)' : 'Pas de Cible : choisissez un suivi (gaz 6)'); emit('mode');
+}
+export function aimFree() { S.aimLink = null; if (S.trk) { S.look = [0, 0]; S.anch = [0, 0, 0]; } emit('chip', 'Viseur libre (au centre)'); emit('mode'); }
+export function modeChanged() { fovBase = S.fvs.fov; S.zoom = 0; if (S.anch) S.anch[2] = 0; if (S.proj) S.proj.fov = S.fvs.fov; if (!S.libre && !S.trk && !S.replay) anchView = { ...S.fvs }; }

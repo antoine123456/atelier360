@@ -5,7 +5,7 @@ import { clamp } from './util.js';
 import { frame, seek, play, playing, setRate, seeking, vid } from './video.js';
 import { projCycle, projSet, fvSet } from './view.js';
 import { trkCycle, trkSet } from './track.js';
-import { stickInput, nudge, libreToggle, aimLinkSet, following, baseFov, ressortHere } from './stick.js';
+import { stickInput, nudge, libreToggle, aimLinkSet, aimAlign, aimFree, following, baseFov, ressortHere } from './stick.js';
 import { recToggle, recAnswer, replayToggle, recStart, runNav, runHere, runDelete, runPlay, leaveReplay, punchIn } from './rec.js';
 import { noteJump } from './notes.js';
 import { log, anomaly, mark } from './log.js';
@@ -21,7 +21,7 @@ export const REF = Object.fromEntries(Object.keys(BIND).map(id => { const c = BI
 export const DEF = Object.fromEntries(Object.entries(REF).map(([id, c]) => [id, c.act]));
 export const DEF_INV = Object.fromEntries(Object.entries(REF).map(([id, c]) => [id, c.inv]));
 export const ACT_BT = { '': 'Rien', next: 'Image suivante', prev: 'Image précédente', fwd1: '+1 s', back1: '−1 s', hat: 'Flèches (selon le mode du 2)', hatMode: 'Flèches : mouvement / 1 s / image / sensibilité',
-  libre: 'Vue libre ↔ vue ressort', aimLink: '⚫ Viseur suit la ◆ Cible', aimOpp: '⚫ Viseur opposé à la ◆ Cible', projCycle: 'Projection suivante', trk: 'Suivi suivant · maintenu : aucun suivi',
+  libre: 'Vue libre ↔ vue ressort', aimLink: '⚫ Viseur sur la ◆ Cible + Vue libre · maintenu : Viseur libre', aimFree: '⚫ Viseur libre', aimOpp: '⚫ Viseur opposé à la ◆ Cible', projCycle: 'Projection suivante', trk: 'Suivi suivant · maintenu : aucun suivi',
   play: 'Lecture / pause (vue au manche)', replay: 'Relire l’enregistrement / pause', recStart: 'Début de l’enregistrement (puis du précédent… puis de la séquence) ; en lecture, continue', runNext: 'Fin de l’enregistrement (puis du suivant… puis de la séquence) ; en lecture, continue', rec: 'Rec · arrêt → boucle', recKeep: '12 : relire le passage (hors enregistrement) · en Rec : arrêter et garder · Garder ? : garder · maintenu 2 s : annuler / supprimer le passage', runPlay: 'Relire le passage depuis son début', skiLines: 'Lignes des skis', trkPrev: 'Suivi précédent', trkFree: 'Suivi libre', 'proj:flat': 'Projection : normale', 'proj:fish': 'Projection : fisheye', 'proj:planet': 'Projection : petite planète', 'proj:tunnel': 'Projection : tunnel',
   hdgL: 'Tourner à gauche (maintenu)', hdgR: 'Tourner à droite (maintenu)', pitchU: 'Regarder plus haut (maintenu)', pitchD: 'Regarder plus bas (maintenu)', zoomIn: 'Zoomer (maintenu)', zoomOut: 'Dézoomer (maintenu)', level: 'Horizon à plat', noteNext: 'Annotation suivante', notePrev: 'Annotation précédente', bug: '🐞 Noter un bug dans le journal' };
 // v1 actions that v2 no longer has (keys, aim mode, scenes…): shown as such, they do nothing
@@ -121,7 +121,7 @@ export function act(a, ctx = {}) {
     case 'sensXYUp': case 'sensXYDn': case 'sensZUp': case 'sensZDn': return sensStep(a);
     case 'hatMode': { const o = Object.keys(HAT); return setHat(o[(o.indexOf(S.hat) + 1) % o.length]); }
     case 'libre': return libreToggle();
-    case 'aimLink': return aimLinkSet('same'); case 'aimOpp': return aimLinkSet('opp');
+    case 'aimLink': return aimAlign(); case 'aimFree': return aimFree(); case 'aimOpp': return aimLinkSet('opp');
     case 'projCycle': return projCycle(1);
     case 'trk': return trkCycle(1); case 'trkPrev': return trkCycle(-1); case 'trkFree': return trkSet(null);
     case 'level': return fvSet({ ...S.fvs, roll: 0 });
@@ -226,6 +226,12 @@ export function poll(now) {
       else if (!on && was[id] && hold[id] != null) { const t = now - hold[id]; hold[id] = null; S.holdP = 0; S.holdRun = null; hold.run = null;
         if (S.recAsk) act('keep'); else if (S.rec) { log('act', { a: '12 en Rec', t: Math.round(t) }); recToggle(false); recAnswer(true); } // REC: released before 2 s = stop + keep (600 ms–2 s did nothing)
         else if (t < 600) act('runPlay', { by: '12' }); }
+      continue;
+    }
+    if (a === 'aimLink') { // 7 / W (v2.33): short press = Viseur on the Cible + Vue libre (on release); held 0.6 s = Viseur libre
+      if (hit) hold[id] = now;
+      else if (on && hold[id] != null && now - hold[id] > TRK_LONG) { hold[id] = null; log('act', { a: 'aimFree', by: NAME[id] + ' maintenu' }); live.input = now; aimFree(); }
+      else if (!on && was[id] && hold[id] != null) { hold[id] = null; act('aimLink', { by: NAME[id] }); }
       continue;
     }
     if (a === 'trk') { // 6: short press = next tracking mode (on release); held 0.6 s = no tracking (28/12)

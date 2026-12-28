@@ -7,7 +7,7 @@ import { BIND, NAME, STICK, THROTTLE, ACT_BT, ACT_AX, ACT_NP, NP_KEYS, HAT, V1_G
 
 const isAx = id => BIND[id][0] === 'a';
 const SHORT = { '': 'Rien', next: 'Image suivante', prev: 'Image précédente', fwd1: '+1 s', back1: '−1 s', hatMode: 'Flèches : mode', libre: 'Vue libre ↔ ressort',
-  aimLink: '⚫ suit la ◆', aimOpp: '⚫ opposé à la ◆', projCycle: 'Projection suivante', trk: 'Suivi suivant · maintenu : aucun', trkPrev: 'Suivi précédent', trkFree: 'Suivi libre',
+  aimLink: '⚫ sur la ◆ + Vue libre · maintenu : Viseur libre', aimOpp: '⚫ opposé à la ◆', projCycle: 'Projection suivante', trk: 'Suivi suivant · maintenu : aucun', trkPrev: 'Suivi précédent', trkFree: 'Suivi libre',
   play: 'Lecture / pause', replay: 'Relire le passage', runPlay: 'Relire le passage', recStart: '⏮ Début enreg. / préc.', runNext: '⏭ Fin enreg. / suiv.', rec: '● Rec', recKeep: 'Relire · Rec : garder · 2 s annuler / suppr.', skiLines: 'Lignes des skis',
   'proj:flat': 'Normale', 'proj:fish': 'Fisheye', 'proj:planet': 'Petite planète', 'proj:tunnel': 'Tunnel', hdgL: 'Tourner ←', hdgR: 'Tourner →', pitchU: 'Regarder ↑',
   pitchD: 'Regarder ↓', zoomIn: 'Zoomer', zoomOut: 'Dézoomer', level: 'Horizon à plat', noteNext: 'Annotation suiv.', notePrev: 'Annotation préc.',
