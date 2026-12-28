@@ -40,6 +40,8 @@ v2.33 (28/12) : **7 / W = ⚫ Viseur sur la ◆ Cible + Vue libre** à chaque ap
 
 v2.34 (28/12) : la signature devient « Cloda » seul, le C étant le monogramme C + étoile.
 
+v2.35 (28/12) : **✚ Croix** : une ligne horizontale et une verticale traversent toute la vue d'édition, croisées au centre (là où se tient le ⚫ Viseur en Rec).
+
 v2.22 (28/12) : **vue ressort + image suivante** (gâchette, flèches, ←/→) : la vue du moment devient le nouveau centre du ressort ; le manche ne compte plus tant qu'il n'est pas revenu au neutre (la vue reste en place quand on le lâche), puis repart de là. **Changement de projection** (bouton 5) sans saut de direction : fondu de 0,4 s au lieu d'une coupe nette, en relecture comme au rendu.
 
 v2.21 (28/12) : **7 (⚫ Viseur suit la ◆ Cible) marche dans toutes les projections** : en petite planète / tunnel la vue gardait la hauteur fixe (nadir / zénith) et ne faisait que tourner vers la Cible ; maintenant la Cible est au centre. Si le manche a écarté la vue de la Cible (vue libre), **7** la remet d'abord sur la Cible, un nouvel appui libère (pareil pour 4).
@@ -177,6 +179,7 @@ Le numéro `BUILD` de index.html est mis à jour à chaque commit par le hook `.
 ## Noms
 
 - **⚫ Viseur** (rond noir) : où le plan regarde ; enregistré dans les clés ; en Rec il reste au centre.
+- **✚ Croix** (deux lignes fines à travers toute la vue) : le centre de la vue d’édition.
 - **◆ Cible** (losange vert) : le point suivi par les modes 🎯 (tête, mouvement, skis, pente, regard, personne).
 - **Enregistrement** : la vue pilotée image par image (Rec), lissée ; « suivre l'enregistrement » / socle SE la relit.
   Sur la timeline c'est la bande verte : un clic sélectionne le passage enregistré (cadre blanc), Suppr / ⌫ l'efface, SE le relit.
