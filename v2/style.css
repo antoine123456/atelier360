@@ -107,7 +107,7 @@ body.dual .pad.np{grid-column:3}
 
 /* the video window (?ecran=vue) */
 body.viewer #top,body.viewer #side,body.viewer #tl,body.viewer .status{display:none}
-body.viewer .chips.tl::before{content:'v2.26';background:rgba(255,122,47,.9);color:#fff;font:700 12px/1 Inter;padding:6px 8px;border-radius:6px}
+body.viewer .chips.tl::before{content:'v2.27';background:rgba(255,122,47,.9);color:#fff;font:700 12px/1 Inter;padding:6px 8px;border-radius:6px}
 #viewInfo{display:none}body.viewer #viewInfo{display:inline-flex}
 
 /* settings */
@@ -158,6 +158,11 @@ body.vbtnOn .inst{display:none}
 #vbtn button span{font-size:10px;line-height:1.15;color:var(--mute);text-align:center;max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 #vbtn button.down{background:var(--acc);color:#fff;border-color:var(--acc)}#vbtn button.down span{color:#fff}
 #vbtn .ph{visibility:hidden}
+#vbtn button{position:relative}
+#vbtn .grid button{height:60px}
+#vbtn button kbd{margin-top:2px;font:600 9px/1 ui-monospace,Menlo,monospace;color:var(--mute);background:rgba(0,0,0,.07);border-radius:3px;padding:1px 4px;white-space:nowrap}
+#vbtn button kbd:empty{display:none}#vbtn button.down kbd{color:#fff;background:rgba(255,255,255,.2)}
+body.mouseLook #fv{cursor:none}
 #vbtn .hats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0}
 #vbtn .hats button{height:30px;border-radius:0;font-size:11px;margin-left:-1px}#vbtn .hats button:first-child{border-radius:6px 0 0 6px;margin-left:0}#vbtn .hats button:last-child{border-radius:0 6px 6px 0}
 #vbtn .hats button.on{background:var(--acc);color:#fff;border-color:var(--acc)}

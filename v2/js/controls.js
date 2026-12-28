@@ -285,6 +285,9 @@ function throttle(now, dt, v) { // throttle: forward plays forward, back plays b
 // v2.26: the keyboard arrows are the HOTAS hat: held while the key is down, so they follow the « Flèches » mode
 // (mouvement turns / looks, ± 1 s, ± 1 image, sensibilité) — they always stepped the image before. Shift + ← → = ± 1 s.
 export const kbd = {};
+// the keyboard's own keys (v2.27: written on the on-screen buttons that do the same)
+export const KB = { ' ': 'play', Enter: 'keep', Backspace: 'cancel', r: 'rec', p: 'projCycle', b: 'bug', s: 'trk', l: 'libre', g: 'skiLines', e: 'runPlay', Escape: 'esc', Home: 'recStart', End: 'runNext' };
+export const KBN = { ' ': 'Espace', Enter: '⏎', Backspace: '⌫', Escape: 'Échap', Home: 'fn ←', End: 'fn →', ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓' };
 const ARW = { ArrowLeft: 'hatL', ArrowRight: 'hatR', ArrowUp: 'hatU', ArrowDown: 'hatD' };
 export function keyUp(e) { const id = ARW[e.key]; if (id) kbd[id] = false; }
 export const keysOff = () => { for (const id in kbd) kbd[id] = false; };
@@ -299,8 +302,8 @@ export function key(e) {
     if (np) act(np); return true; }
   const k = e.key, sh = e.shiftKey;
   if (ARW[k] && !sh) { e.preventDefault(); kbd[ARW[k]] = true; return true; }
-  const A = { ' ': 'play', ArrowRight: 'fwd1', ArrowLeft: 'back1', Enter: 'keep', Backspace: 'cancel', r: 'rec', R: 'rec', p: 'projCycle', P: 'projCycle',
-    b: 'bug', B: 'bug', s: 'trk', S: 'trk', l: 'libre', L: 'libre', g: 'skiLines', G: 'skiLines', e: 'runPlay', E: 'runPlay', Escape: 'esc', Home: 'recStart', End: 'runNext' }[k];
+  if (sh && (k === 'ArrowRight' || k === 'ArrowLeft')) { e.preventDefault(); act(k === 'ArrowRight' ? 'fwd1' : 'back1'); return true; }
+  const A = KB[k.length === 1 ? k.toLowerCase() : k];
   if (A) { e.preventDefault(); act(A); return true; }
   if (k === 'ArrowUp' || k === 'ArrowDown') { e.preventDefault(); nudge(0, k === 'ArrowUp' ? 3 : -3); return true; }
   return false;

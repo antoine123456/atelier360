@@ -70,7 +70,16 @@ function hud(now) {
   c.addEventListener('pointermove', e => { if (!dr) return; const k = S.fvs.fov / c.getBoundingClientRect().width; nudge(-(e.clientX - dr[0]) * k, (e.clientY - dr[1]) * k); dr = [e.clientX, e.clientY]; });
   const up = () => { dr = null; c.style.cursor = ''; }; c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
   c.addEventListener('wheel', e => { e.preventDefault(); nudge(0, 0, e.deltaY * .0015); }, { passive: false });
-  c.addEventListener('dblclick', () => view.projCycle(1)); }
+  // v2.27: double click in the ⚫ Viseur = the mouse / trackpad drives the view (pointer lock: move = turn / look, wheel = zoom), Échap to quit;
+  // elsewhere a double click still changes the projection
+  c.addEventListener('dblclick', e => {
+    const r = c.getBoundingClientRect(), a = view.aimToView(view.aimNow()) || [0, 0], x = r.left + r.width / 2 * (1 + a[0]), y = r.top + r.height / 2 - a[1] * r.width / 2;
+    if (Math.hypot(e.clientX - x, e.clientY - y) < Math.max(45, r.width * .05)) { dr = null; c.requestPointerLock?.(); } else view.projCycle(1);
+  });
+  c.addEventListener('mousemove', e => { if (document.pointerLockElement !== c) return; const k = S.fvs.fov / c.getBoundingClientRect().width * .6 * S.sens.xy;
+    nudge(e.movementX * k, -e.movementY * k); });
+  document.addEventListener('pointerlockchange', () => { const on = document.pointerLockElement === c; document.body.classList.toggle('mouseLook', on);
+    journal.log('mouseLook', { on }); emit('chip', on ? 'Souris / trackpad → la vue · molette : zoom · Échap pour quitter' : 'Souris libérée'); }); }
 // ---------- buttons, keys ----------
 const setInst = on => { document.body.classList.toggle('noinst', !on); $('instB').setAttribute('aria-pressed', on); $('instB').classList.toggle('on', on); $('instB').textContent = on ? 'Instruments ✓' : 'Instruments'; try { localStorage.setItem('atelier360v2:inst', on ? '1' : '0'); } catch {} };
 { let o = true; try { o = localStorage.getItem('atelier360v2:inst') !== '0'; } catch {} setInst(o); }
@@ -157,4 +166,19 @@ addEventListener('pointerdown', () => wake(), { capture: true }); // some browse
 let mouseT = 0; addEventListener('pointermove', () => { mouseT = performance.now(); }, { capture: true }); addEventListener('wheel', () => { mouseT = performance.now(); }, { capture: true, passive: true });
 addEventListener('pointerdown', () => { mouseT = performance.now(); }, { capture: true });
 $('bugB').onclick = e => e.shiftKey ? journal.download() : journal.mark('bouton 🐞');
+// v2.27: GitHub Pages lets the browser keep each file 10 min, so a reload can mix a new page with old modules
+// (the v2.26 arrows still stepping the image). The real latest version is read uncached; when it differs, every file is
+// fetched again into the cache, then the page reloads once.
+const MODS = ['main', 'controls', 'instruments', 'log', 'notes', 'rec', 'screens', 'settings', 'state', 'stick', 'store', 'timeline', 'track', 'util', 'vbtn', 'version', 'video', 'view', 'wizard'];
+async function fresh(auto) {
+  try {
+    const t = await (await fetch(new URL('./version.js', import.meta.url), { cache: 'no-store' })).text(), v = (t.match(/VERSION = '([^']+)'/) || [])[1];
+    if (!v || v === VERSION) return;
+    await Promise.all([...MODS.map(m => `./${m}.js`), '../style.css', '../index.html', '../hotas-binding.json'].map(f => fetch(new URL(f, import.meta.url), { cache: 'reload' }).catch(() => {})));
+    let done = null; try { done = sessionStorage.getItem('atelier360v2:fresh'); } catch {}
+    if (auto && done !== v && !S.rec) { try { sessionStorage.setItem('atelier360v2:fresh', v); } catch {} journal.log('fresh', { from: VERSION, to: v }); location.reload(); }
+    else emit('chip', `Nouvelle version ${v} prête : rechargez la page (Cmd+R)`);
+  } catch {}
+}
+fresh(true); setInterval(() => fresh(false), 5 * 60e3);
 window.__a360 = { S, seek, frame, controls, store, view, wizard, journal }; // for the test harness and the console

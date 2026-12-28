@@ -4,7 +4,7 @@
 // A button held on screen = that HOTAS button held (controls.vpad): same actions, same long presses, same repeats.
 import { S, on } from './state.js';
 import { $, esc } from './util.js';
-import { NAME, HAT, mapping, vpad, realPad, setHat } from './controls.js';
+import { NAME, HAT, mapping, vpad, realPad, setHat, KB, KBN, npMapping, NP_KEYS } from './controls.js';
 import { short } from './settings.js';
 
 const LS = 'atelier360v2:instMode';
@@ -21,9 +21,15 @@ let mode = null, shown = null;
 const choice = () => { try { return localStorage.getItem(LS); } catch { return null; } };
 const act = id => { const M = mapping(); let a = M[id]?.act ?? ''; if (a === 'hat') a = HAT[S.hat][1][id]; return a || ''; };
 const label = id => { const a = act(id); return TINY[a] ?? short(a); };
+// v2.27: the keyboard key that does the same, in the button's corner (arrows: the keyboard arrows are the hat)
+const HATK = { hatL: '←', hatU: '↑', hatD: '↓', hatR: '→' };
+const keyOf = id => { if (HATK[id]) return HATK[id]; let a = mapping()[id]?.act; if (a === 'hat') a = HAT[S.hat][1][id];
+  const k = Object.keys(KB).find(k => KB[k] === a) || (a === 'fwd1' ? '⇧ →' : a === 'back1' ? '⇧ ←' : a === 'recKeep' ? 'Enter' : null);
+  if (k) return k === 'Enter' ? '⏎' : KBN[k] || k.toUpperCase();
+  const np = a && Object.entries(npMapping()).find(([, v]) => v === a); return np ? 'pavé ' + NP_KEYS[np[0]] : ''; };
 function btn([id, k]) {
   if (id === 'ph') return '<button class="ph" tabindex="-1" aria-hidden="true"></button>';
-  return `<button type="button" data-v="${id}" title="HOTAS ${esc(NAME[id])} : ${esc(short(act(id)))}"><b>${esc(k)}</b><span>${esc(label(id))}</span></button>`;
+  return `<button type="button" data-v="${id}" title="HOTAS ${esc(NAME[id])} : ${esc(short(act(id)))}"><b>${esc(k)}</b><span>${esc(label(id))}</span><kbd>${esc(keyOf(id))}</kbd></button>`;
 }
 function render() {
   const box = $('vbtn');
@@ -33,7 +39,8 @@ function render() {
     `<div class="grp"><span class="lab">Manette des gaz</span><div class="grid">${THROT.map(btn).join('')}</div></div>`;
 }
 function hatOn() { for (const b of $('vbtn').querySelectorAll('button[data-hat]')) { const o = b.dataset.hat === S.hat; b.classList.toggle('on', o); b.setAttribute('aria-pressed', o); } }
-function relabel() { hatOn(); for (const b of $('vbtn').querySelectorAll('button[data-v]')) { const t = label(b.dataset.v), s = b.querySelector('span'); if (s.textContent !== t) s.textContent = t; } }
+function relabel() { hatOn(); for (const b of $('vbtn').querySelectorAll('button[data-v]')) { const t = label(b.dataset.v), s = b.querySelector('span'), kb = b.querySelector('kbd'), kt = keyOf(b.dataset.v);
+  if (s.textContent !== t) s.textContent = t; if (kb.textContent !== kt) { kb.textContent = kt; kb.title = kt ? 'Clavier : ' + kt : ''; } } }
 function apply() {
   const want = choice() || (realPad() ? 'inst' : 'btn');
   if (want === shown) return; shown = want;
