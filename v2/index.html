@@ -11,8 +11,8 @@
 <body>
 <header id="top">
   <strong class="brand">Atelier 360</strong>
-  <span id="ver" class="ver">v2.35</span>
-  <span id="clip" class="mutet"></span>
+  <span id="ver" class="ver">v2.36</span>
+  <button id="clipB" class="clipB" type="button" title="Les clips : ouvrir, renommer (C)"><span id="clip"></span><span id="clipO" class="mutet small"></span><span class="mutet">▾</span></button>
   <span class="sep"></span>
   <span class="tb"><span class="dotV" aria-hidden="true"></span><span id="tbAim">Viseur : au centre</span></span>
   <span class="mutet">·</span><span id="tbProj" class="tb">Normale 80°</span>
@@ -21,6 +21,7 @@
   <span id="rec" class="rec" hidden></span>
   <button id="instB" class="btn on" type="button" aria-pressed="true">Instruments</button>
   <button id="dualB" class="btn" type="button" title="Ouvrir la vidéo dans une fenêtre à part (autre écran)">2 écrans</button>
+  <button id="tagsB" class="btn" type="button" title="Les tags des commentaires (T)">Tags</button>
   <button id="setB" class="btn" type="button">Réglages</button>
   <button id="bugB" class="btn" type="button" title="Noter un bug dans le journal (touche B) : l’instant, l’état de l’éditeur et des manettes. Maj + clic : télécharger le journal">🐞</button>
 </header>
@@ -39,16 +40,19 @@
     </div>
     <div id="pads" class="pads">
       <div class="pad"><span class="lab">HOTAS · boutons attribués</span><div id="hotasFig" class="hotasFig"></div></div>
-      <div class="pad np"><span class="lab">Pavé numérique</span><div id="npFig" class="npFig"></div><div class="mutet small">Clavier = boutons du HOTAS (tenus comme eux) : A 1 · Tab 2 · L 3 · E 4 · P 5 · X 6 · W 7 · D 8 · Espace SE · Q ST · R 11 · ⏎ 12 · ← ↑ ↓ → les flèches, selon leur mode · ⇧ ← → ± 1 s · R Rec · ⏎ garder · ⌫ annuler la prise · N annoter</div></div>
+      <div class="pad np"><span class="lab">Pavé numérique</span><div id="npFig" class="npFig"></div><div class="mutet small">Clavier = boutons du HOTAS (tenus comme eux) : A 1 · Tab 2 · L 3 · E 4 · P 5 · X 6 · W 7 · D 8 · Espace SE · Q ST · R 11 · ⏎ 12 · ← ↑ ↓ → les flèches, selon leur mode · ⇧ ← → ± 1 s · R Rec · ⏎ garder · ⌫ annuler la prise · N annoter · T tags · C clips</div></div>
     </div>
     <div class="notesBox">
-      <div class="row between"><span class="lab">Annotations</span><button id="noteAdd" class="btn sm" type="button">+ Annoter ici</button></div>
+      <div class="row between"><span class="lab">Commentaires</span><button id="noteAdd" class="btn sm" type="button">+ Annoter ici</button></div>
+      <div id="noteFilter" class="noteFilter small" hidden></div>
       <form id="noteForm" class="noteForm" hidden>
-        <div class="row"><select id="nfKind" aria-label="Type d’annotation"><option value="instruction">Instruction</option><option value="cut">Coupe</option><option value="transition">Transition</option><option value="text">Texte</option></select>
+        <div class="row"><select id="nfKind" aria-label="Type d’annotation"><option value="text">Commentaire</option><option value="instruction">Instruction</option><option value="cut">Coupe</option><option value="transition">Transition</option></select>
+          <select id="nfLane" aria-label="Ligne de la timeline" hidden></select>
           <label class="small">img <input id="nfF" type="number" min="0" step="1" aria-label="Image de début"></label><button id="nfNow" class="btn sm" type="button" title="Mettre l’image affichée">image actuelle</button>
           </div>
-        <div id="nfF2L" class="row"><label class="small">jusqu’à img <input id="nfF2" type="number" min="0" step="1" aria-label="Image de fin"></label><button id="nfNow2" class="btn sm" type="button" title="Mettre l’image affichée comme fin de la coupe">image actuelle</button></div>
-        <input id="nfText" placeholder="Ce qu’il faut faire ici (post-traitement, coupe, transition…)" aria-label="Texte de l’annotation">
+        <div id="nfF2L" class="row"><label class="small"><input id="nfRange" type="checkbox"> jusqu’à img</label><input id="nfF2" type="number" min="0" step="1" aria-label="Image de fin"><button id="nfNow2" class="btn sm" type="button" title="Mettre l’image affichée comme fin du passage">image actuelle</button></div>
+        <div class="acWrap"><input id="nfText" placeholder="Commentaire… #tag pour les personnes, actions…" aria-label="Texte de l’annotation" autocomplete="off" spellcheck="false"></div>
+        <div id="nfTags" class="nfTags"></div>
         <div class="row end"><button id="nfDel" class="btn sm" type="button" hidden>Supprimer</button><button id="nfCancel" class="btn sm" type="button">Annuler</button><button class="btn sm pri" type="submit">Enregistrer</button></div>
       </form>
       <ul id="noteList" class="noteList"></ul>
@@ -65,14 +69,14 @@
   </section>
 </main>
 <footer id="tl">
-  <div class="tlLabs"><span class="lab">Temps</span><span class="lab">Mouvement</span><span class="lab">Enregistrement</span><span class="lab">Annotations</span></div>
+  <div id="tlLabs" class="tlLabs"><span class="lab">Temps</span><span class="lab">Mouvement</span><span class="lab">Enregistrement</span><span class="lab">Commentaires</span></div>
   <canvas id="tlc" aria-label="Timeline : cliquer pour aller à une image, sur la bande verte pour sélectionner un passage enregistré"></canvas>
   <div id="selBar" class="selBar" hidden><span id="selTxt"></span><button id="selPlay" class="btn sm" type="button">Relire</button><button id="selDel" class="btn sm" type="button">Supprimer ce passage…</button><button id="selClose" class="btn sm" type="button" aria-label="Désélectionner">✕</button></div>
 </footer>
 <div id="status" class="status"></div>
 
 <section id="settings" hidden aria-label="Réglages des manettes">
-  <header class="setTop"><strong class="brand">Atelier 360</strong><span class="ver">v2.35</span><span class="setT">Réglages des manettes</span><span class="grow"></span>
+  <header class="setTop"><strong class="brand">Atelier 360</strong><span class="ver">v2.36</span><span class="setT">Réglages des manettes</span><span class="grow"></span>
     <button id="setWiz" class="btn pri" type="button">Refaire l’attribution</button><button id="setCopy" class="btn" type="button">Copier pour Claude</button><button id="setDef" class="btn" type="button">Revenir à la référence</button><button id="setClose" class="btn pri" type="button">Retour à l’éditeur</button></header>
   <div id="wiz" class="wiz panel" hidden aria-live="polite">
     <div class="row between"><span class="lab">Refaire l’attribution · étape <span id="wizN"></span></span>
@@ -92,9 +96,26 @@
   </div>
 </section>
 
+<section id="tagsBox" class="modal" hidden aria-label="Tags">
+  <div class="panel mbox">
+    <div class="row between"><span class="lab">Tags des commentaires · tous les clips</span><button id="tgClose" class="btn sm" type="button">Fermer</button></div>
+    <form id="tgForm" class="row"><input id="tgQ" class="grow1" placeholder="Chercher ou nouveau tag (ex. flor, chute, virage)" autocomplete="off" spellcheck="false" aria-label="Chercher ou créer un tag"><button class="btn sm pri" type="submit">Ajouter</button></form>
+    <div id="tgCats" class="tgCats"></div>
+    <div id="tgList" class="tgList"></div>
+    <div class="small mutet">Dans un commentaire, tapez <b>#</b> : les tags sont proposés (↑ ↓, Tab ou Entrée). Renommer ou supprimer un tag change aussi les commentaires de tous les clips (le mot reste, sans #). « Filtrer » : seuls ses commentaires sont montrés (timeline et liste).</div>
+  </div>
+</section>
+<section id="clipsBox" class="modal" hidden aria-label="Clips">
+  <div class="panel mbox wide">
+    <div class="row between"><span class="lab">Clips · dossiers output/atelier_…</span><span class="row"><input id="clQ" placeholder="Chercher (nom, original, tag)" autocomplete="off" spellcheck="false" aria-label="Chercher un clip"><button id="clClose" class="btn sm" type="button">Fermer</button></span></div>
+    <div id="clList" class="clList"></div>
+    <div class="small mutet">Cliquez le nom pour renommer (le nom d’origine reste affiché dessous) · « Ouvrir » enregistre ce clip puis ouvre l’autre dans l’éditeur.</div>
+  </div>
+</section>
+
 <section id="loader" hidden>
   <div class="panel loadBox">
-    <h1>Atelier 360 <span class="ver">v2.35</span></h1>
+    <h1>Atelier 360 <span class="ver">v2.36</span></h1>
     <p>Ouvrez le dossier d’un segment (<code>output/atelier_&lt;clip&gt;/</code>) : <code>orig.mp4</code>, <code>data.json</code>, <code>orient.json</code>, et si possible <code>targets.json</code> et <code>atelier360_&lt;clip&gt;.json</code>.</p>
     <p class="small mutet">Sur le Mac, <code>scripts/serve_atelier.py</code> les sert sur http://localhost:8360 : l’éditeur les ouvre alors tout seul et enregistre chaque changement dans le dossier.</p>
     <input id="files" type="file" multiple aria-label="Fichiers du segment">

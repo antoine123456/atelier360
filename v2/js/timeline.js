@@ -1,13 +1,31 @@
-// timeline: time ruler, movement (G-forces), the recording (green stripe: click = select a run), annotations (drag to move)
+// timeline: time ruler, movement (G-forces), the recording (green stripe: click = select a run), the comment lines
+// (v2.36: one per S.lanes, « + » adds one; drag a comment to move it, double click = new comment on that line)
 import { S, emit, fmt, val } from './state.js';
-import { $, css, fit } from './util.js';
+import { $, css, fit, esc } from './util.js';
 import { frame, seek } from './video.js';
 import { runAt, runDelete, runPlay, leaveReplay } from './rec.js';
-import { KCOL, edit, setNote } from './notes.js';
+import { KCOL, edit, setNote, laneOf, shown, addLane, renameLane, delLane } from './notes.js';
+import * as tags from './tags.js';
 
 const c = $('tlc');
-const ROWS = [[0, 18], [18, 48], [48, 66], [66, 96]]; // ruler, movement, recording, annotations (CSS px, same grid as the labels)
-let W = 1, H = 1, drag = null, mov = null;
+const BASE = [[0, 18], [18, 48], [48, 66]]; // ruler, movement, recording, then one row of 30 per comment line (units, same grid as the labels)
+let ROWS = BASE, U = 96, W = 1, H = 1, drag = null, mov = null;
+const laneRow = i => 3 + i;
+export function layout() { // the rows and the labels for the current comment lines; the timeline grows by one row per line
+  ROWS = [...BASE, ...S.lanes.map((l, i) => [66 + 30 * i, 96 + 30 * i])]; U = 66 + 30 * S.lanes.length;
+  $('tl').style.height = Math.round(20 + U * 110 / 96) + 'px';
+  const L = $('tlLabs'); L.style.gridTemplateRows = ROWS.map(r => (r[1] - r[0]) + 'fr').join(' ');
+  L.innerHTML = '<span class="lab">Temps</span><span class="lab">Mouvement</span><span class="lab">Enregistrement</span>' + S.lanes.map((l, i) =>
+    `<span class="lane${(S.lane || S.lanes[0].id) === l.id ? ' cur' : ''}" data-lane="${esc(l.id)}" title="Clic : ligne courante (N y annote) · double clic : renommer"><span class="lab ln">${esc(l.name)}</span>`
+    + (S.lanes.length > 1 ? `<button class="lx" type="button" data-x="${esc(l.id)}" title="Supprimer cette ligne">✕</button>` : '')
+    + (i === S.lanes.length - 1 ? `<button class="la" type="button" title="Ajouter une ligne de commentaires">＋</button>` : '') + '</span>').join('');
+}
+function laneEdit(id) {
+  const sp = $('tlLabs').querySelector(`[data-lane="${CSS.escape(id)}"] .ln`); if (!sp) return;
+  const l = S.lanes.find(l => l.id === id), inp = document.createElement('input'); inp.value = l.name; inp.className = 'lnIn'; sp.replaceWith(inp); inp.focus(); inp.select();
+  let done = false; const end = ok => { if (done) return; done = true; if (ok) renameLane(id, inp.value); else layout(); };
+  inp.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') end(true); if (e.key === 'Escape') end(false); }; inp.onblur = () => end(true);
+}
 const fx = f => (f + .5) / S.N * W, xf = x => Math.max(0, Math.min(S.N - 1, Math.floor(x / W * S.N)));
 const col = k => k.startsWith('--') ? css(k) : k;
 function movement() { // |G| horizontal, smoothed a little, normalised
@@ -18,7 +36,7 @@ function movement() { // |G| horizontal, smoothed a little, normalised
 export function draw() {
   if (!S.D || S.viewer) return;
   const [x, w, h] = fit(c); W = w; H = h; x.clearRect(0, 0, w, h);
-  const sc = h / 96, Y = r => ROWS[r].map(v => v * sc);
+  const sc = h / U, Y = r => ROWS[r].map(v => v * sc);
   // ruler: a tick every second
   let [a, b] = Y(0); x.fillStyle = css('--line');
   for (let s = 0; s * S.fps < S.N; s++) x.fillRect(fx(s * S.fps), a + 2, 1, b - a - 4);
@@ -35,21 +53,33 @@ export function draw() {
   if (S.rec && S.recTake) run(S.recTake.a, S.recTake.b, red);
   for (const k of S.keys) { x.fillStyle = css('--ink'); x.fillRect(fx(k.frame) - 1, yb - 2, 2, 14); } // v1 keys: thin marks
   if (S.sel) { x.strokeStyle = css('--trv'); x.setLineDash([4, 3]); x.lineWidth = 1.5; x.strokeRect(fx(S.sel.a) - 2, yb - 3, fx(S.sel.b) - fx(S.sel.a) + 4, 16); x.setLineDash([]); }
-  // annotations
-  [a, b] = Y(3); const ya = a + 4, ha = b - a - 8;
-  for (const n of S.notes) {
-    const k = KCOL[n.kind] ? n.kind : 'text', cl = col(KCOL[k]);
-    if (k === 'cut') { const x0 = fx(n.frame), x1 = fx(n.frame2 ?? n.frame); x.globalAlpha = .2; x.fillStyle = cl; x.fillRect(x0, ya, x1 - x0, ha); x.globalAlpha = 1; x.strokeStyle = cl; x.lineWidth = 1; x.strokeRect(x0 + .5, ya + .5, x1 - x0, ha); x.fillStyle = css('--ink'); x.font = '10px Inter,sans-serif'; x.textAlign = 'left'; if (x1 - x0 > 34) x.fillText('Coupe', x0 + 4, ya + ha / 2); }
-    else if (k === 'transition') { x.fillStyle = cl; x.beginPath(); x.arc(fx(n.frame), ya + ha / 2, ha / 2, 0, 7); x.fill(); }
-    else { x.fillStyle = cl; x.fillRect(fx(n.frame) - 1.5, ya, 3, ha); }
-  }
+  // comment lines: a mark (a band for a passage) coloured by kind, its text after it as far as the next one
+  S.lanes.forEach((l, i) => {
+    [a, b] = Y(laneRow(i)); const ya = a + 4, ha = b - a - 8, cur = (S.lane || S.lanes[0].id) === l.id;
+    x.fillStyle = css('--soft'); x.fillRect(0, a + 1, w, b - a - 2); if (cur) { x.fillStyle = css('--acc'); x.fillRect(0, a + 1, 2, b - a - 2); }
+    const L = S.notes.filter(n => laneOf(n) === l.id).sort((p, q) => p.frame - q.frame);
+    L.forEach((n, j) => {
+      const k = KCOL[n.kind] ? n.kind : 'text', cl = col(KCOL[k]), x0 = fx(n.frame), x1 = n.frame2 != null ? fx(n.frame2) : x0;
+      x.globalAlpha = shown(n) ? 1 : .18;
+      if (n.frame2 != null) { x.globalAlpha *= .22; x.fillStyle = cl; x.fillRect(x0, ya, x1 - x0, ha); x.globalAlpha = shown(n) ? 1 : .18; x.strokeStyle = cl; x.lineWidth = 1; x.strokeRect(x0 + .5, ya + .5, x1 - x0, ha); }
+      else if (k === 'transition') { x.fillStyle = cl; x.beginPath(); x.arc(x0, ya + ha / 2, ha / 2.4, 0, 7); x.fill(); }
+      else { x.fillStyle = cl; x.fillRect(x0 - 1.5, ya, 3, ha); }
+      const tg = (n.tags || [])[0]; if (tg) { x.fillStyle = tags.color(tg); x.beginPath(); x.arc(x0 + 1, ya, 3, 0, 7); x.fill(); }
+      const nx = j + 1 < L.length ? fx(L[j + 1].frame) - 4 : w - 2, tx = (n.frame2 != null ? x0 + 4 : x0 + 5), room = nx - tx;
+      if (room > 18 && n.text) { x.font = '11px Inter,sans-serif'; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillStyle = css('--ink');
+        let t = n.text; if (x.measureText(t).width > room) { while (t.length > 1 && x.measureText(t + '…').width > room) t = t.slice(0, -1); t += '…'; }
+        x.fillText(t, tx, ya + ha / 2); }
+      x.globalAlpha = 1;
+    });
+  });
   // playhead
   x.fillStyle = css('--acc'); x.fillRect(fx(frame()) - 1, 0, 2, h);
 }
-function noteAt(px, f) {
+function noteAt(px, f, lane) {
   let best = null, bd = 8;
   for (const n of S.notes) {
-    if (n.kind === 'cut' && f >= n.frame && f <= (n.frame2 ?? n.frame)) return n;
+    if (laneOf(n) !== lane) continue;
+    if (n.frame2 != null && f >= n.frame && f <= n.frame2) return n;
     const d = Math.abs(fx(n.frame) - px); if (d < bd) { bd = d; best = n; }
   }
   return best;
@@ -62,13 +92,15 @@ function selShow() {
 export function init() {
   c.addEventListener('pointerdown', e => {
     if (!S.D) return;
-    const r = c.getBoundingClientRect(), px = e.clientX - r.left, py = (e.clientY - r.top) / r.height * 96, f = xf(px);
+    const r = c.getBoundingClientRect(), px = e.clientX - r.left, py = (e.clientY - r.top) / r.height * U, f = xf(px);
     try { c.setPointerCapture(e.pointerId); } catch {}
     if (py >= ROWS[2][0] - 4 && py < ROWS[2][1] + 4) { // the green stripe: select the run under the click
       const run = runAt(f); S.sel = run; selShow(); seek(run ? Math.max(run.a, Math.min(run.b, f)) : f);
       if (!run) emit('chip', 'Rien d’enregistré ici'); drag = { scrub: !run }; return;
     }
-    if (py >= ROWS[3][0]) { const n = noteAt(px, f); if (n) { drag = { note: n, f0: f, orig: { ...n }, moved: false }; return; } }
+    const li = laneAtY(py);
+    if (li >= 0) { const id = S.lanes[li].id; if (S.lane !== id) { S.lane = id; layout(); draw(); }
+      const n = noteAt(px, f, id); if (n) { drag = { note: n, f0: f, orig: { ...n }, moved: false }; return; } }
     drag = { scrub: true }; leaveReplay(); seek(f);
   });
   c.addEventListener('pointermove', e => {
@@ -78,9 +110,17 @@ export function init() {
   });
   const up = () => { const d = drag; drag = null; if (d?.note) { if (d.moved) setNote(d.note); else { seek(d.note.frame); edit(d.note); } } };
   c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
-  c.addEventListener('dblclick', e => { const r = c.getBoundingClientRect(); if ((e.clientY - r.top) / r.height * 96 >= ROWS[3][0]) { seek(xf(e.clientX - r.left)); edit(null); } });
+  c.addEventListener('dblclick', e => { const r = c.getBoundingClientRect(), li = laneAtY((e.clientY - r.top) / r.height * U); if (li >= 0) { seek(xf(e.clientX - r.left)); edit(null, S.lanes[li].id); } });
+  const L = $('tlLabs');
+  L.addEventListener('click', e => {
+    if (e.target.closest('.la')) { const id = addLane(); layout(); draw(); laneEdit(id); return; }
+    const xb = e.target.closest('.lx'); if (xb) { delLane(xb.dataset.x); layout(); draw(); return; }
+    const ln = e.target.closest('[data-lane]'); if (ln) { S.lane = ln.dataset.lane; layout(); draw(); }
+  });
+  L.addEventListener('dblclick', e => { const ln = e.target.closest('[data-lane]'); if (ln && !e.target.closest('button')) laneEdit(ln.dataset.lane); });
   $('selClose').onclick = () => { S.sel = null; selShow(); };
   $('selPlay').onclick = () => { const s = S.sel; if (!s) return; runPlay(s); };
   $('selDel').onclick = () => { const s = S.sel; if (!s) return; if (!confirm(`Supprimer le passage enregistré img ${s.a} → ${s.b} (${s.b - s.a + 1} images) ?`)) return; runDelete(s.a, s.b); S.sel = null; selShow(); };
 }
 export const resetCache = () => { mov = null; };
+const laneAtY = py => { for (let i = 0; i < S.lanes.length; i++) { const [a, b] = ROWS[laneRow(i)]; if (py >= a && py < b) return i; } return -1; };

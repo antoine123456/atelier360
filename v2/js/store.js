@@ -12,6 +12,13 @@ let base = '', srv = false, files = null, loadedGyro = [];
 const getJ = (u, ms = 5000) => { const c = new AbortController(), t = setTimeout(() => c.abort(), ms); return fetch(u, { signal: c.signal, cache: 'no-store' }).then(r => { clearTimeout(t); return r.ok ? r.json() : Promise.reject(new Error(r.status)); }); };
 export const mediaURL = n => files ? URL.createObjectURL(files[n]) : base + n;
 export const serverOn = () => srv;
+// the Mac's server API (v2.36: clips, tags, switch); rejects without the server
+export async function api(path, body) {
+  if (!srv) throw new Error('pas de serveur');
+  const r = await fetch((base || LOCAL) + 'api/' + path, body === undefined ? { cache: 'no-store' } : { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(body) });
+  const j = await r.json(); if (!j.ok) throw new Error(j.error || r.status); return j;
+}
+export const thumbURL = c => (base || LOCAL) + 'api/thumb?clip=' + encodeURIComponent(c);
 
 export async function open() { // -> true when a source answered
   const tries = [P.get('src'), '', LOCAL].filter(x => x != null);
@@ -46,6 +53,9 @@ function apply(o) {
   loadedGyro = (o.gyro || []).filter(mine);
   S.G = []; for (const g of loadedGyro) (g.rows || []).forEach((r, i) => { if (r) S.G[g.c * GCH + i] = r; });
   S.GS = null;
+  // v2.36: comment lines (lanes) of the timeline; a comment without one is on the first
+  S.lanes = Array.isArray(o.lanes) && o.lanes.length ? o.lanes.map(l => ({ id: String(l.id), name: String(l.name || 'Commentaires') })) : [{ id: 'l1', name: 'Commentaires' }];
+  for (const n of S.notes) if (!S.lanes.some(l => l.id === n.lane)) n.lane = S.lanes[0].id;
 }
 export function doc() { // the file as saved (same contract as v1: directed_shot.py / render_atelier.py read it)
   const gyro = [], nc = Math.ceil(S.N / GCH);
@@ -55,7 +65,7 @@ export function doc() { // the file as saved (same contract as v1: directed_shot
     if (any || loadedGyro.some(g => g.c === c)) gyro.push({ id: `${S.CLIP}_${c}`, clip: S.CLIP, c, rows });
   }
   return { app: 'atelier360', clip: S.CLIP, iteration: 1, editor: `${VERSION} ${BUILD}`, saved: new Date().toISOString(),
-    notes: [...S.otherNotes, ...S.notes], scenes: S.scenes, keys: S.keys, gyro };
+    lanes: S.lanes, notes: [...S.otherNotes, ...S.notes], scenes: S.scenes, keys: S.keys, gyro };
 }
 let T = 0, last = '';
 export function save(now) { clearTimeout(T); T = setTimeout(() => flush(), now ? 0 : 1200); }

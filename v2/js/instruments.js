@@ -50,6 +50,6 @@ function g4(f) { // G-forces: a target with the last second as a trail, vertical
   $('p4').textContent = `lat. ${val(f, 'g_side').toFixed(2).replace('.', ',')} · vert. ${gu > 0 ? '+' : ''}${gu.toFixed(2).replace('.', ',')}`;
 }
 export function draw(f) {
-  if (!S.D || document.body.classList.contains('noinst') || S.viewer) return;
+  if (!S.D || document.body.classList.contains('noinst') || S.viewer || $('g1').clientWidth < 20) return; // not laid out yet
   g1(); g2(f); g3(); g4(f);
 }

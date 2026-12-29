@@ -17,6 +17,8 @@ import * as wizard from './wizard.js';
 import * as store from './store.js';
 import * as journal from './log.js';
 import * as vbtn from './vbtn.js';
+import * as tags from './tags.js';
+import * as clips from './clips.js';
 
 for (const e of document.querySelectorAll('.ver')) { e.textContent = VERSION; e.title = 'build ' + BUILD; }
 journal.setFrameFn(() => S.D ? frame() : -1); journal.setSink(o => store.sendLog(o));
@@ -26,7 +28,7 @@ view.init($('fv'), $('fvo'));
 // no longer matches its stabilising rotation (the preview shakes)
 vid.style.cssText = 'position:fixed;left:0;bottom:0;width:64px;height:36px;opacity:.01;pointer-events:none;z-index:-1';
 document.body.append(vid);
-notes.init(); timeline.init(); settings.init(); wizard.init(); vbtn.init();
+notes.init(); timeline.init(); settings.init(); wizard.init(); vbtn.init(); tags.init(); clips.init();
 
 // ---------- HUD ----------
 let toastT = 0, chipT = 0;
@@ -88,7 +90,11 @@ $('chHat').onclick = () => controls.act('hatMode'); $('chHat').title = 'Fonction
 $('dualB').onclick = () => S.dual ? screens.closeView() : screens.openView();
 on('layout', () => { const b = $('dualB'); b.textContent = S.dual ? '1 écran' : '2 écrans'; b.title = S.dual ? 'Revenir à un seul écran (ferme la fenêtre vidéo)' : 'Ouvrir la vidéo dans une fenêtre à part (autre écran)'; });
 document.addEventListener('keydown', e => {
+  if (!$('tagsBox').hidden || !$('clipsBox').hidden) { if (e.key === 'Escape') { tags.close(); clips.close(); } return; } // the focus may be outside the box
   if (!$('settings').hidden) return;
+  const typing = e.target.matches('input,select,textarea'), plain = !e.metaKey && !e.ctrlKey && !e.altKey;
+  if ((e.key === 't' || e.key === 'T') && !typing && plain) { e.preventDefault(); tags.open(); return; }
+  if ((e.key === 'c' || e.key === 'C') && !typing && plain) { e.preventDefault(); clips.open(); return; }
   if ((e.key === 'n' || e.key === 'N') && !e.target.matches('input,select,textarea')) { e.preventDefault(); notes.edit(null); return; }
   if ((e.key === 'i' || e.key === 'I') && !e.target.matches('input,select,textarea')) { setInst(document.body.classList.contains('noinst')); return; }
   if (e.key === 'Delete' && S.sel && !e.target.matches('input,select,textarea')) { $('selDel').click(); return; }
@@ -101,6 +107,8 @@ let sig = '';
 on('mode', () => { const s = `${S.trk}|${S.aimLink}|${S.replay}|${S.libre}`; if (s !== sig) { sig = s; modeChanged(); } view.redraw(); });
 on('save', () => store.save()); on('changed', () => { tlDirty = true; }); on('frame', () => { tlDirty = true; }); on('view', () => { instDirty = true; });
 on('mapping', () => settings.figures());
+on('notes', () => { notes.render(); tlDirty = true; }); on('tags', () => { tags.render(); notes.render(); tlDirty = true; });
+on('lanes', () => { timeline.layout(); tlDirty = true; view.redraw(); });
 on('layout', () => { view.redraw(); tlDirty = true; });
 on('loaded', tg => {
   trkLoad(tg); timeline.resetCache(); store.markClean();
@@ -108,6 +116,7 @@ on('loaded', tg => {
   load(S.mediaURL);
   view.fvSet({ hdg: S.D.f[0][S.D.meta.fields.indexOf('view_hdg')], pitch: S.D.f[0][S.D.meta.fields.indexOf('view_pitch')], roll: 0, fov: 80, d: 0 });
   document.title = `Atelier 360 · ${S.CLIP}`; $('clip').textContent = S.CLIP; $('loader').hidden = true;
+  timeline.layout(); if (!S.viewer) { tags.load(); clips.load(); }
   notes.render(); settings.figures(); tlDirty = true;
   journal.start({ viewer: S.viewer, frames: S.N, fps: S.fps, mapping: controls.mapping(), sens: S.sens, hat: S.hat, server: store.serverOn() });
   wake();
@@ -169,7 +178,7 @@ $('bugB').onclick = e => e.shiftKey ? journal.download() : journal.mark('bouton 
 // v2.27: GitHub Pages lets the browser keep each file 10 min, so a reload can mix a new page with old modules
 // (the v2.26 arrows still stepping the image). The real latest version is read uncached; when it differs, every file is
 // fetched again into the cache, then the page reloads once.
-const MODS = ['main', 'controls', 'instruments', 'log', 'notes', 'rec', 'screens', 'settings', 'state', 'stick', 'store', 'timeline', 'track', 'util', 'vbtn', 'version', 'video', 'view', 'wizard'];
+const MODS = ['main', 'controls', 'instruments', 'log', 'notes', 'rec', 'screens', 'settings', 'state', 'stick', 'store', 'tags', 'clips', 'timeline', 'track', 'util', 'vbtn', 'version', 'video', 'view', 'wizard'];
 async function fresh(auto) {
   try {
     const t = await (await fetch(new URL('./version.js', import.meta.url), { cache: 'no-store' })).text(), v = (t.match(/VERSION = '([^']+)'/) || [])[1];

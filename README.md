@@ -184,6 +184,13 @@ Le numéro `BUILD` de index.html est mis à jour à chaque commit par le hook `.
 - **Enregistrement** : la vue pilotée image par image (Rec), lissée ; « suivre l'enregistrement » / socle SE la relit.
   Sur la timeline c'est la bande verte : un clic sélectionne le passage enregistré (cadre blanc), Suppr / ⌫ l'efface, SE le relit.
 
+- **Lignes de commentaires** (v2.36) : sous l'Enregistrement, une ligne au départ, « ＋ » en ajoute (double clic sur le nom :
+  renommer). Double clic sur une ligne = un commentaire là ; un commentaire peut couvrir un passage (« jusqu'à img »).
+- **Tag** (v2.36) : « #flor » dans un commentaire, proposé en tapant # ; catégorie (personne, action, lieu, plan, autre) + description.
+  **Navigateur des tags** : bouton Tags / touche T (ajouter, renommer, décrire, supprimer dans tous les clips, filtrer).
+- **Navigateur des clips** (v2.36) : le nom du clip en haut / touche C ; renommer (le nom d'origine reste affiché), ouvrir un autre clip.
+  Il passe par `scripts/serve_atelier.py` (`/api/clips`, `/api/tags`, `/api/switch` ; noms dans `output/clips.json`, tags dans `output/tags.json`).
+
 La page `hotas.html` montre le schéma avec l'assignation en cours, les noms et toutes les commandes possibles.
 Supprimer l'enregistrement n'a plus de bouton (assignable dans hotas.html, ou « Tout supprimer »).
 
