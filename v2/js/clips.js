@@ -3,16 +3,20 @@
 // length, comments and tags. « Ouvrir » saves this clip, asks the server to serve the other one, and reloads.
 // v2.37: tags of the clip itself (« + #tag » on its card, output/clips.json), the clips filtered by tags (all those
 // picked in the tag bar) and sorted (original name, name, length, comments, or grouped by tag).
+// v2.39: « Raccord… » on a clip, then « début ici » on another = the end of the first and the start of the second
+// as one clip (seconds in the header), to match the movement across the cut; each part is saved into its own clip.
 import { S, emit } from './state.js';
 import { $, esc } from './util.js';
 import * as store from './store.js';
 import * as tags from './tags.js';
 
-let L = [], q = '', sort = 'orig', want = [];
+let L = [], q = '', sort = 'orig', want = [], joinA = null;
 export let alias = '';
 const sec = v => (v ?? 0).toFixed(1).replace('.', ',') + ' s';
 const mmss = v => { v = Math.round(v || 0); return `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}`; };
+const nm = c => L.find(x => x.clip === c)?.alias || c;
 export function head() { // the top bar: the alias (if any) then the original name
+  if (S.join) { $('clip').textContent = `Raccord ${nm(S.join.a)} → ${nm(S.join.b)}`; $('clipO').textContent = `${S.join.a} fin ${(S.join.na / S.fps).toFixed(1).replace('.', ',')} s + ${S.join.b} début`; document.title = `Atelier 360 · raccord ${S.CLIP}`; return; }
   $('clip').textContent = alias || S.CLIP || ''; $('clipO').textContent = alias ? S.CLIP : '';
   document.title = `Atelier 360 · ${alias ? alias + ' · ' : ''}${S.CLIP}`;
 }
@@ -39,7 +43,8 @@ function card(c) {
       <div class="clTags">${(c.ctags || []).map(t => tags.pill(t).replace('class="tagP"', 'class="tagP ct" title="Tag du clip · clic : retirer"')).join('')}<span class="acWrap"><input class="clTagIn" placeholder="+ #tag" aria-label="Ajouter un tag au clip" autocomplete="off" spellcheck="false"></span></div>
       <div class="clMeta small">${c.comments} commentaire(s) ${(c.tags || []).filter(t => !(c.ctags || []).some(x => x.toLowerCase() === t.toLowerCase())).slice(0, 8).map(t => tags.pill(t)).join(' ')}</div>
     </div>
-    <div class="clAct">${c.current ? '<span class="chip small">ouvert</span>' : '<button class="btn sm pri clOpen" type="button">Ouvrir</button>'}</div></div>`;
+    <div class="clAct">${c.current ? '<span class="chip small">ouvert</span>' : '<button class="btn sm pri clOpen" type="button">Ouvrir</button>'}
+      ${joinA === c.clip ? '<button class="btn sm on clJoinX" type="button" title="Annuler le raccord">fin ici ✕</button>' : joinA ? '<button class="btn sm pri clJoinB" type="button" title="Ouvrir la fin du clip choisi suivie du début de celui‑ci">début ici</button>' : '<button class="btn sm clJoinA" type="button" title="Raccord : la fin de ce clip suivie du début d’un autre, pour ajuster la continuité du mouvement">Raccord…</button>'}</div></div>`;
 }
 function render() {
   const ql = q.toLowerCase(), wl = want.map(t => t.toLowerCase());
@@ -77,6 +82,13 @@ async function rename(clip, a) {
   const c = L.find(c => c.clip === clip); if (c) c.alias = j.alias; if (clip === S.CLIP) { alias = j.alias; head(); }
   emit('chip', j.alias ? `${clip} s’appelle maintenant « ${j.alias} »` : `${clip} : nom d’origine`);
 }
+async function join(a, b) {
+  if (S.rec) return emit('chip', 'Arrêtez l’enregistrement d’abord');
+  const sec = Math.max(1, Math.min(30, +$('clSec').value || 5));
+  await store.flush(true); $('clJoinMsg').textContent = `Préparation du raccord ${a} → ${b} (${sec} s + ${sec} s)…`;
+  const j = await store.api('join', { a, b, sec }).catch(e => (emit('chip', 'Raccord impossible : ' + e.message), null)); if (!j) { $('clJoinMsg').textContent = ''; return; }
+  emit('chip', `Raccord ${a} → ${b}…`); setTimeout(() => location.reload(), 150);
+}
 async function go(clip) {
   if (S.rec) return emit('chip', 'Arrêtez l’enregistrement d’abord');
   await store.flush(true);
@@ -91,6 +103,9 @@ export function init() {
   $('clList').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.clName')) e.target.blur(); });
   $('clList').addEventListener('click', e => {
     if (e.target.matches('.clOpen')) go(e.target.closest('[data-clip]').dataset.clip);
+    if (e.target.matches('.clJoinA')) { joinA = e.target.closest('[data-clip]').dataset.clip; $('clJoinMsg').textContent = `Raccord : fin de ${nm(joinA)} → choisissez le clip qui suit (« début ici »)`; render(); }
+    if (e.target.matches('.clJoinX')) { joinA = null; $('clJoinMsg').textContent = ''; render(); }
+    if (e.target.matches('.clJoinB')) join(joinA, e.target.closest('[data-clip]').dataset.clip);
     const p = e.target.closest('.tagP'); if (!p) return;
     const c = L.find(c => c.clip === p.closest('[data-clip]')?.dataset.clip);
     if (p.classList.contains('ct') && c) setTags(c.clip, c.ctags.filter(t => t !== p.dataset.tag)); // a clip tag: removed

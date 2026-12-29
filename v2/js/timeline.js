@@ -72,6 +72,10 @@ export function draw() {
       x.globalAlpha = 1;
     });
   });
+  // raccord: the cut between the two clips, across every row, with their names on the ruler
+  if (S.join) { const xc = fx(S.join.na) - W / S.N / 2; x.fillStyle = css('--acc'); x.globalAlpha = .9; x.fillRect(xc - 1, 0, 2, h); x.globalAlpha = 1;
+    [a, b] = Y(0); x.font = '600 10px Inter,sans-serif'; x.textBaseline = 'middle';
+    x.textAlign = 'right'; x.fillText(S.join.a + ' ◀', xc - 5, (a + b) / 2); x.textAlign = 'left'; x.fillText('▶ ' + S.join.b, xc + 5, (a + b) / 2); }
   // playhead
   x.fillStyle = css('--acc'); x.fillRect(fx(frame()) - 1, 0, 2, h);
 }

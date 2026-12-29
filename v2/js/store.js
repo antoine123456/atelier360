@@ -38,7 +38,8 @@ export async function openFiles(list) { // the folder picked by hand
 }
 async function start(d, o, get) {
   S.D = d; S.fps = d.meta.fps; S.N = d.meta.frames; S.Q = o.q;
-  S.CLIP = `${d.meta.clip.slice(-3)}_s${String(d.meta.seg).padStart(2, '0')}`;
+  S.join = d.meta.join || null; // v2.39 raccord: the end of clip A then the start of clip B (serve_atelier /api/join)
+  S.CLIP = S.join ? S.join.id : `${d.meta.clip.slice(-3)}_s${String(d.meta.seg).padStart(2, '0')}`;
   const [tg, notes] = await Promise.all([get('targets.json').catch(() => null), get(`atelier360_${S.CLIP}.json`).catch(() => null)]);
   let doc = notes;
   if (!doc) { try { doc = JSON.parse(localStorage.getItem('atelier360v2:' + S.CLIP) || 'null'); } catch {} } // no file on the server: this browser's copy
