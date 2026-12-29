@@ -3,7 +3,7 @@
 // labelled with its action now. In the settings: a dropdown per control, « inverser » for the axes and a live box per axis.
 import { S, emit } from './state.js';
 import { $, esc } from './util.js';
-import { BIND, NAME, STICK, THROTTLE, ACT_BT, ACT_AX, ACT_NP, NP_KEYS, HAT, V1_GONE, mapping, setMapping, npMapping, setNp, resetMappings, changed, v1Diff, bindingJSON, live } from './controls.js';
+import { BIND, NAME, STICK, THROTTLE, ACT_BT, ACT_AX, ACT_NP, NP_KEYS, HAT, V1_GONE, mapping, setMapping, npMapping, setNp, resetMappings, changed, v1Diff, bindingJSON, live, KEYS, UI_NAME, keyMap, keyChanges, keyName, setKey, resetKeys } from './controls.js';
 
 const isAx = id => BIND[id][0] === 'a';
 const SHORT = { '': 'Rien', next: 'Image suivante', prev: 'Image précédente', fwd1: '+1 s', back1: '−1 s', hatMode: 'Flèches : mode', libre: 'Vue libre ↔ ressort',
@@ -124,9 +124,44 @@ export function build() {
   const go = sel => { const r = document.querySelector(sel); if (r) { r.scrollIntoView({ block: 'nearest' }); r.querySelector('select')?.focus(); } };
   $('setFig').onclick = e => { const g = e.target.closest('[data-id]'); if (g) go(`#settings .srow[data-id="${g.dataset.id}"]`); };
   $('setNpFig').onclick = e => { const g = e.target.closest('[data-np]'); if (g?.dataset.np) go(`#settings .srow[data-np="${g.dataset.np}"]`); };
-  lastHot = '';
+  keyboard(); lastHot = '';
+}
+// ---------- the keyboard (v2.38): every key changeable ----------
+const KIND = { btn: 'Boutons du HOTAS (tenus comme eux)', hat: 'Flèches (selon leur mode ; ⇧ + ← → = ± 1 s)', act: 'Actions directes', ui: 'Éditeur' };
+const ACTN = { cancel: 'Annuler la prise', bug: '🐞 Noter un bug', esc: 'Sortir (vue souris, sélection…)' };
+const kname = id => UI_NAME[id] || ACTN[id] || NAME[id] || short(id);
+let capture = null;
+function kbLabel(k) {
+  if (k.kind === 'btn') { let a = mapping()[k.id]?.act ?? ''; if (a === 'hat') a = HAT[S.hat][1][k.id]; return `<b>${esc(NAME[k.id])}</b> <span class="mutet">${esc(short(a))}</span>`; }
+  if (k.kind === 'hat') return `<b>${esc(NAME[k.id] || k.id)}</b> <span class="mutet">${esc(short(HAT[S.hat][1][k.id] || ''))}</span>`;
+  return esc(kname(k.id));
+}
+export function keyboard() {
+  const M = keyMap(), C = keyChanges();
+  $('setKb').innerHTML = Object.keys(KIND).map(kind => `<span class="lab">${KIND[kind]}</span>` + KEYS.filter(k => k.kind === kind).map(k =>
+    `<div class="srow kb${k.id in C ? ' chg' : ''}${capture === k.id ? ' cap' : ''}" data-key="${k.id}"><span class="kbl">${kbLabel(k)}</span>`
+    + `<button class="k kbk" type="button" title="Changer la touche${k.id in C ? ` (par défaut : ${esc(keyName(k.def))})` : ''}">${capture === k.id ? 'touche ?' : esc(keyName(M[k.id]))}</button>`
+    + `<button class="btn sm kbx" type="button" title="Aucune touche"${M[k.id] ? '' : ' disabled'}>✕</button></div>`).join('')).join('');
+}
+function startCapture(id) { capture = id; keyboard(); $('setKbMsg').textContent = 'Appuyez sur la nouvelle touche · Échap : annuler'; }
+addEventListener('keydown', e => {
+  if (!capture) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  if (['Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Fn'].includes(e.key)) return;
+  const id = capture; capture = null;
+  if (e.key === 'Escape') { $('setKbMsg').textContent = ''; return keyboard(); }
+  if (e.code.startsWith('Numpad')) { $('setKbMsg').textContent = 'Le pavé numérique se règle dans son propre cadre.'; return keyboard(); }
+  const was = setKey(id, e.key);
+  $('setKbMsg').textContent = `${keyName(e.key)} → ${kname(id)}` + (was.length ? ` · n’ont plus de touche : ${was.map(kname).join(', ')}` : '');
+  keyboard();
+}, true);
+function kbHelp() { // the line under the numpad: the keys as they are now
+  const M = keyMap(), short2 = { trig: '1', b2: '2', b3: '3', b4: '4', b5: '5', b6: '6', b7: '7', b8: '8', se: 'SE', st: 'ST', b11: '11', b12: '12' };
+  const P = KEYS.filter(k => M[k.id]).map(k => `${keyName(M[k.id])} ${k.kind === 'btn' ? short2[k.id] : k.kind === 'hat' ? 'flèche' : kname(k.id).toLowerCase()}`);
+  $('kbHelp').textContent = 'Clavier (Réglages → Clavier pour changer) : ' + P.join(' · ') + (M.hatL && M.hatR ? ` · ⇧ ${keyName(M.hatL)} ${keyName(M.hatR)} ± 1 s` : '');
 }
 export function figures() { // the tools window (two screens): the same drawings, read-only
+  kbHelp();
   $('hotasFig').innerHTML = hotasSVG(mapping(), curHot());
   $('npFig').innerHTML = numpadSVG(npMapping(), curNp());
   lastHot = '';
@@ -151,7 +186,11 @@ export function tick(now) { // live boxes, the last pressed control lit on the d
 }
 export function init() {
   $('setB').onclick = () => { build(); $('settings').hidden = false; };
-  $('setClose').onclick = () => { $('settings').hidden = true; };
+  $('setClose').onclick = () => { capture = null; $('settings').hidden = true; };
+  $('setKb').addEventListener('click', e => { const r = e.target.closest('[data-key]'); if (!r) return;
+    if (e.target.closest('.kbk')) startCapture(r.dataset.key);
+    if (e.target.closest('.kbx')) { setKey(r.dataset.key, ''); $('setKbMsg').textContent = ''; keyboard(); } });
+  $('setKbDef').onclick = () => { if (confirm('Remettre toutes les touches du clavier par défaut ?')) { resetKeys(); $('setKbMsg').textContent = ''; keyboard(); } };
   $('setDef').onclick = () => { if (confirm('Revenir à l’attribution de référence (v2/hotas-binding.json) et aux touches par défaut du pavé ?')) { resetMappings(); build(); } };
   $('setCopy').onclick = async () => { const t = bindingJSON(); try { await navigator.clipboard.writeText(t); emit('chip', 'Attribution copiée : collez-la à Claude pour la garder comme référence'); } catch { prompt('Copiez :', t); } };
   addEventListener('keydown', e => { if (e.key === 'Escape' && !$('settings').hidden) $('settings').hidden = true; });

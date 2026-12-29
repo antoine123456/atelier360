@@ -184,6 +184,8 @@ Le numéro `BUILD` de index.html est mis à jour à chaque commit par le hook `.
 - **Enregistrement** : la vue pilotée image par image (Rec), lissée ; « suivre l'enregistrement » / socle SE la relit.
   Sur la timeline c'est la bande verte : un clic sélectionne le passage enregistré (cadre blanc), Suppr / ⌫ l'efface, SE le relit.
 
+- **Clavier** (v2.38) : Réglages → Clavier, chaque touche se change (cliquer la touche, appuyer sur la nouvelle ; une touche déjà
+  prise quitte son ancienne place ; ✕ = aucune ; « Touches par défaut »). Stockage `atelier360v2:keys` (seulement les changements).
 - **Lignes de commentaires** (v2.36) : sous l'Enregistrement, une ligne au départ, « ＋ » en ajoute (double clic sur le nom :
   renommer). Double clic sur une ligne = un commentaire là ; un commentaire peut couvrir un passage (« jusqu'à img »).
 - **Tag** (v2.36) : « #flor » dans un commentaire, proposé en tapant # ; catégorie (personne, action, lieu, plan, autre) + description.

@@ -92,11 +92,8 @@ on('layout', () => { const b = $('dualB'); b.textContent = S.dual ? '1 écran' :
 document.addEventListener('keydown', e => {
   if (!$('tagsBox').hidden || !$('clipsBox').hidden) { if (e.key === 'Escape') { tags.close(); clips.close(); } return; } // the focus may be outside the box
   if (!$('settings').hidden) return;
-  const typing = e.target.matches('input,select,textarea'), plain = !e.metaKey && !e.ctrlKey && !e.altKey;
-  if ((e.key === 't' || e.key === 'T') && !typing && plain) { e.preventDefault(); tags.open(); return; }
-  if ((e.key === 'c' || e.key === 'C') && !typing && plain) { e.preventDefault(); clips.open(); return; }
-  if ((e.key === 'n' || e.key === 'N') && !e.target.matches('input,select,textarea')) { e.preventDefault(); notes.edit(null); return; }
-  if ((e.key === 'i' || e.key === 'I') && !e.target.matches('input,select,textarea')) { setInst(document.body.classList.contains('noinst')); return; }
+  const ui = controls.uiKey(e); // v2.38: the editor's keys, changeable in Réglages → Clavier
+  if (ui) { e.preventDefault(); if (ui === 'tags') tags.open(); else if (ui === 'clips') clips.open(); else if (ui === 'note') notes.edit(null); else if (ui === 'inst') setInst(document.body.classList.contains('noinst')); return; }
   if (e.key === 'Delete' && S.sel && !e.target.matches('input,select,textarea')) { $('selDel').click(); return; }
   if (S.D && !S.viewer) controls.key(e);
 });

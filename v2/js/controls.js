@@ -291,14 +291,38 @@ function throttle(now, dt, v) { // throttle: forward plays forward, back plays b
 // v2.26: the keyboard arrows are the HOTAS hat: held while the key is down, so they follow the « Flèches » mode
 // (mouvement turns / looks, ± 1 s, ± 1 image, sensibilité) — they always stepped the image before. Shift + ← → = ± 1 s.
 export const kbd = {};
-// the keyboard's own keys (v2.27: written on the on-screen buttons that do the same)
-export const KB = { Backspace: 'cancel', b: 'bug', s: 'trk', g: 'skiLines', Escape: 'esc', Home: 'recStart', End: 'runNext' };
-// v2.29: the user's keys for the HOTAS buttons (28/12) — a key held = that button held (same long presses, repeats, arrows' mode)
-export const KBTN = { a: 'trig', Tab: 'b2', l: 'b3', e: 'b4', p: 'b5', x: 'b6', w: 'b7', d: 'b8', ' ': 'se', q: 'st', r: 'b11', Enter: 'b12' };
+// v2.38: every keyboard key can be changed in Réglages → Clavier (localStorage atelier360v2:keys, only the changes).
+// kind btn = a HOTAS button (held like it: same long presses, repeats); hat = the arrows (follow the « Flèches » mode;
+// Shift + the ← / → keys = ± 1 s); act = an action at once; ui = the editor (annotate, instruments, tags, clips).
+export const KEYS = [
+  ['trig', 'btn', 'a'], ['b2', 'btn', 'Tab'], ['b3', 'btn', 'l'], ['b4', 'btn', 'e'], ['b5', 'btn', 'p'], ['b6', 'btn', 'x'], ['b7', 'btn', 'w'], ['b8', 'btn', 'd'],
+  ['se', 'btn', ' '], ['st', 'btn', 'q'], ['b11', 'btn', 'r'], ['b12', 'btn', 'Enter'],
+  ['hatL', 'hat', 'ArrowLeft'], ['hatR', 'hat', 'ArrowRight'], ['hatU', 'hat', 'ArrowUp'], ['hatD', 'hat', 'ArrowDown'],
+  ['cancel', 'act', 'Backspace'], ['bug', 'act', 'b'], ['trk', 'act', 's'], ['skiLines', 'act', 'g'], ['esc', 'act', 'Escape'], ['recStart', 'act', 'Home'], ['runNext', 'act', 'End'],
+  ['ui:note', 'ui', 'n'], ['ui:inst', 'ui', 'i'], ['ui:tags', 'ui', 't'], ['ui:clips', 'ui', 'c']].map(([id, kind, def]) => ({ id, kind, def }));
+export const UI_NAME = { 'ui:note': 'Annoter ici', 'ui:inst': 'Instruments (afficher / masquer)', 'ui:tags': 'Navigateur des tags', 'ui:clips': 'Navigateur des clips' };
+const LSK = 'atelier360v2:keys';
 const kk = k => k.length === 1 ? k.toLowerCase() : k;
-export const KBN = { ' ': 'Espace', Enter: '⏎', Backspace: '⌫', Escape: 'Échap', Home: 'fn ←', End: 'fn →', Tab: 'Tab', ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓' };
-const ARW = { ArrowLeft: 'hatL', ArrowRight: 'hatR', ArrowUp: 'hatU', ArrowDown: 'hatD' };
-export function keyUp(e) { if (e.target?.matches?.('input,select,textarea')) return; const id = ARW[e.key] || KBTN[kk(e.key)]; if (id) { kbd[id] = false; e.preventDefault(); } }
+export const keyChanges = () => { try { return JSON.parse(localStorage.getItem(LSK) || '{}'); } catch { return {}; } };
+export const keyMap = () => { const c = keyChanges(), M = {}; for (const k of KEYS) M[k.id] = k.id in c ? c[k.id] : k.def; return M; }; // id → key ('' = none)
+// the inverse maps, rebuilt on every change: KB key → action, KBTN key → HOTAS button, ARW key → hat, KUI key → editor
+export let KB = {}, KBTN = {}, ARW = {}, KUI = {};
+function rebuild() {
+  const M = keyMap(); KB = {}; KBTN = {}; ARW = {}; KUI = {};
+  for (const k of KEYS) { const key = M[k.id]; if (!key) continue; ({ btn: KBTN, hat: ARW, act: KB, ui: KUI })[k.kind][kk(key)] = k.kind === 'ui' ? k.id.slice(3) : k.id; }
+}
+rebuild();
+export function setKey(id, key) { // a key used elsewhere leaves its old place (returned)
+  const c = keyChanges(), M = keyMap(), was = key ? KEYS.filter(k => k.id !== id && kk(M[k.id] || '') === kk(key)).map(k => k.id) : [];
+  for (const o of was) c[o] = ''; c[id] = key; for (const k of KEYS) if (c[k.id] === k.def) delete c[k.id];
+  try { localStorage.setItem(LSK, JSON.stringify(c)); } catch {} rebuild(); keysOff(); emit('mapping'); return was;
+}
+export function resetKeys() { try { localStorage.removeItem(LSK); } catch {} rebuild(); keysOff(); emit('mapping'); }
+addEventListener('storage', e => { if (e.key === LSK) { rebuild(); emit('mapping'); } });
+export const uiKey = e => !e.metaKey && !e.ctrlKey && !e.altKey && !e.target?.matches?.('input,select,textarea') ? KUI[kk(e.key)] : undefined;
+export const KBN = { ' ': 'Espace', Enter: '⏎', Backspace: '⌫', Escape: 'Échap', Home: 'fn ←', End: 'fn →', Tab: 'Tab', ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Delete: 'Suppr', PageUp: 'PgUp', PageDown: 'PgDn' };
+export const keyName = k => !k ? '—' : KBN[k] || (k.length === 1 ? k.toUpperCase() : k);
+export function keyUp(e) { if (e.target?.matches?.('input,select,textarea')) return; const id = ARW[kk(e.key)] || KBTN[kk(e.key)]; if (id) { kbd[id] = false; e.preventDefault(); } }
 export const keysOff = () => { for (const id in kbd) kbd[id] = false; };
 let last0 = 0;
 export function key(e) {
@@ -309,13 +333,13 @@ export function key(e) {
     if (e.code === 'Numpad0' && t - last0 < 120) return true; // the « 00 » key sends two 0s: once
     if (e.code === 'Numpad0') last0 = t;
     if (np) act(np); return true; }
-  const k = e.key, sh = e.shiftKey;
-  if (ARW[k] && !sh) { e.preventDefault(); kbd[ARW[k]] = true; return true; }
-  if (sh && (k === 'ArrowRight' || k === 'ArrowLeft')) { e.preventDefault(); act(k === 'ArrowRight' ? 'fwd1' : 'back1'); return true; }
+  const k = e.key, sh = e.shiftKey, h = ARW[kk(k)];
+  if (h && sh && (h === 'hatL' || h === 'hatR')) { e.preventDefault(); act(h === 'hatR' ? 'fwd1' : 'back1'); return true; }
+  if (h && !sh) { e.preventDefault(); kbd[h] = true; return true; }
   if (KBTN[kk(k)] && !e.metaKey && !e.ctrlKey && !e.altKey) { e.preventDefault(); kbd[KBTN[kk(k)]] = true; return true; }
   const A = KB[kk(k)];
   if (A) { e.preventDefault(); act(A); return true; }
-  if (k === 'ArrowUp' || k === 'ArrowDown') { e.preventDefault(); nudge(0, k === 'ArrowUp' ? 3 : -3); return true; }
+  if (k === 'ArrowUp' || k === 'ArrowDown') { e.preventDefault(); nudge(0, k === 'ArrowUp' ? 3 : -3); return true; } // only when ↑ ↓ were given to something else
   return false;
 }
 export { vid };

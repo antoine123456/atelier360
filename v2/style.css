@@ -148,7 +148,7 @@ body.dual .pad.np{grid-column:3}
 
 /* the video window (?ecran=vue) */
 body.viewer #top,body.viewer #side,body.viewer #tl,body.viewer .status{display:none}
-body.viewer .chips.tl::before{content:'v2.37';background:rgba(255,122,47,.9);color:#fff;font:700 12px/1 Inter;padding:6px 8px;border-radius:6px}
+body.viewer .chips.tl::before{content:'v2.38';background:rgba(255,122,47,.9);color:#fff;font:700 12px/1 Inter;padding:6px 8px;border-radius:6px}
 #viewInfo{display:none}body.viewer #viewInfo{display:inline-flex}
 
 /* settings */
@@ -219,3 +219,7 @@ body.viewer .sig{display:none}
 .clTagIn{width:96px;font:500 11px 'JetBrains Mono',monospace;padding:2px 6px;border-radius:10px}
 .clGrp{grid-column:1 / -1;display:flex;align-items:center;gap:8px;padding:6px 2px 0;border-top:1px solid var(--line)}
 .clList .acWrap{display:inline-block}.clList .tagAc{min-width:240px}
+.kbSet{width:380px;flex:none}.setKb{display:flex;flex-direction:column;gap:4px;overflow:auto}.setKb .lab{margin-top:8px}
+.srow.kb{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center}.srow.kb .kbl{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.srow.kb .kbk{min-width:58px;height:24px;cursor:pointer}.srow.kb.cap .kbk{border-color:var(--acc);color:var(--acc);animation:blink 1s steps(2) infinite}
+.kbMsg{color:var(--up);min-height:14px}
