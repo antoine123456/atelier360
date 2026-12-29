@@ -36,9 +36,9 @@ function tagBar() {
   $('nfTags').innerHTML = L.map(({ t }) => `<span class="tagP${now.includes(t.name.toLowerCase()) ? ' on' : ''}" data-tag="${esc(t.name)}" style="--tc:${tags.CCOL[t.cat] || tags.CCOL.autre}" title="${esc(t.desc || tags.CATS[t.cat] || '')}">#${esc(t.name)}</span>`).join('')
     + `<button id="nfTagB" class="btn sm" type="button" title="Tous les tags (T)">Tags…</button>`;
 }
-export function edit(n, lane) { // n: an annotation, or null for a new one at this frame (on « lane », else the current line)
+export function edit(n, lane, range) { // n: an annotation, or null for a new one at this frame (on « lane », else the current line; range [a, b]: a passage)
   const f = frame();
-  editing = n || { id: uid(), clip: S.CLIP, target: 'timeline', kind: 'text', frame: f, text: '', lane: lane || S.lane || S.lanes[0].id };
+  editing = n || { id: uid(), clip: S.CLIP, target: 'timeline', kind: 'text', frame: range ? range[0] : f, text: '', lane: lane || S.lane || S.lanes[0].id, ...(range ? { frame2: range[1] } : {}) };
   $('nfKind').value = kindOf(editing); $('nfF').value = editing.frame; $('nfF2').value = editing.frame2 ?? Math.min(S.N - 1, editing.frame + Math.round(2 * S.fps));
   $('nfRange').checked = editing.frame2 != null;
   $('nfLane').innerHTML = S.lanes.map(l => `<option value="${esc(l.id)}">${esc(l.name)}</option>`).join(''); $('nfLane').value = laneOf(editing); $('nfLane').hidden = S.lanes.length < 2;

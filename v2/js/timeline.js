@@ -1,5 +1,6 @@
 // timeline: time ruler, movement (G-forces), the recording (green stripe: click = select a run), the comment lines
-// (v2.36: one per S.lanes, « + » adds one; drag a comment to move it, double click = new comment on that line)
+// (v2.36: one per S.lanes, « + » adds one; drag a comment to move it, double click = new comment on that line;
+// v2.40: click-drag on an empty part of a line = a comment over that passage)
 import { S, emit, fmt, val } from './state.js';
 import { $, css, fit, esc } from './util.js';
 import { frame, seek } from './video.js';
@@ -76,6 +77,10 @@ export function draw() {
   if (S.join) { const xc = fx(S.join.na) - W / S.N / 2; x.fillStyle = css('--acc'); x.globalAlpha = .9; x.fillRect(xc - 1, 0, 2, h); x.globalAlpha = 1;
     [a, b] = Y(0); x.font = '600 10px Inter,sans-serif'; x.textBaseline = 'middle';
     x.textAlign = 'right'; x.fillText(S.join.a + ' ◀', xc - 5, (a + b) / 2); x.textAlign = 'left'; x.fillText('▶ ' + S.join.b, xc + 5, (a + b) / 2); }
+  // a passage being drawn (click-drag on a comment line)
+  if (drag?.make && drag.f1 !== drag.f0) { const i = S.lanes.findIndex(l => l.id === drag.make); [a, b] = Y(laneRow(i)); const x0 = fx(Math.min(drag.f0, drag.f1)), x1 = fx(Math.max(drag.f0, drag.f1));
+    x.fillStyle = css('--acc'); x.globalAlpha = .25; x.fillRect(x0, a + 4, x1 - x0, b - a - 8); x.globalAlpha = 1; x.strokeStyle = css('--acc'); x.lineWidth = 1.5; x.strokeRect(x0 + .5, a + 4.5, x1 - x0, b - a - 9);
+    x.fillStyle = css('--ink'); x.font = '600 10px Inter,sans-serif'; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillText(`${Math.abs(drag.f1 - drag.f0) + 1} img`, x0 + 4, (a + b) / 2); }
   // playhead
   x.fillStyle = css('--acc'); x.fillRect(fx(frame()) - 1, 0, 2, h);
 }
@@ -105,14 +110,17 @@ export function init() {
     const li = laneAtY(py);
     if (li >= 0) { const id = S.lanes[li].id; if (S.lane !== id) { S.lane = id; layout(); draw(); }
       const n = noteAt(px, f, id); if (n) { drag = { note: n, f0: f, orig: { ...n }, moved: false }; return; } }
-    drag = { scrub: true }; leaveReplay(); seek(f);
+    drag = { scrub: true, ...(li >= 0 ? { make: S.lanes[li].id, f0: f, f1: f } : {}) }; leaveReplay(); seek(f);
   });
   c.addEventListener('pointermove', e => {
     if (!drag) return; const r = c.getBoundingClientRect(), f = xf(e.clientX - r.left);
     if (drag.note) { const d = f - drag.f0; if (d) drag.moved = true; const o = drag.orig, n = drag.note; n.frame = Math.max(0, Math.min(S.N - 1, o.frame + d)); if (o.frame2 != null) n.frame2 = Math.max(0, Math.min(S.N - 1, o.frame2 + d)); draw(); return; }
+    if (drag.make) { drag.f1 = f; draw(); }
     if (drag.scrub && f !== frame()) seek(f);
   });
-  const up = () => { const d = drag; drag = null; if (d?.note) { if (d.moved) setNote(d.note); else { seek(d.note.frame); edit(d.note); } } };
+  const up = () => { const d = drag; drag = null; if (d?.note) { if (d.moved) setNote(d.note); else { seek(d.note.frame); edit(d.note); } }
+    if (d?.make && Math.abs(d.f1 - d.f0) >= 2) { const a = Math.min(d.f0, d.f1), b = Math.max(d.f0, d.f1); seek(a); edit(null, d.make, [a, b]); }
+    if (d?.make) draw(); };
   c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
   c.addEventListener('dblclick', e => { const r = c.getBoundingClientRect(), li = laneAtY((e.clientY - r.top) / r.height * U); if (li >= 0) { seek(xf(e.clientX - r.left)); edit(null, S.lanes[li].id); } });
   const L = $('tlLabs');
