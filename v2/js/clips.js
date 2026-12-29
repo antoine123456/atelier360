@@ -1,12 +1,14 @@
 // the clip browser (v2.36, C or the clip name in the top bar): every output/atelier_<clip>/ the Mac's server knows,
 // with a still, its name (renamable: output/clips.json) above the original one (009_s05 · VID_…_009 · segment 5),
 // length, comments and tags. « Ouvrir » saves this clip, asks the server to serve the other one, and reloads.
+// v2.37: tags of the clip itself (« + #tag » on its card, output/clips.json), the clips filtered by tags (all those
+// picked in the tag bar) and sorted (original name, name, length, comments, or grouped by tag).
 import { S, emit } from './state.js';
 import { $, esc } from './util.js';
 import * as store from './store.js';
 import * as tags from './tags.js';
 
-let L = [], q = '';
+let L = [], q = '', sort = 'orig', want = [];
 export let alias = '';
 const sec = v => (v ?? 0).toFixed(1).replace('.', ',') + ' s';
 const mmss = v => { v = Math.round(v || 0); return `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}`; };
@@ -16,7 +18,7 @@ export function head() { // the top bar: the alias (if any) then the original na
 }
 export async function load() {
   const j = await store.api('clips').catch(() => null); L = j?.clips || [];
-  alias = L.find(c => c.clip === S.CLIP)?.alias || ''; head(); return !!j;
+  const me = L.find(c => c.clip === S.CLIP); alias = me?.alias || ''; S.clipTags = me?.ctags || []; head(); return !!j;
 }
 export async function open() {
   $('clipsBox').hidden = false; $('clList').innerHTML = '<div class="mutet small">Chargement…</div>';
@@ -24,18 +26,51 @@ export async function open() {
   render(); $('clQ').focus();
 }
 export const close = () => { if ($('clipsBox').contains(document.activeElement)) document.activeElement.blur(); $('clipsBox').hidden = true; };
-function render() {
-  const ql = q.toLowerCase();
-  const V = L.filter(c => !ql || [c.clip, c.alias, c.orig, ...(c.tags || [])].some(s => String(s || '').toLowerCase().includes(ql)));
-  $('clList').innerHTML = V.length ? V.map(c => `<div class="clCard${c.current ? ' cur' : ''}" data-clip="${esc(c.clip)}">
+const allTags = c => [...new Set([...(c.ctags || []), ...(c.tags || [])].map(t => t.toLowerCase()))];
+const name = c => (c.alias || c.clip).toLowerCase();
+const SORTS = { orig: (a, b) => a.clip.localeCompare(b.clip), nom: (a, b) => name(a).localeCompare(name(b)), duree: (a, b) => b.dur - a.dur,
+  comm: (a, b) => b.comments - a.comments || a.clip.localeCompare(b.clip), tag: (a, b) => a.clip.localeCompare(b.clip) };
+function card(c) {
+  return `<div class="clCard${c.current ? ' cur' : ''}" data-clip="${esc(c.clip)}">
     <div class="clTh">${c.thumb ? `<img loading="lazy" alt="" src="${esc(store.thumbURL(c.clip))}">` : ''}<span class="clDur mono">${sec(c.dur)}</span></div>
     <div class="clTx">
       <input class="clName" value="${esc(c.alias)}" placeholder="${esc(c.clip)}" title="Renommer (vide = nom d’origine)" aria-label="Nom du clip" spellcheck="false">
       <div class="clOrig small mutet mono" title="Nom d’origine"><b>${esc(c.clip)}</b> · segment ${c.seg} · à ${mmss(c.start)} du fichier<br>${esc(c.orig)}.insv</div>
-      <div class="clMeta small">${c.comments} commentaire(s) ${(c.tags || []).slice(0, 8).map(t => tags.pill(t)).join(' ')}</div>
+      <div class="clTags">${(c.ctags || []).map(t => tags.pill(t).replace('class="tagP"', 'class="tagP ct" title="Tag du clip · clic : retirer"')).join('')}<span class="acWrap"><input class="clTagIn" placeholder="+ #tag" aria-label="Ajouter un tag au clip" autocomplete="off" spellcheck="false"></span></div>
+      <div class="clMeta small">${c.comments} commentaire(s) ${(c.tags || []).filter(t => !(c.ctags || []).some(x => x.toLowerCase() === t.toLowerCase())).slice(0, 8).map(t => tags.pill(t)).join(' ')}</div>
     </div>
-    <div class="clAct">${c.current ? '<span class="chip small">ouvert</span>' : '<button class="btn sm pri clOpen" type="button">Ouvrir</button>'}</div></div>`).join('')
-    : '<div class="mutet small">Aucun clip ne correspond.</div>';
+    <div class="clAct">${c.current ? '<span class="chip small">ouvert</span>' : '<button class="btn sm pri clOpen" type="button">Ouvrir</button>'}</div></div>`;
+}
+function render() {
+  const ql = q.toLowerCase(), wl = want.map(t => t.toLowerCase());
+  const V = L.filter(c => (!ql || [c.clip, c.alias, c.orig, ...allTags(c)].some(s => String(s || '').toLowerCase().includes(ql))) && wl.every(t => allTags(c).includes(t))).sort(SORTS[sort]);
+  // the tag bar: every tag of the clips (clip tags and comment tags), with how many clips have it
+  const n = {}; for (const c of L) for (const t of allTags(c)) n[t] = (n[t] || 0) + 1;
+  const show = t => tags.get(t)?.name || L.flatMap(c => [...(c.ctags || []), ...(c.tags || [])]).find(x => x.toLowerCase() === t) || t;
+  $('clTagBar').innerHTML = Object.keys(n).sort((a, b) => n[b] - n[a] || a.localeCompare(b)).map(t => tags.pill(show(t)).replace('class="tagP"', `class="tagP${wl.includes(t) ? ' on' : ''}"`).replace(/<\/span>$/, ` <small>${n[t]}</small></span>`)).join('')
+    + (want.length ? ' <button id="clTagOff" class="btn sm" type="button">✕ tous</button>' : '') || '<span class="small mutet">Aucun tag : « + #tag » sur une carte.</span>';
+  if (!V.length) { $('clList').innerHTML = '<div class="mutet small">Aucun clip ne correspond.</div>'; return; }
+  if (sort === 'tag') { // grouped: one section per tag (a clip with several tags is in each), untagged last
+    const G = new Map(); for (const c of V) { const T = allTags(c); for (const t of T.length ? T : ['']) { if (!G.has(t)) G.set(t, []); G.get(t).push(c); } }
+    $('clList').innerHTML = [...G.keys()].sort((a, b) => (!a) - (!b) || G.get(b).length - G.get(a).length || a.localeCompare(b))
+      .map(t => `<div class="clGrp">${t ? tags.pill(show(t)) : '<span class="lab">Sans tag</span>'} <span class="small mutet">${G.get(t).length}</span></div>` + G.get(t).map(card).join('')).join('');
+  } else $('clList').innerHTML = V.map(card).join('');
+  for (const i of $('clList').querySelectorAll('.clTagIn')) {
+    tags.autocomplete(i);
+    i.addEventListener('focus', () => { if (!i.value) i.value = '#'; });
+    i.addEventListener('blur', () => { if (i.value === '#') i.value = ''; });
+    i.addEventListener('keydown', e => { if (e.key !== 'Enter' || e.defaultPrevented) return; e.preventDefault(); addTags(i.closest('[data-clip]').dataset.clip, i.value); });
+  }
+}
+async function setTags(clip, tg) {
+  const j = await store.api('clips/tags', { clip, tags: tg }).catch(e => (emit('chip', 'Tags impossibles : ' + e.message), null)); if (!j) return;
+  const c = L.find(c => c.clip === clip); if (c) c.ctags = j.tags; if (clip === S.CLIP) S.clipTags = j.tags;
+  tags.ensure(j.tags); render(); tags.load();
+  const i = $('clList').querySelector(`[data-clip="${CSS.escape(clip)}"] .clTagIn`); i?.focus();
+}
+function addTags(clip, v) {
+  const tg = String(v).split(/[\s,]+/).map(t => t.replace(/^#/, '')).filter(t => /^[\p{L}\p{N}_-]+$/u.test(t)); if (!tg.length) return;
+  const c = L.find(c => c.clip === clip); setTags(clip, [...(c?.ctags || []), ...tg]);
 }
 async function rename(clip, a) {
   const j = await store.api('clips/rename', { clip, alias: a }).catch(e => (emit('chip', 'Renommage impossible : ' + e.message), null)); if (!j) return;
@@ -54,6 +89,16 @@ export function init() {
   $('clQ').oninput = e => { q = e.target.value.trim(); render(); };
   $('clList').addEventListener('change', e => { if (e.target.matches('.clName')) rename(e.target.closest('[data-clip]').dataset.clip, e.target.value.trim()); });
   $('clList').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('.clName')) e.target.blur(); });
-  $('clList').addEventListener('click', e => { if (e.target.matches('.clOpen')) go(e.target.closest('[data-clip]').dataset.clip); });
+  $('clList').addEventListener('click', e => {
+    if (e.target.matches('.clOpen')) go(e.target.closest('[data-clip]').dataset.clip);
+    const p = e.target.closest('.tagP'); if (!p) return;
+    const c = L.find(c => c.clip === p.closest('[data-clip]')?.dataset.clip);
+    if (p.classList.contains('ct') && c) setTags(c.clip, c.ctags.filter(t => t !== p.dataset.tag)); // a clip tag: removed
+    else toggle(p.dataset.tag); // a comment tag or a group title: filter by it
+  });
+  const toggle = t => { const k = want.findIndex(x => x.toLowerCase() === t.toLowerCase()); k < 0 ? want.push(t) : want.splice(k, 1); render(); };
+  $('clTagBar').addEventListener('click', e => { if (e.target.id === 'clTagOff') { want = []; render(); return; } const p = e.target.closest('.tagP'); if (p) toggle(p.dataset.tag); });
+  $('clSort').onchange = e => { sort = e.target.value; try { localStorage.setItem('atelier360v2:clSort', sort); } catch {} render(); };
+  try { sort = localStorage.getItem('atelier360v2:clSort') || 'orig'; } catch {} $('clSort').value = sort;
   $('clipsBox').addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } });
 }

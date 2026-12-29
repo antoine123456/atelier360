@@ -148,7 +148,7 @@ body.dual .pad.np{grid-column:3}
 
 /* the video window (?ecran=vue) */
 body.viewer #top,body.viewer #side,body.viewer #tl,body.viewer .status{display:none}
-body.viewer .chips.tl::before{content:'v2.36';background:rgba(255,122,47,.9);color:#fff;font:700 12px/1 Inter;padding:6px 8px;border-radius:6px}
+body.viewer .chips.tl::before{content:'v2.37';background:rgba(255,122,47,.9);color:#fff;font:700 12px/1 Inter;padding:6px 8px;border-radius:6px}
 #viewInfo{display:none}body.viewer #viewInfo{display:inline-flex}
 
 /* settings */
@@ -214,3 +214,8 @@ body.mouseLook #fv{cursor:none}
 .sig svg{display:block;margin-right:1px}
 .sig b{font:400 13px/1 Michroma,'Avenir Next',sans-serif;letter-spacing:.08em}
 body.viewer .sig{display:none}
+.clTagBar{display:flex;flex-wrap:wrap;gap:5px;align-items:center}.clTagBar .tagP small{opacity:.7;font-size:10px}
+.clTags{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.clTags .tagP.ct{font-weight:600}
+.clTagIn{width:96px;font:500 11px 'JetBrains Mono',monospace;padding:2px 6px;border-radius:10px}
+.clGrp{grid-column:1 / -1;display:flex;align-items:center;gap:8px;padding:6px 2px 0;border-top:1px solid var(--line)}
+.clList .acWrap{display:inline-block}.clList .tagAc{min-width:240px}

@@ -15,7 +15,7 @@ export const get = n => T.find(t => t.name.toLowerCase() === String(n).toLowerCa
 export const color = n => CCOL[get(n)?.cat] || CCOL.autre;
 export const parse = txt => { const s = new Map(); for (const m of String(txt || '').matchAll(TAG_RX)) if (!s.has(m[1].toLowerCase())) s.set(m[1].toLowerCase(), m[1]); return [...s.values()]; };
 // uses: the other clips (from the server) + this clip as it is now
-const here = () => { const u = {}; for (const n of S.notes) for (const t of n.tags || []) u[t.toLowerCase()] = (u[t.toLowerCase()] || 0) + 1; return u; };
+const here = () => { const u = {}; for (const t of [...S.notes.flatMap(n => n.tags || []), ...(S.clipTags || [])]) u[t.toLowerCase()] = (u[t.toLowerCase()] || 0) + 1; return u; }; // comments + the clip's own tags
 export function count(n) { const k = n.toLowerCase(), o = { ...(uses[k] || {}) }; delete o[S.CLIP]; const h = here()[k] || 0; if (h) o[S.CLIP] = h; return o; }
 
 export async function load() {

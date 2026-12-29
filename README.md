@@ -189,6 +189,7 @@ Le numéro `BUILD` de index.html est mis à jour à chaque commit par le hook `.
 - **Tag** (v2.36) : « #flor » dans un commentaire, proposé en tapant # ; catégorie (personne, action, lieu, plan, autre) + description.
   **Navigateur des tags** : bouton Tags / touche T (ajouter, renommer, décrire, supprimer dans tous les clips, filtrer).
 - **Navigateur des clips** (v2.36) : le nom du clip en haut / touche C ; renommer (le nom d'origine reste affiché), ouvrir un autre clip.
+  v2.37 : tags du clip (« + #tag » sur sa carte), filtre par tags (barre du haut), tri (origine, nom, durée, commentaires, groupés par tag).
   Il passe par `scripts/serve_atelier.py` (`/api/clips`, `/api/tags`, `/api/switch` ; noms dans `output/clips.json`, tags dans `output/tags.json`).
 
 La page `hotas.html` montre le schéma avec l'assignation en cours, les noms et toutes les commandes possibles.
