@@ -184,6 +184,8 @@ Le numéro `BUILD` de index.html est mis à jour à chaque commit par le hook `.
 - **Enregistrement** : la vue pilotée image par image (Rec), lissée ; « suivre l'enregistrement » / socle SE la relit.
   Sur la timeline c'est la bande verte : un clic sélectionne le passage enregistré (cadre blanc), Suppr / ⌫ l'efface, SE le relit.
 
+- **Aperçu** (v2.41) : « ▶ Aperçu » sur la page d'ouverture = l'éditeur avec la démo `v2/demo/` (10 s de 008_s01, faite par
+  `scripts/make_demo.py` du pipeline), rien n'est enregistré.
 - **Raccord** (v2.39) : navigateur des clips, « Raccord… » sur un clip puis « début ici » sur le suivant : fin du 1er + début du 2nd
   (5 s chacun par défaut) comme un seul clip, pour ajuster la continuité du mouvement ; chaque partie est enregistrée dans son clip
   (`serve_atelier.py` `/api/join`, dossier `output/raccords/<a>+<b>/`).

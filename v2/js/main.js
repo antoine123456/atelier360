@@ -145,6 +145,9 @@ function step(now) {
   } catch (e) { journal.log('error', { msg: e.message, stack: String(e.stack).split('\n').slice(0, 4).join(' | ') }); if (!loop.err) { loop.err = 1; console.error(e); emit('chip', 'Erreur : ' + e.message); } }
 }
 // ---------- open ----------
+// v2.41: « Aperçu » on the launch page = a 10 s demo segment shipped with the page (v2/demo/), nothing saved
+$('demoB').onclick = () => { location.href = location.pathname + '?src=demo/&nosave&demo'; };
+on('loaded', () => { if (new URLSearchParams(location.search).has('demo')) emit('chip', 'Aperçu : segment de démonstration, rien n’est enregistré'); });
 $('files').onchange = async e => { try { await store.openFiles(e.target.files); } catch (err) { $('lmsg').textContent = err.message || String(err); } };
 if (!S.viewer) store.open().then(ok => { if (!ok) $('loader').hidden = false; }); // the video window gets everything from the editor (screens.js)
 addEventListener('pagehide', () => { if (!S.viewer) store.flush(); journal.flush(true); });
