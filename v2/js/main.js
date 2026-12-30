@@ -34,7 +34,7 @@ view.init($('fv'), $('fvo'));
 // no longer matches its stabilising rotation (the preview shakes)
 vid.style.cssText = 'position:fixed;left:0;bottom:0;width:64px;height:36px;opacity:.01;pointer-events:none;z-index:-1';
 document.body.append(vid);
-notes.init(); timeline.init(); settings.init(); wizard.init(); vbtn.init(); tags.init(); clips.init();
+notes.init(); view.setMarksSource(notes.marksAt); timeline.init(); settings.init(); wizard.init(); vbtn.init(); tags.init(); clips.init();
 
 // ---------- HUD ----------
 let toastT = 0, chipT = 0;
@@ -74,9 +74,13 @@ function hud(now) {
 }
 // ---------- mouse on the view: drag turns it, wheel zooms, double click = projection ----------
 { const c = $('fv'); let dr = null;
-  c.addEventListener('pointerdown', e => { dr = [e.clientX, e.clientY]; c.setPointerCapture(e.pointerId); c.style.cursor = 'grabbing'; });
-  c.addEventListener('pointermove', e => { if (!dr) return; const k = S.fvs.fov / c.getBoundingClientRect().width; nudge(-(e.clientX - dr[0]) * k, (e.clientY - dr[1]) * k); dr = [e.clientX, e.clientY]; });
-  const up = () => { dr = null; c.style.cursor = ''; }; c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
+  // v2.43: with ↗ / ◯ on in the comment form, a drag on the view draws on the 360 (a direction on the sphere for each end)
+  const aimAt = e => { const r = c.getBoundingClientRect(), x = 2 * (e.clientX - r.left) / r.width - 1, y = (r.height / 2 - (e.clientY - r.top)) * 2 / r.width; return view.viewToAim(x, y); };
+  let mk = false;
+  c.addEventListener('pointerdown', e => { if (notes.markTool()) { mk = notes.markStart(aimAt(e)); if (mk) { c.setPointerCapture(e.pointerId); return; } }
+    dr = [e.clientX, e.clientY]; c.setPointerCapture(e.pointerId); c.style.cursor = 'grabbing'; });
+  c.addEventListener('pointermove', e => { if (mk) { notes.markMove(aimAt(e)); return; } if (!dr) return; const k = S.fvs.fov / c.getBoundingClientRect().width; nudge(-(e.clientX - dr[0]) * k, (e.clientY - dr[1]) * k); dr = [e.clientX, e.clientY]; });
+  const up = () => { if (mk) { mk = false; notes.markEnd(); } dr = null; c.style.cursor = ''; }; c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
   // v2.42: two-finger scroll and pinch zoom (a trackpad pinch = wheel + ctrlKey, small deltas: ×4); page zoom blocked;
   // also while the mouse drives the view (pointer lock), wherever the event lands
   const wz = e => { e.preventDefault(); const u = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
@@ -106,6 +110,15 @@ document.addEventListener('keydown', e => {
   const ui = controls.uiKey(e); // v2.38: the editor's keys, changeable in Réglages → Clavier
   if (ui) { e.preventDefault(); if (ui === 'tags') tags.open(); else if (ui === 'clips') clips.open(); else if (ui === 'note') notes.edit(null); else if (ui === 'inst') setInst(document.body.classList.contains('noinst')); return; }
   if (e.key === 'Delete' && S.sel && !e.target.matches('input,select,textarea')) { $('selDel').click(); return; }
+  // v2.43: a selected comment: ⌫ / Suppr deletes it, ← → move it a frame (⇧ 1 s), ↑ ↓ to the line above / below, ⏎ edits, Échap deselects
+  if (S.noteSel && !S.recAsk && !e.metaKey && !e.ctrlKey && !e.altKey && !e.target.matches('input,select,textarea')) {
+    const k = e.key, n = notes.selNote();
+    if (n && (k === 'Backspace' || k === 'Delete')) { e.preventDefault(); notes.delSelected(); return; }
+    if (n && (k === 'ArrowLeft' || k === 'ArrowRight')) { e.preventDefault(); notes.moveSelected((k === 'ArrowRight' ? 1 : -1) * (e.shiftKey ? Math.round(S.fps) : 1), 0); return; }
+    if (n && (k === 'ArrowUp' || k === 'ArrowDown')) { e.preventDefault(); notes.moveSelected(0, k === 'ArrowDown' ? 1 : -1); timeline.layout(); return; }
+    if (n && k === 'Enter') { e.preventDefault(); notes.edit(n); return; }
+    if (k === 'Escape') { e.preventDefault(); notes.deselect(); return; }
+  }
   if (S.D && !S.viewer) controls.key(e);
 });
 document.addEventListener('keyup', e => { if (S.D && !S.viewer) controls.keyUp(e); });
@@ -115,6 +128,7 @@ let sig = '';
 on('mode', () => { const s = `${S.trk}|${S.aimLink}|${S.replay}|${S.libre}`; if (s !== sig) { sig = s; modeChanged(); } view.redraw(); });
 on('save', () => store.save()); on('changed', () => { tlDirty = true; }); on('frame', () => { tlDirty = true; }); on('view', () => { instDirty = true; });
 on('mapping', () => settings.figures());
+on('marks', () => view.redraw());
 on('notes', () => { notes.render(); tlDirty = true; }); on('tags', () => { tags.render(); notes.render(); tlDirty = true; });
 on('lanes', () => { timeline.layout(); tlDirty = true; view.redraw(); });
 on('layout', () => { view.redraw(); tlDirty = true; });
@@ -158,6 +172,13 @@ function step(now) {
 // ---------- open ----------
 // v2.41: « Aperçu » on the launch page = a 10 s demo segment shipped with the page (v2/demo/), nothing saved
 $('demoB').onclick = () => { location.href = location.pathname + '?src=demo/&nosave&demo'; };
+// v2.43: the wheel steps a focused number field (⇧ ×10, as in Final Cut) and the choice of any drop-down menu under the pointer
+document.addEventListener('wheel', e => {
+  const t = e.target, dy = e.deltaY || e.deltaX; if (!dy || e.ctrlKey) return;
+  const step = (el, d) => { e.preventDefault(); const now = performance.now(); if (now - (el._wT || 0) < 40) return; el._wT = now; d(); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); };
+  if (t.matches?.('input[type=number]') && document.activeElement === t && !t.disabled) step(t, () => { const k = (e.shiftKey ? 10 : 1) * (dy < 0 ? 1 : -1), s = +t.step || 1, lo = t.min !== '' ? +t.min : -Infinity, hi = t.max !== '' ? +t.max : Infinity; t.value = Math.max(lo, Math.min(hi, (+t.value || 0) + k * s)); });
+  else if (t.matches?.('select') && !t.disabled) step(t, () => { const n = t.options.length, i = Math.max(0, Math.min(n - 1, t.selectedIndex + (dy > 0 ? 1 : -1))); if (t.id === 'nfLane' && t.options[i]?.value === '__new') return; t.selectedIndex = i; });
+}, { passive: false, capture: true });
 let toured = false; on('loaded', () => { if (tourFirst && !toured && !S.viewer) { toured = true; setTimeout(() => guide.open(0), 600); } });
 on('loaded', () => { if (new URLSearchParams(location.search).has('demo')) emit('chip', 'Aperçu : segment de démonstration, rien n’est enregistré'); });
 $('files').onchange = async e => { try { await store.openFiles(e.target.files); } catch (err) { $('lmsg').textContent = err.message || String(err); } };

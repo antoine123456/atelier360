@@ -111,7 +111,6 @@ Transition	Transition
 Personnes	People
 Personne	Person
 Plan	Shot
-Type d’annotation	Comment type
 Ligne de la timeline	Timeline line
 Image de début	Start frame
 Image de fin	End frame
@@ -434,11 +433,6 @@ Tous les tags (T)	All tags (T)
 Ligne {}	Line {}
 Il reste une ligne au moins	At least one line stays
 Supprimer la ligne « {} » et ses {} commentaire(s) ?	Delete the line « {} » and its {} comment(s)?
-{} enregistrée à {}	{} saved at {}
-Instruction enregistrée à {}	Instruction saved at {}
-Coupe enregistrée à {}	Cut saved at {}
-Transition enregistrée à {}	Transition saved at {}
-Commentaire enregistrée à {}	Comment saved at {}
 Fin de l’enregistrement : vue libre (12 : relire, bougez + 11 : enregistrer)	End of the recording: free view (12: replay, move + 11: record)
 REC : suite de la prise depuis {}	REC: take continued from {}
 REC : le Viseur reste au centre ; lecture : gaz, pavé 0 ou Espace	REC: the Aim stays centred; play: throttle, numpad 0 or Space
@@ -579,6 +573,43 @@ noter un bug	note a bug
 sortir (vue souris, sélection…)	leave (mouse view, selection…)
 {} → {}	{} → {}
 {} → {} · n’ont plus de touche : {}	{} → {} · no longer have a key: {}
+＋ Nouvelle ligne…	＋ New line…
+Nom de la nouvelle ligne	Name of the new line
+↗ Flèche	↗ Arrow
+◯ Cercle	◯ Circle
+✕ dessins	✕ drawings
+Dessiner une flèche sur la vue (glisser), attachée à ce commentaire	Draw an arrow on the view (drag), attached to this comment
+Dessiner un cercle sur la vue (glisser du centre vers le bord)	Draw a circle on the view (drag from the centre to the edge)
+Effacer les dessins de ce commentaire	Clear this comment's drawings
+{} dessin(s)	{} drawing(s)
+· {} dessin(s)	· {} drawing(s)
+Flèche : glissez sur la vue, de la base vers la pointe	Arrow: drag on the view, from the base to the tip
+Cercle : glissez sur la vue, du centre vers le bord	Circle: drag on the view, from the centre to the edge
+Commenter…	Comment…
+Un commentaire sur ce passage enregistré	A comment on this recorded run
+Modifier ▸	Change ▸
+Modifier ▾	Change ▾
+Modifier	Edit
+Champ, projection ou suivi pour tout le passage	Field, projection or tracking for the whole run
+Tout le passage	Whole run
+champ	field
+Champ en degrés	Field in degrees
+Appliquer	Apply
+Suivi	Tracking
+chaque réglage ne change que lui	each setting changes only itself
+champ {}°	field {}°
+suivi {}	tracking {}
+Passage img {} → {} : {} ({} images) — ⌘Z / Ctrl+Z : annuler	Run fr. {} → {}: {} ({} frames) — ⌘Z / Ctrl+Z: undo
+Modification du passage annulée	Run change undone
+Détails	Details
+img {} → {} · {} · ligne :	fr. {} → {} · {} · line:
+img {} · {} · ligne :	fr. {} · {} · line:
+Commentaire supprimé	Comment deleted
+Commentaire enregistré à {}	Comment saved at {}
+Commentaire enregistré à {} · {}	Comment saved at {} · {}
+Couleur du tag	Tag colour
+Couleur de la catégorie	Category colour
+Filtre	Filter
 twist	twist
 bascule	rocker
 hat ↑	hat ↑

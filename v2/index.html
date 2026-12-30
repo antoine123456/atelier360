@@ -11,7 +11,7 @@
 <body>
 <header id="top">
   <strong class="brand">Atelier 360</strong>
-  <span id="ver" class="ver">v2.42</span>
+  <span id="ver" class="ver">v2.43</span>
   <button id="clipB" class="clipB" type="button" title="Les clips : ouvrir, renommer (C)"><span id="clip"></span><span id="clipO" class="mutet small"></span><span class="mutet">▾</span></button>
   <span class="sep"></span>
   <span class="tb"><span class="dotV" aria-hidden="true"></span><span id="tbAim">Viseur : au centre</span></span>
@@ -51,13 +51,13 @@
       <div class="row between"><span class="lab">Commentaires</span><button id="noteAdd" class="btn sm" type="button">+ Annoter ici</button></div>
       <div id="noteFilter" class="noteFilter small" hidden></div>
       <form id="noteForm" class="noteForm" hidden>
-        <div class="row"><select id="nfKind" aria-label="Type d’annotation"><option value="text">Commentaire</option><option value="instruction">Instruction</option><option value="cut">Coupe</option><option value="transition">Transition</option></select>
-          <select id="nfLane" aria-label="Ligne de la timeline" hidden></select>
-          <label class="small">img <input id="nfF" type="number" min="0" step="1" aria-label="Image de début"></label><button id="nfNow" class="btn sm" type="button" title="Mettre l’image affichée">image actuelle</button>
-          </div>
-        <div id="nfF2L" class="row"><label class="small"><input id="nfRange" type="checkbox"> jusqu’à img</label><input id="nfF2" type="number" min="0" step="1" aria-label="Image de fin"><button id="nfNow2" class="btn sm" type="button" title="Mettre l’image affichée comme fin du passage">image actuelle</button></div>
-        <div class="acWrap"><input id="nfText" placeholder="Commentaire… #tag pour les personnes, actions…" aria-label="Texte de l’annotation" autocomplete="off" spellcheck="false"></div>
+        <div class="nfGrid">
+          <select id="nfLane" aria-label="Ligne de la timeline"></select><span class="small">img</span><input id="nfF" type="number" min="0" step="1" aria-label="Image de début"><button id="nfNow" class="btn sm" type="button" title="Mettre l’image affichée">image actuelle</button>
+          <label class="small nfR"><input id="nfRange" type="checkbox"> jusqu’à img</label><input id="nfF2" type="number" min="0" step="1" aria-label="Image de fin"><button id="nfNow2" class="btn sm" type="button" title="Mettre l’image affichée comme fin du passage">image actuelle</button>
+        </div>
+        <div class="row nfTx"><div class="acWrap grow1"><input id="nfText" placeholder="Commentaire… #tag pour les personnes, actions…" aria-label="Texte de l’annotation" autocomplete="off" spellcheck="false"></div><button id="nfTagB" class="btn sm" type="button" title="Tous les tags (T)">Tags…</button></div>
         <div id="nfTags" class="nfTags"></div>
+        <div class="row nfMk"><button id="nfArrow" class="btn sm" type="button" title="Dessiner une flèche sur la vue (glisser), attachée à ce commentaire">↗ Flèche</button><button id="nfCircle" class="btn sm" type="button" title="Dessiner un cercle sur la vue (glisser du centre vers le bord)">◯ Cercle</button><button id="nfMkX" class="btn sm" type="button" title="Effacer les dessins de ce commentaire" hidden>✕ dessins</button><span id="nfMkN" class="small mutet"></span></div>
         <div class="row end"><button id="nfDel" class="btn sm" type="button" hidden>Supprimer</button><button id="nfCancel" class="btn sm" type="button">Annuler</button><button class="btn sm pri" type="submit">Enregistrer</button></div>
       </form>
       <ul id="noteList" class="noteList"></ul>
@@ -76,12 +76,19 @@
 <footer id="tl">
   <div id="tlLabs" class="tlLabs"><span class="lab">Temps</span><span class="lab">Mouvement</span><span class="lab">Enregistrement</span><span class="lab">Commentaires</span></div>
   <canvas id="tlc" aria-label="Timeline : cliquer pour aller à une image, sur la bande verte pour sélectionner un passage enregistré"></canvas>
-  <div id="selBar" class="selBar" hidden><span id="selTxt"></span><button id="selPlay" class="btn sm" type="button">Relire</button><button id="selDel" class="btn sm" type="button">Supprimer ce passage…</button><button id="selClose" class="btn sm" type="button" aria-label="Désélectionner">✕</button></div>
+  <div id="selBar" class="selBar" hidden><span id="selTxt"></span><button id="selPlay" class="btn sm" type="button">Relire</button><button id="selNote" class="btn sm" type="button" title="Un commentaire sur ce passage enregistré">Commenter…</button><button id="selEdit" class="btn sm" type="button" title="Champ, projection ou suivi pour tout le passage" aria-expanded="false">Modifier ▸</button><button id="selDel" class="btn sm" type="button">Supprimer ce passage…</button><button id="selClose" class="btn sm" type="button" aria-label="Désélectionner">✕</button></div>
+  <div id="selEd" class="selEd" hidden>
+    <span class="lab">Tout le passage</span>
+    <label class="small">champ <input id="seFov" type="number" min="20" max="330" step="1" value="80" aria-label="Champ en degrés">°</label><button id="seFovB" class="btn sm" type="button">Appliquer</button>
+    <select id="seProj" aria-label="Projection"><option value="flat">Normale</option><option value="fish">Fisheye</option><option value="planet">Petite planète</option><option value="tunnel">Tunnel</option></select><button id="seProjB" class="btn sm" type="button">Appliquer</button>
+    <select id="seTrk" aria-label="Suivi"></select><button id="seTrkB" class="btn sm" type="button">Appliquer</button>
+    <span class="small mutet">chaque réglage ne change que lui</span>
+  </div>
 </footer>
 <div id="status" class="status"></div>
 
 <section id="settings" hidden aria-label="Réglages des manettes">
-  <header class="setTop"><strong class="brand">Atelier 360</strong><span class="ver">v2.42</span><span class="setT">Réglages des manettes</span><span class="grow"></span>
+  <header class="setTop"><strong class="brand">Atelier 360</strong><span class="ver">v2.43</span><span class="setT">Réglages des manettes</span><span class="grow"></span>
     <button id="setWiz" class="btn pri" type="button">Refaire l’attribution</button><button id="setCopy" class="btn" type="button">Copier pour Claude</button><button id="setDef" class="btn" type="button">Revenir à la référence</button><button id="setClose" class="btn pri" type="button">Retour à l’éditeur</button></header>
   <div id="wiz" class="wiz panel" hidden aria-live="polite">
     <div class="row between"><span class="lab">Refaire l’attribution · étape <span id="wizN"></span></span>
@@ -125,7 +132,7 @@
 
 <section id="loader" hidden>
   <div class="panel loadBox">
-    <h1>Atelier 360 <span class="ver">v2.42</span></h1>
+    <h1>Atelier 360 <span class="ver">v2.43</span></h1>
     <p>Ouvrez le dossier d’un segment (<code>output/atelier_&lt;clip&gt;/</code>) : <code>orig.mp4</code>, <code>data.json</code>, <code>orient.json</code>, et si possible <code>targets.json</code> et <code>atelier360_&lt;clip&gt;.json</code>.</p>
     <p class="small mutet">Sur le Mac, <code>scripts/serve_atelier.py</code> les sert sur http://localhost:8360 : l’éditeur les ouvre alors tout seul et enregistre chaque changement dans le dossier.</p>
     <div class="row"><input id="files" type="file" multiple aria-label="Fichiers du segment"><span class="grow"></span>

@@ -12,7 +12,22 @@ export const TAG_RX = /#([\p{L}\p{N}_-]+)/gu;
 let T = [], uses = {}, saveT = 0;
 export const list = () => T;
 export const get = n => T.find(t => t.name.toLowerCase() === String(n).toLowerCase());
-export const color = n => CCOL[get(n)?.cat] || CCOL.autre;
+// v2.43: a tag may have its own colour (tag browser swatch), else its category's
+export const color = n => get(n)?.color || CCOL[get(n)?.cat] || CCOL.autre;
+export const noteColor = n => (n.tags || []).length ? color(n.tags[0]) : KIND_TAG[n.kind] ? color(n.kind) : null; // a comment = its first tag's colour (an old typed one: its kind's tag; none: grey)
+// v2.43 starter set (the user's choice), added once per browser when missing; #cut / #transition / #instruction also give the
+// comment its kind for the renders (render_atelier.py: COUPE / TRANSITION / INSTRUCTION)
+export const STARTER = [['cut', '#ff3b3b', 'plan', 'cut this passage out'], ['transition', '#9b7ee0', 'plan', 'a transition here'],
+  ['instruction', '#3d9bff', 'plan', 'something to do in post'], ['slowmo', '#19b5a5', 'plan', 'slow motion'], ['zoom', '#5ac8fa', 'plan', 'zoom in / out'],
+  ['fall', '#ff7a2f', 'action', 'a fall'], ['jump', '#f5c400', 'action', 'a jump'], ['turn', '#29c46b', 'action', 'a turn'],
+  ['person', '#ff5fa2', 'personne', 'someone to show'], ['keep', '#9bd400', 'autre', 'keep this as it is']];
+export const KIND_TAG = { cut: 'cut', transition: 'transition', instruction: 'instruction' };
+export const kindOfTags = tg => { for (const t of tg || []) { const k = KIND_TAG[t.toLowerCase()]; if (k) return k; } return 'text'; };
+function seed() {
+  try { if (localStorage.getItem('atelier360v2:tagSeed') === '1') return false; localStorage.setItem('atelier360v2:tagSeed', '1'); } catch { return false; }
+  let add = false; for (const [name, c, cat, desc] of STARTER) if (!get(name)) { T.push({ name, cat, desc, color: c }); add = true; }
+  return add;
+}
 export const parse = txt => { const s = new Map(); for (const m of String(txt || '').matchAll(TAG_RX)) if (!s.has(m[1].toLowerCase())) s.set(m[1].toLowerCase(), m[1]); return [...s.values()]; };
 // uses: the other clips (from the server) + this clip as it is now
 const here = () => { const u = {}; for (const t of [...S.notes.flatMap(n => n.tags || []), ...(S.clipTags || [])]) u[t.toLowerCase()] = (u[t.toLowerCase()] || 0) + 1; return u; }; // comments + the clip's own tags
@@ -23,7 +38,7 @@ export async function load() {
   if (saveT) await post(); else await pending;
   const j = await store.api('tags').catch(() => null);
   if (j?.ok) { T = j.tags || []; uses = j.uses || {}; try { localStorage.setItem(LS, JSON.stringify(T)); } catch {} }
-  emit('tags');
+  if (seed()) save(); else emit('tags');
 }
 let pending = null;
 const post = () => { clearTimeout(saveT); saveT = 0; return pending = store.api('tags', { tags: T }).catch(() => emit('status', 'Tags gardés dans ce navigateur (serveur du Mac absent)')); };
@@ -78,7 +93,7 @@ export function autocomplete(inp) {
     items = all.filter(t => t.name.toLowerCase().includes(q)).sort((a, b) => (b.name.toLowerCase().startsWith(q) - a.name.toLowerCase().startsWith(q)) || b.n - a.n || a.name.localeCompare(b.name)).slice(0, 8);
     if (q && !get(w.q)) items.push({ name: w.q, cat: 'autre', desc: 'nouveau tag', fresh: true });
     if (!items.length) return close(); cur = Math.min(cur, items.length - 1);
-    box.innerHTML = items.map((t, i) => `<div class="tai${i === cur ? ' on' : ''}" data-i="${i}"><i style="background:${CCOL[t.cat] || CCOL.autre}"></i><b>#${esc(t.name)}</b><span class="tac">${t.fresh ? '+ nouveau' : CATS[t.cat] || ''}</span><span class="tad">${esc(t.fresh ? '' : t.desc || '')}</span></div>`).join('');
+    box.innerHTML = items.map((t, i) => `<div class="tai${i === cur ? ' on' : ''}" data-i="${i}"><i style="background:${t.color || CCOL[t.cat] || CCOL.autre}"></i><b>#${esc(t.name)}</b><span class="tac">${t.fresh ? '+ nouveau' : CATS[t.cat] || ''}</span><span class="tad">${esc(t.fresh ? '' : t.desc || '')}</span></div>`).join('');
     box.hidden = false;
   };
   const pick = i => { const t = items[i], w = word(); if (!t || !w) return; const v = inp.value; inp.value = v.slice(0, w.a) + '#' + t.name + ' ' + v.slice(w.c); const c = w.a + t.name.length + 2; inp.setSelectionRange(c, c); close(); inp.dispatchEvent(new Event('input')); };
@@ -113,7 +128,7 @@ export function render() {
   $('tgList').innerHTML = L.length ? L.map(({ t, u }) => {
     const h = u[S.CLIP] || 0, o = Object.entries(u).filter(([c]) => c !== S.CLIP).reduce((s, [, v]) => s + v, 0);
     return `<div class="tgRow${S.tagFilter?.toLowerCase() === t.name.toLowerCase() ? ' on' : ''}" data-tag="${esc(t.name)}">
-      <i class="dot" style="background:${CCOL[t.cat] || CCOL.autre}"></i>
+      <span class="tgSw"><input type="color" class="tgCol" value="${color(t.name)}" title="Couleur du tag" aria-label="Couleur du tag">${t.color ? '<button class="tgColX" type="button" title="Couleur de la catégorie">✕</button>' : ''}</span>
       <input class="tgName mono" value="${esc(t.name)}" aria-label="Nom du tag" spellcheck="false">
       <select class="tgCat" aria-label="Catégorie">${Object.entries(CATS).map(([k, v]) => `<option value="${k}"${t.cat === k ? ' selected' : ''}>${v}</option>`).join('')}</select>
       <input class="tgDesc" value="${esc(t.desc || '')}" placeholder="Description (qui, quoi…)" aria-label="Description">
@@ -139,6 +154,7 @@ export function init() {
     const n = row(e); if (!n) return;
     if (e.target.matches('.tgCat')) { put(n, { cat: e.target.value }); render(); emit('notes'); }
     if (e.target.matches('.tgDesc')) put(n, { desc: e.target.value.trim() });
+    if (e.target.matches('.tgCol')) { put(n, { color: e.target.value }); render(); emit('notes'); emit('changed'); }
     if (e.target.matches('.tgName')) { const b = e.target.value.trim().replace(/^#/, '').replace(/\s+/g, '_'); if (/^[\p{L}\p{N}_-]+$/u.test(b)) rename(n, b); else { e.target.value = n; emit('chip', 'Un tag : lettres, chiffres, _ ou -'); } }
   });
   $('tgList').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) e.target.blur(); });
@@ -146,6 +162,7 @@ export function init() {
     const n = row(e); if (!n) return;
     if (e.target.matches('.tgF')) { setFilter(S.tagFilter?.toLowerCase() === n.toLowerCase() ? null : n); }
     if (e.target.matches('.tgX')) remove(n);
+    if (e.target.matches('.tgColX')) { const t = get(n); if (t) { delete t.color; put(n, {}); } render(); emit('notes'); emit('changed'); }
   });
   $('tagsBox').addEventListener('keydown', e => { if (e.key === 'Escape') { e.stopPropagation(); close(); } });
 }

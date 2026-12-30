@@ -102,10 +102,39 @@ function overlay() {
   const p = aimToView(aimNow(texF)); if (seen(p)) { // hollow, as in v1: the image stays visible through them
     const px = (1 + p[0]) * w / 2, py = h / 2 - p[1] * w / 2, R = Math.max(12, w * .03);
     x.beginPath(); x.arc(px, py, R, 0, 7); x.strokeStyle = '#ffffffb0'; x.lineWidth = 6; x.stroke(); x.strokeStyle = '#000'; x.lineWidth = 4; x.stroke(); }
+  marks(x, w, h);
   const dia = cible(texF);
   if (dia) { const t = aimToView(dia); if (seen(t)) { const px = (1 + t[0]) * w / 2, py = h / 2 - t[1] * w / 2, R = Math.max(8, w * .018);
     x.beginPath(); x.moveTo(px, py - R); x.lineTo(px + R, py); x.lineTo(px, py + R); x.lineTo(px - R, py); x.closePath();
     x.strokeStyle = '#000a'; x.lineWidth = 5; x.stroke(); x.strokeStyle = '#3dff8a'; x.lineWidth = 2.5; x.stroke(); } }
+}
+// v2.43: the arrows / circles drawn on the view for a comment, on the sphere (they stay on the scene when the view turns)
+let MARKS = () => []; export const setMarksSource = fn => { MARKS = fn; };
+const dirV = ([hd, p]) => { const h = rad(hd), q = rad(p); return [Math.cos(q) * Math.cos(h), Math.cos(q) * Math.sin(h), Math.sin(q)]; };
+const vDir = v => { const n = Math.hypot(...v) || 1; return { hdg: deg(Math.atan2(v[1], v[0])), pitch: deg(Math.asin(clamp(v[2] / n, -1, 1))) }; };
+function marks(x, w, h) {
+  const L = MARKS(texF); if (!L.length) return;
+  const P = d => { const a = aimToView(vDir(d)); return a && Math.abs(a[0]) < 4 && Math.abs(a[1]) < 4 ? [(1 + a[0]) * w / 2, h / 2 - a[1] * w / 2] : null; };
+  const path = pts => { x.beginPath(); let on = false; for (const q of pts) { if (!q) { on = false; continue; } on ? x.lineTo(...q) : x.moveTo(...q); on = true; } };
+  const stroke = (cl, lw) => { x.strokeStyle = '#000a'; x.lineWidth = lw + 3; x.stroke(); x.strokeStyle = cl; x.lineWidth = lw; x.stroke(); };
+  for (const { marks: M, color, on } of L) for (const m of M) {
+    x.globalAlpha = on ? 1 : .55; const A = dirV(m.a), B = dirV(m.b), lw = Math.max(2.5, w * .004);
+    if (m.type === 'circle') { // all the points at the same angle from the centre
+      const r = Math.acos(clamp(A[0] * B[0] + A[1] * B[1] + A[2] * B[2], -1, 1)), u0 = Math.abs(A[2]) < .9 ? [0, 0, 1] : [1, 0, 0];
+      const cr = (p, q) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]], nz = v => { const n = Math.hypot(...v); return v.map(c => c / n); };
+      const e1 = nz(cr(A, u0)), e2 = cr(A, e1), pts = [];
+      for (let i = 0; i <= 64; i++) { const t = i / 64 * 2 * Math.PI; pts.push(P(A.map((c, j) => c * Math.cos(r) + Math.sin(r) * (e1[j] * Math.cos(t) + e2[j] * Math.sin(t))))); }
+      path(pts); stroke(color, lw);
+    } else { // a great-circle arc from the base to the tip, then the head
+      const pts = []; for (let i = 0; i <= 24; i++) { const t = i / 24; pts.push(P(A.map((c, j) => c * (1 - t) + B[j] * t))); }
+      path(pts); stroke(color, lw);
+      const tip = P(B), pre = P(A.map((c, j) => c * .08 + B[j] * .92));
+      if (tip && pre) { const an = Math.atan2(tip[1] - pre[1], tip[0] - pre[0]), L2 = Math.max(12, w * .018);
+        x.beginPath(); x.moveTo(...tip); x.lineTo(tip[0] - L2 * Math.cos(an - .45), tip[1] - L2 * Math.sin(an - .45)); x.lineTo(tip[0] - L2 * Math.cos(an + .45), tip[1] - L2 * Math.sin(an + .45)); x.closePath();
+        x.fillStyle = '#000a'; x.fill(); x.save(); x.translate(0, 0); x.fillStyle = color; x.fill(); x.restore(); }
+    }
+    x.globalAlpha = 1;
+  }
 }
 export function drawNow() {
   if (!gl || !S.Q || !dirty) return; dirty = false;

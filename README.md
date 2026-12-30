@@ -54,6 +54,13 @@ Then: the on-screen HOTAS buttons have their own box under the instruments (« O
 after a click-drag on a comment line the draft rectangle stays shown while the comment form is open; the tour says Rec does not play by itself.
 Dragging the left or right edge of a passage comment resizes it (↔ cursor); dragging its middle moves it.
 
+v2.43 (30/12): comments without a type menu — colour = first tag (starter set #cut #transition #instruction #slowmo #zoom #fall #jump
+#turn #person #keep, colour swatch per tag; #cut / #transition / #instruction set the kind the renders read). Click = select (tight dashed
+outline): ⌫ deletes, ← → move a frame (⇧ 1 s), ↑ ↓ change line, ⏎ / double click edits; drag across lines. Form: line menu first
+(＋ New line…), aligned « current frame », Tags… at the end of the text, ↗ Arrow / ◯ Circle drawn on the view (on the sphere, saved in
+the comment's `marks`). One-line list with ▸ details. Selected recorded run: « Comment… », « Change ▸ » field / projection / tracking for
+the whole run, each alone (⌘Z undoes). Wheel: steps a focused number field (⇧ ×10) and any drop-down.
+
 ## Version 2 (`v2/`)
 
 v2.04 (27/12) : la v2.02 (éditeur en modules : une vue, outils à gauche, annotations de timeline, 2 écrans, réglages dessinés)

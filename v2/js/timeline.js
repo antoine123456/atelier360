@@ -4,8 +4,12 @@
 import { S, emit, fmt, val } from './state.js';
 import { $, css, fit, esc } from './util.js';
 import { frame, seek } from './video.js';
-import { runAt, runDelete, runPlay, leaveReplay } from './rec.js';
-import { KCOL, edit, setNote, laneOf, shown, addLane, renameLane, delLane, draft } from './notes.js';
+import { runAt, runDelete, runPlay, leaveReplay, runEdit, runRestore } from './rec.js';
+import { edit, setNote, laneOf, shown, addLane, renameLane, delLane, draft, select, deselect } from './notes.js';
+import { on } from './state.js';
+import { PRE, PROJN } from './view.js';
+import { TRK, trkHas } from './track.js';
+import { t as tr } from './i18n.js';
 import * as tags from './tags.js';
 
 const c = $('tlc');
@@ -53,7 +57,9 @@ export function draw() {
   for (let f = 0; f < S.N;) { if (!S.G[f]) { f++; continue; } let g = f; while (g + 1 < S.N && S.G[g + 1]) g++; run(f, g, green); f = g + 1; }
   if (S.rec && S.recTake) run(S.recTake.a, S.recTake.b, red);
   for (const k of S.keys) { x.fillStyle = css('--ink'); x.fillRect(fx(k.frame) - 1, yb - 2, 2, 14); } // v1 keys: thin marks
-  if (S.sel) { x.strokeStyle = css('--trv'); x.setLineDash([4, 3]); x.lineWidth = 1.5; x.strokeRect(fx(S.sel.a) - 2, yb - 3, fx(S.sel.b) - fx(S.sel.a) + 4, 16); x.setLineDash([]); }
+  // v2.43: selection outlines tight on the rectangle (no gap); red = a recorded run, ink = a comment, blue = the comment being written
+  const box = (f0, f1, y, cl) => { const x0 = fx(f0) - W / S.N / 2, ww = Math.max(3, (f1 - f0 + 1) * W / S.N); x.strokeStyle = cl; x.setLineDash([4, 3]); x.lineWidth = 1.5; x.strokeRect(x0 - .75, y - .75, ww + 1.5, 11.5); x.setLineDash([]); };
+  if (S.sel) box(S.sel.a, S.sel.b, yb, css('--trv'));
   // comment lines (v2.42): the same 10 px strip as the recording; a passage = a solid rectangle like a recorded run
   // (colour of its first tag, else of its kind), one image = a 3 px mark; the text inside the rectangle or after the mark
   S.lanes.forEach((l, i) => {
@@ -62,7 +68,7 @@ export function draw() {
     if (cur && S.lanes.length > 1) { x.strokeStyle = css('--line'); x.lineWidth = 1; x.strokeRect(.5, ys - .5, w - 1, hs + 1); }
     const L = S.notes.filter(n => laneOf(n) === l.id).sort((p, q) => p.frame - q.frame);
     L.forEach((n, j) => {
-      const k = KCOL[n.kind] ? n.kind : 'text', tg = (n.tags || [])[0], cl = tg ? tags.color(tg) : col(KCOL[k] === '--mute' ? '--view' : KCOL[k]);
+      const cl = tags.noteColor(n) || css('--mute'); // v2.43: the colour of its first tag, grey without
       const x0 = fx(n.frame) - W / S.N / 2, x1 = n.frame2 != null ? fx(n.frame2) + W / S.N / 2 : x0 + 3;
       x.globalAlpha = shown(n) ? 1 : .18; x.fillStyle = cl; x.fillRect(x0, ys, Math.max(3, x1 - x0), hs);
       const nx = j + 1 < L.length ? fx(L[j + 1].frame) - 4 : w - 2, inside = n.frame2 != null && x1 - x0 > 24;
@@ -71,6 +77,7 @@ export function draw() {
         let t = n.text; if (x.measureText(t).width > room) { while (t.length > 1 && x.measureText(t + '…').width > room) t = t.slice(0, -1); t += '…'; }
         x.fillText(t, tx, ys + hs / 2 + .5); }
       x.globalAlpha = 1;
+      if (S.noteSel === n.id) box(n.frame, n.frame2 ?? n.frame, ys, css('--ink'));
     });
   });
   // raccord: the cut between the two clips, across every row, with their names on the ruler
@@ -85,7 +92,7 @@ export function draw() {
   const dr = !drag?.make && draft(), di = dr ? S.lanes.findIndex(l => l.id === dr.lane) : -1;
   if (di >= 0) { [a, b] = Y(laneRow(di)); const x0 = fx(dr.a) - W / S.N / 2, x1 = dr.b != null ? fx(dr.b) + W / S.N / 2 : x0 + 3, ys = (a + b) / 2 - 5;
     x.fillStyle = css('--view'); x.globalAlpha = .45; x.fillRect(x0, ys, Math.max(3, x1 - x0), 10); x.globalAlpha = 1;
-    x.strokeStyle = css('--view'); x.lineWidth = 1; x.setLineDash([3, 2]); x.strokeRect(x0 + .5, ys + .5, Math.max(3, x1 - x0) - 1, 9); x.setLineDash([]);
+    box(dr.a, dr.b ?? dr.a, ys, css('--view'));
     if (dr.b != null) { x.fillStyle = css('--ink'); x.font = '10px Inter,sans-serif'; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillText(`${dr.b - dr.a + 1} img`, x1 + 4, (a + b) / 2); } }
   // playhead
   x.fillStyle = css('--acc'); x.fillRect(fx(frame()) - 1, 0, 2, h);
@@ -110,7 +117,8 @@ function edgeAt(px, lane) {
   return best;
 }
 function selShow() {
-  const s = S.sel; $('selBar').hidden = !s;
+  const s = S.sel; $('selBar').hidden = !s; if (!s) { $('selEd').hidden = true; $('selEdit').setAttribute('aria-expanded', false); $('selEdit').textContent = tr('Modifier ▸'); }
+  if (s) deselect();
   if (s) $('selTxt').textContent = `Passage enregistré img ${s.a} → ${s.b} (${fmt(s.a)} → ${fmt(s.b)})`;
   emit('changed');
 }
@@ -127,7 +135,7 @@ export function init() {
     if (li >= 0) { const id = S.lanes[li].id; if (S.lane !== id) { S.lane = id; layout(); draw(); }
       const ed = edgeAt(px, id); if (ed) { drag = { note: ed.n, edge: ed.e, f0: f, orig: { ...ed.n }, moved: false }; return; }
       const n = noteAt(px, f, id); if (n) { drag = { note: n, f0: f, orig: { ...n }, moved: false }; return; } }
-    drag = { scrub: true, ...(li >= 0 ? { make: S.lanes[li].id, f0: f, f1: f } : {}) }; leaveReplay(); seek(f);
+    deselect(); drag = { scrub: true, ...(li >= 0 ? { make: S.lanes[li].id, f0: f, f1: f } : {}) }; leaveReplay(); seek(f);
   });
   c.addEventListener('pointermove', e => {
     if (!drag) { // hover: a resize cursor on the edges of a passage comment
@@ -137,15 +145,18 @@ export function init() {
     if (drag.edge) { const n = drag.note, o = drag.orig, g = Math.max(0, Math.min(S.N - 1, f));
       if (drag.edge === 'a') n.frame = Math.min(g, o.frame2 - 1); else n.frame2 = Math.max(g, o.frame + 1);
       if (n.frame !== o.frame || n.frame2 !== o.frame2) drag.moved = true; seek(drag.edge === 'a' ? n.frame : n.frame2); draw(); return; }
-    if (drag.note) { const d = f - drag.f0; if (d) drag.moved = true; const o = drag.orig, n = drag.note; n.frame = Math.max(0, Math.min(S.N - 1, o.frame + d)); if (o.frame2 != null) n.frame2 = Math.max(0, Math.min(S.N - 1, o.frame2 + d)); draw(); return; }
+    if (drag.note) { const d = f - drag.f0; if (d) drag.moved = true; const o = drag.orig, n = drag.note; n.frame = Math.max(0, Math.min(S.N - 1, o.frame + d)); if (o.frame2 != null) n.frame2 = Math.max(0, Math.min(S.N - 1, o.frame2 + d));
+      const li = laneAtY((e.clientY - r.top) / r.height * U); if (li >= 0 && S.lanes[li].id !== n.lane) { n.lane = S.lanes[li].id; drag.moved = true; S.lane = n.lane; layout(); } // v2.43: onto another line
+      draw(); return; }
     if (drag.make) { drag.f1 = f; draw(); }
     if (drag.scrub && f !== frame()) seek(f);
   });
-  const up = () => { const d = drag; drag = null; if (d?.note) { if (d.moved) setNote(d.note); else { seek(d.note.frame); edit(d.note); } }
+  const up = () => { const d = drag; drag = null; if (d?.note) { if (d.moved) { setNote(d.note); select(d.note.id, true); } else select(d.note.id); } // v2.43: a click selects (double click edits)
     if (d?.make && Math.abs(d.f1 - d.f0) >= 2) { const a = Math.min(d.f0, d.f1), b = Math.max(d.f0, d.f1); seek(a); edit(null, d.make, [a, b]); }
     if (d?.make) draw(); };
   c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
-  c.addEventListener('dblclick', e => { const r = c.getBoundingClientRect(), li = laneAtY((e.clientY - r.top) / r.height * U); if (li >= 0) { seek(xf(e.clientX - r.left)); edit(null, S.lanes[li].id); } });
+  c.addEventListener('dblclick', e => { const r = c.getBoundingClientRect(), px = e.clientX - r.left, li = laneAtY((e.clientY - r.top) / r.height * U); if (li < 0) return;
+    const n = noteAt(px, xf(px), S.lanes[li].id); if (n) { seek(n.frame); edit(n); } else { seek(xf(px)); edit(null, S.lanes[li].id); } }); // a comment: edit it, else a new one
   const L = $('tlLabs');
   L.addEventListener('click', e => {
     if (e.target.closest('.la')) { const id = addLane(); layout(); draw(); laneEdit(id); return; }
@@ -154,6 +165,19 @@ export function init() {
   });
   L.addEventListener('dblclick', e => { const ln = e.target.closest('[data-lane]'); if (ln && !e.target.closest('button')) laneEdit(ln.dataset.lane); });
   $('selClose').onclick = () => { S.sel = null; selShow(); };
+  on('selRun', selShow);
+  // v2.43: comment the selected run; change its field / projection / tracking as a whole (each alone), with Undo
+  $('selNote').onclick = () => { const s = S.sel; if (s) { seek(s.a); edit(null, S.lane || S.lanes[0].id, [s.a, s.b]); } };
+  $('selEdit').onclick = () => { const o = $('selEd').hidden; $('selEd').hidden = !o; $('selEdit').setAttribute('aria-expanded', o); $('selEdit').textContent = tr(o ? 'Modifier ▾' : 'Modifier ▸');
+    if (o) { const g = S.G[S.sel?.a]; if (g) $('seFov').value = Math.round(g[3]);
+      $('seTrk').innerHTML = TRK.filter(([m]) => trkHas(m)).map(([m, n]) => `<option value="${m}">🎯 ${esc(n)}</option>`).join(''); } };
+  let undo = null;
+  const apply = (what, v, label) => { const s = S.sel; if (!s) return; const r = runEdit(s.a, s.b, what, v); undo = r.old;
+    emit('chip', tr('Passage img {} → {} : {} ({} images) — ⌘Z / Ctrl+Z : annuler', s.a, s.b, label, r.k)); };
+  $('seFovB').onclick = () => { const v = Math.max(20, Math.min(330, +$('seFov').value || 80)); apply('fov', v, tr('champ {}°', v)); };
+  $('seProjB').onclick = () => { const n = $('seProj').value; apply('proj', PRE[n].d, tr(PROJN[n])); };
+  $('seTrkB').onclick = () => { const m = $('seTrk').value; if (m) apply('trk', m, tr('suivi {}', tr(TRK.find(t => t[0] === m)[1]))); };
+  document.addEventListener('keydown', e => { if (undo && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z' && !e.target.matches('input,textarea')) { e.preventDefault(); runRestore(undo); undo = null; emit('chip', 'Modification du passage annulée'); } }, true);
   $('selPlay').onclick = () => { const s = S.sel; if (!s) return; runPlay(s); };
   $('selDel').onclick = () => { const s = S.sel; if (!s) return; if (!confirm(`Supprimer le passage enregistré img ${s.a} → ${s.b} (${s.b - s.a + 1} images) ?`)) return; runDelete(s.a, s.b); S.sel = null; selShow(); };
 }

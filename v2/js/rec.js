@@ -6,6 +6,7 @@ import { S, emit, fmt } from './state.js';
 import { wrap, clamp, sph, unsph, slerp, ease } from './util.js';
 import { frame, seek, play, playing, jump, seeking } from './video.js';
 import { fvSet, viewToAim, shownFrame } from './view.js';
+import { trkTarget } from './track.js';
 
 export const GCH = 300, G_SM = 0; // 28/12: the replay plays exactly what was recorded (was σ 0.2 s); = camera_solve.py SMOOTH
 export const recFrames = () => Object.keys(S.G).map(Number).filter(f => S.G[f]);
@@ -226,4 +227,16 @@ export function runAt(f) { // the recorded run (no hole > 15 frames) around fram
   return { a, b };
 }
 export function runDelete(a, b) { for (let f = a; f <= b; f++) delete S.G[f]; S.G = S.G.slice(); dirtyG(); emit('save'); emit('chip', `Passage ${fmt(a)} → ${fmt(b)} supprimé`); }
+// v2.43: change one thing over a whole recorded run, every frame a..b, without touching the rest: fov → G[f][3],
+// projection → G[f][4] (d), tracking → G[f][0..1] (the 🎯 target's direction; where it has none, the recorded one stays).
+// Returns the rows as they were (for Undo).
+export function runEdit(a, b, what, v) {
+  const old = {}; let k = 0;
+  for (let f = a; f <= b; f++) { const g = S.G[f]; if (!g) continue; old[f] = g.slice(); const n = g.slice();
+    if (what === 'fov') n[3] = v; else if (what === 'proj') n[4] = v;
+    else if (what === 'trk') { const t = trkTarget(f, v); if (!t) continue; n[0] = t.hdg; n[1] = t.pitch; }
+    S.G[f] = n; k++; }
+  S.G = S.G.slice(); dirtyG(); emit('save'); return { old, k };
+}
+export function runRestore(old) { for (const f in old) S.G[f] = old[f]; S.G = S.G.slice(); dirtyG(); emit('save'); }
 export const viseurCentre = () => viewToAim(0, 0);
