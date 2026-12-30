@@ -99,6 +99,16 @@ function noteAt(px, f, lane) {
   }
   return best;
 }
+// v2.42: the left / right edge of a passage comment (within 5 px): dragging it resizes the passage
+function edgeAt(px, lane) {
+  let best = null, bd = 6;
+  for (const n of S.notes) {
+    if (laneOf(n) !== lane || n.frame2 == null) continue;
+    const x0 = fx(n.frame) - W / S.N / 2, x1 = fx(n.frame2) + W / S.N / 2;
+    for (const [e, x] of [['a', x0], ['b', x1]]) { const d = Math.abs(px - x); if (d < bd) { bd = d; best = { n, e }; } }
+  }
+  return best;
+}
 function selShow() {
   const s = S.sel; $('selBar').hidden = !s;
   if (s) $('selTxt').textContent = `Passage enregistré img ${s.a} → ${s.b} (${fmt(s.a)} → ${fmt(s.b)})`;
@@ -115,11 +125,18 @@ export function init() {
     }
     const li = laneAtY(py);
     if (li >= 0) { const id = S.lanes[li].id; if (S.lane !== id) { S.lane = id; layout(); draw(); }
+      const ed = edgeAt(px, id); if (ed) { drag = { note: ed.n, edge: ed.e, f0: f, orig: { ...ed.n }, moved: false }; return; }
       const n = noteAt(px, f, id); if (n) { drag = { note: n, f0: f, orig: { ...n }, moved: false }; return; } }
     drag = { scrub: true, ...(li >= 0 ? { make: S.lanes[li].id, f0: f, f1: f } : {}) }; leaveReplay(); seek(f);
   });
   c.addEventListener('pointermove', e => {
-    if (!drag) return; const r = c.getBoundingClientRect(), f = xf(e.clientX - r.left);
+    if (!drag) { // hover: a resize cursor on the edges of a passage comment
+      if (!S.D) return; const r = c.getBoundingClientRect(), li = laneAtY((e.clientY - r.top) / r.height * U);
+      c.style.cursor = li >= 0 && edgeAt(e.clientX - r.left, S.lanes[li].id) ? 'ew-resize' : ''; return; }
+    const r = c.getBoundingClientRect(), f = xf(e.clientX - r.left);
+    if (drag.edge) { const n = drag.note, o = drag.orig, g = Math.max(0, Math.min(S.N - 1, f));
+      if (drag.edge === 'a') n.frame = Math.min(g, o.frame2 - 1); else n.frame2 = Math.max(g, o.frame + 1);
+      if (n.frame !== o.frame || n.frame2 !== o.frame2) drag.moved = true; seek(drag.edge === 'a' ? n.frame : n.frame2); draw(); return; }
     if (drag.note) { const d = f - drag.f0; if (d) drag.moved = true; const o = drag.orig, n = drag.note; n.frame = Math.max(0, Math.min(S.N - 1, o.frame + d)); if (o.frame2 != null) n.frame2 = Math.max(0, Math.min(S.N - 1, o.frame2 + d)); draw(); return; }
     if (drag.make) { drag.f1 = f; draw(); }
     if (drag.scrub && f !== frame()) seek(f);
