@@ -174,7 +174,7 @@ export function recAnswer(keep, quiet) { // after Rec: keep the take, or give th
 export function runPlay(run) {
   const R = runs(); if (!R.length) { emit('chip', 'Rien d’enregistré à relire'); return; }
   const f = frame(), r = run || runHere() || R.find(x => x.a > f) || R.at(-1), k = R.findIndex(x => x.a === r.a);
-  S.replay = true; S.replayRun = { a: r.a, b: r.b }; S.recLoop = null; S.trk = null; S.look = [0, 0]; S.zoom = 0; S.anch = [0, 0, 0]; S.proj = null;
+  S.replay = true; S.replayRun = { a: r.a, b: r.b }; S.recLoop = null; S.trk = null; S.look = [0, 0]; S.zoom = 0; S.anch = [0, 0, 0]; S.proj = null; S.projN = null;
   seek(r.a); play(true);
   emit('chip', `▶ Relecture de l’enregistrement ${k + 1} / ${R.length} (${fmt(r.a)} → ${fmt(r.b)}) · bougez pour réenregistrer par-dessus`); emit('mode');
 }
@@ -192,7 +192,7 @@ export function replayToggle() { // SE: replay the recording; again = pause / re
   const fr = [...S.keys.map(k => k.frame), ...recFrames()];
   if (!fr.length) { emit('chip', 'Rien d’enregistré à relire'); return; }
   const a = Math.min(...fr), b = Math.max(...fr), f = frame();
-  S.replay = true; S.trk = null; S.look = [0, 0]; S.zoom = 0; S.anch = [0, 0, 0]; S.proj = null;
+  S.replay = true; S.trk = null; S.look = [0, 0]; S.zoom = 0; S.anch = [0, 0, 0]; S.proj = null; S.projN = null;
   seek(f >= a && f < b - 5 ? f : a); play(true); emit('chip', '▶ Relecture de l’enregistrement'); emit('mode');
 }
 export function runs() { // the recorded passages [{a, b}], in order (a hole > 15 frames splits them)

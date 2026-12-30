@@ -127,13 +127,15 @@ export const isDirty = () => dirty;
 // projections: presets keep the direction (plat / fisheye), or look straight down / up (planète / tunnel)
 export const PRE = { flat: { pitch: 0, fov: 80, d: 0 }, fish: { pitch: -10, fov: 170, d: .6 }, planet: { pitch: -90, fov: 270, d: 1 }, tunnel: { pitch: 90, fov: 250, d: 1 } };
 export const PROJ = ['flat', 'fish', 'planet', 'tunnel'], PROJN = { flat: 'Normale', fish: 'Fisheye', planet: 'Petite planète', tunnel: 'Tunnel' };
-export const projName = (v = S.fvs) => v.d < .3 ? 'flat' : v.d < .85 ? 'fish' : v.pitch > 0 ? 'tunnel' : 'planet';
+// v2.42: planet / tunnel = the preset last chosen (S.projN), not the pitch sign: once the stick or the follow moved a tunnel's
+// pitch below 0 it read « planet », so the next press chose tunnel again and the cycle looked stuck after Tunnel
+export const projName = (v = S.fvs) => v.d < .3 ? 'flat' : v.d < .85 ? 'fish' : v === S.fvs && (S.projN === 'planet' || S.projN === 'tunnel') ? S.projN : v.pitch > 0 ? 'tunnel' : 'planet';
 export function projSet(n) {
   if (S.replay) { emit('chip', 'Relecture : la projection enregistrée est jouée telle quelle'); return; }
   const v = { ...S.fvs, ...PRE[n], roll: 0 };
   if (n === 'flat' || n === 'fish') v.pitch = Math.abs(S.fvs.pitch) > 60 ? PRE[n].pitch : S.fvs.pitch, v.hdg = S.fvs.hdg;
   // while the view follows something (🎯, the recording, ressort) the projection is kept over it, else follow() would put the old one back
-  S.proj = { d: v.d, fov: v.fov, pitch: n === 'planet' || n === 'tunnel' ? v.pitch : null }; S.zoom = 0; S.anch[2] = 0;
+  S.proj = { d: v.d, fov: v.fov, pitch: n === 'planet' || n === 'tunnel' ? v.pitch : null }; S.projN = n; S.zoom = 0; S.anch[2] = 0;
   fvSet(v); emit('chip', 'Projection → ' + PROJN[n]);
 }
 export const projCycle = (dir = 1) => projSet(PROJ[(PROJ.indexOf(projName()) + dir + 4) % 4]);

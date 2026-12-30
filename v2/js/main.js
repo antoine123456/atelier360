@@ -71,7 +71,12 @@ function hud(now) {
   c.addEventListener('pointerdown', e => { dr = [e.clientX, e.clientY]; c.setPointerCapture(e.pointerId); c.style.cursor = 'grabbing'; });
   c.addEventListener('pointermove', e => { if (!dr) return; const k = S.fvs.fov / c.getBoundingClientRect().width; nudge(-(e.clientX - dr[0]) * k, (e.clientY - dr[1]) * k); dr = [e.clientX, e.clientY]; });
   const up = () => { dr = null; c.style.cursor = ''; }; c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
-  c.addEventListener('wheel', e => { e.preventDefault(); nudge(0, 0, e.deltaY * .0015); }, { passive: false });
+  // v2.42: two-finger scroll and pinch zoom (a trackpad pinch = wheel + ctrlKey, small deltas: ×4); page zoom blocked;
+  // also while the mouse drives the view (pointer lock), wherever the event lands
+  const wz = e => { e.preventDefault(); const u = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
+    nudge(0, 0, Math.max(-.3, Math.min(.3, e.deltaY * u * (e.ctrlKey ? .006 : .0015)))); };
+  c.addEventListener('wheel', wz, { passive: false });
+  document.addEventListener('wheel', e => { if (document.pointerLockElement === c && e.target !== c) wz(e); }, { passive: false });
   // v2.27: double click in the ⚫ Viseur = the mouse / trackpad drives the view (pointer lock: move = turn / look, wheel = zoom), Échap to quit;
   // elsewhere a double click still changes the projection
   c.addEventListener('dblclick', e => {
