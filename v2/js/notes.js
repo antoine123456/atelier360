@@ -24,7 +24,7 @@ export function render() {
   $('noteFilter').hidden = !S.tagFilter;
   if (S.tagFilter) $('noteFilter').innerHTML = `Filtre ${tags.pill(S.tagFilter)} <span class="mutet">${L.length} / ${S.notes.length}</span> <button id="nfOff" class="btn sm" type="button">✕</button>`;
   const h = L.length ? L.map(n => { const k = kindOf(n), ln = S.lanes.find(l => l.id === laneOf(n));
-    return `<li data-id="${esc(n.id)}" class="${editing?.id === n.id || (n.frame <= f && f <= (n.frame2 ?? n.frame)) ? 'cur' : ''}"><span class="nk kc-${k}">${KIND[k]}${multi ? `<small>${esc(ln.name)}</small>` : ''}</span><span>img ${n.frame}${n.frame2 != null ? ' → ' + n.frame2 : ''} · ${tagHTML(n.text || '')}</span></li>`; }).join('')
+    return `<li data-id="${esc(n.id)}" class="${editing?.id === n.id || (n.frame <= f && f <= (n.frame2 ?? n.frame)) ? 'cur' : ''}"><span class="nk kc-${k}">${KIND[k]}${multi ? `<small>${esc(ln.name)}</small>` : ''}</span><span>img ${n.frame}${n.frame2 != null ? ' → ' + n.frame2 : ''} · <span translate="no">${tagHTML(n.text || '')}</span></span></li>`; }).join('')
     : `<li class="empty">${S.tagFilter ? 'Aucun commentaire avec ce tag.' : 'Aucune annotation. « + Annoter ici », N, ou double clic sur une ligne de la timeline.'}</li>`;
   if ($('noteList').innerHTML !== h) $('noteList').innerHTML = h;
 }

@@ -1,5 +1,6 @@
 // HOTAS (Thrustmaster T.Flight HOTAS X), numpad and keyboard. The mapping lives in localStorage ('atelier360v2:hotas',
 // 'atelier360v2:numpad'), set from the settings view; defaults = the user's assignment (hotas.html).
+import { tr } from './i18n.js';
 import { S, emit } from './state.js';
 import { clamp } from './util.js';
 import { frame, seek, play, playing, setRate, seeking, vid } from './video.js';
@@ -321,7 +322,7 @@ export function resetKeys() { try { localStorage.removeItem(LSK); } catch {} reb
 addEventListener('storage', e => { if (e.key === LSK) { rebuild(); emit('mapping'); } });
 export const uiKey = e => !e.metaKey && !e.ctrlKey && !e.altKey && !e.target?.matches?.('input,select,textarea') ? KUI[kk(e.key)] : undefined;
 export const KBN = { ' ': 'Espace', Enter: '⏎', Backspace: '⌫', Escape: 'Échap', Home: 'fn ←', End: 'fn →', Tab: 'Tab', ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Delete: 'Suppr', PageUp: 'PgUp', PageDown: 'PgDn' };
-export const keyName = k => !k ? '—' : KBN[k] || (k.length === 1 ? k.toUpperCase() : k);
+export const keyName = k => !k ? '—' : KBN[k] ? tr(KBN[k]) : (k.length === 1 ? k.toUpperCase() : k);
 export function keyUp(e) { if (e.target?.matches?.('input,select,textarea')) return; const id = ARW[kk(e.key)] || KBTN[kk(e.key)]; if (id) { kbd[id] = false; e.preventDefault(); } }
 export const keysOff = () => { for (const id in kbd) kbd[id] = false; };
 let last0 = 0;

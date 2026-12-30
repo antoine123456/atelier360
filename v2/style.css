@@ -147,7 +147,7 @@ body.dual .pad.np{grid-column:3}
 
 /* the video window (?ecran=vue) */
 body.viewer #top,body.viewer #side,body.viewer #tl,body.viewer .status{display:none}
-body.viewer .chips.tl::before{content:'v2.41';background:rgba(255,122,47,.9);color:#fff;font:700 12px/1 Inter;padding:6px 8px;border-radius:6px}
+body.viewer .chips.tl::before{content:'v2.42';background:rgba(255,122,47,.9);color:#fff;font:700 12px/1 Inter;padding:6px 8px;border-radius:6px}
 #viewInfo{display:none}body.viewer #viewInfo{display:inline-flex}
 
 /* settings */
@@ -223,3 +223,19 @@ body.viewer .sig{display:none}
 .srow.kb .kbk{min-width:58px;height:24px;cursor:pointer}.srow.kb.cap .kbk{border-color:var(--acc);color:var(--acc);animation:blink 1s steps(2) infinite}
 .kbMsg{color:var(--up);min-height:14px}
 .clAct{display:flex;flex-direction:column;gap:5px;align-items:stretch}
+/* v2.42 guided tour */
+#guide{position:fixed;inset:0;z-index:200}
+#guide[hidden]{display:none}
+#guide .gRing{position:fixed;box-shadow:0 0 0 9999px rgba(15,18,24,.5);border:2px solid var(--acc);pointer-events:none;transition:all .25s ease}
+#guide .gBub{position:fixed;width:340px;max-width:calc(100vw - 20px);background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.25);font-size:13px;line-height:1.45;display:flex;flex-direction:column;gap:10px}
+#guide .gHead{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+#guide .gT{font-size:14px}
+#guide .gN{color:var(--mute);font-size:11px}
+#guide .gTx .k{display:inline-flex;min-width:18px;height:18px;font-size:10px;vertical-align:1px}
+#guide .gArr{position:absolute;width:14px;height:14px;background:var(--panel);border:1px solid var(--line);transform:rotate(45deg)}
+#guide .gArr[hidden]{display:none}
+#guide .gArr.below{top:-8px;border-right:0;border-bottom:0}
+#guide .gArr.above{bottom:-8px;border-left:0;border-top:0}
+#guide .gArr.right{left:-8px;border-right:0;border-top:0}
+#guide .gArr.left{right:-8px;border-left:0;border-bottom:0}
+#langB .btn{padding:0 8px}

@@ -1,4 +1,5 @@
 // Atelier 360 v2 — boot, the screen loop, the HUD (top bar, chips on the video, status line) and the mouse on the view
+import * as i18n from './i18n.js'; // first: dialogs and canvas text are translated from the start
 import { S, on, emit, fmt } from './state.js';
 import { $, css } from './util.js';
 import { VERSION, BUILD } from './version.js';
@@ -19,6 +20,11 @@ import * as journal from './log.js';
 import * as vbtn from './vbtn.js';
 import * as tags from './tags.js';
 import * as clips from './clips.js';
+import * as guide from './guide.js';
+
+i18n.apply(); // v2.42: English by default (EN | FR in the top bar)
+for (const b of document.querySelectorAll('#langB .btn')) { b.classList.toggle('on', b.dataset.l === i18n.LANG); b.onclick = () => b.dataset.l !== i18n.LANG && i18n.setLang(b.dataset.l); }
+const tourFirst = guide.init();
 
 for (const e of document.querySelectorAll('.ver')) { e.textContent = VERSION; e.title = 'build ' + BUILD; }
 journal.setFrameFn(() => S.D ? frame() : -1); journal.setSink(o => store.sendLog(o));
@@ -152,6 +158,7 @@ function step(now) {
 // ---------- open ----------
 // v2.41: « Aperçu » on the launch page = a 10 s demo segment shipped with the page (v2/demo/), nothing saved
 $('demoB').onclick = () => { location.href = location.pathname + '?src=demo/&nosave&demo'; };
+let toured = false; on('loaded', () => { if (tourFirst && !toured && !S.viewer) { toured = true; setTimeout(() => guide.open(0), 600); } });
 on('loaded', () => { if (new URLSearchParams(location.search).has('demo')) emit('chip', 'Aperçu : segment de démonstration, rien n’est enregistré'); });
 $('files').onchange = async e => { try { await store.openFiles(e.target.files); } catch (err) { $('lmsg').textContent = err.message || String(err); } };
 if (!S.viewer) store.open().then(ok => { if (!ok) $('loader').hidden = false; }); // the video window gets everything from the editor (screens.js)
@@ -183,7 +190,7 @@ $('bugB').onclick = e => e.shiftKey ? journal.download() : journal.mark('bouton 
 // v2.27: GitHub Pages lets the browser keep each file 10 min, so a reload can mix a new page with old modules
 // (the v2.26 arrows still stepping the image). The real latest version is read uncached; when it differs, every file is
 // fetched again into the cache, then the page reloads once.
-const MODS = ['main', 'controls', 'instruments', 'log', 'notes', 'rec', 'screens', 'settings', 'state', 'stick', 'store', 'tags', 'clips', 'timeline', 'track', 'util', 'vbtn', 'version', 'video', 'view', 'wizard'];
+const MODS = ['main', 'controls', 'instruments', 'log', 'notes', 'rec', 'screens', 'settings', 'state', 'stick', 'store', 'tags', 'clips', 'timeline', 'track', 'util', 'vbtn', 'version', 'video', 'view', 'wizard', 'i18n', 'guide'];
 async function fresh(auto) {
   try {
     const t = await (await fetch(new URL('./version.js', import.meta.url), { cache: 'no-store' })).text(), v = (t.match(/VERSION = '([^']+)'/) || [])[1];

@@ -9,6 +9,48 @@ la cible se déplace sur la sphère et la vue la suit (« suivre la cible »).
 
 **Nouvelle version (peau neuve) : https://antoine123456.github.io/atelier360/v2/** — à essayer avant qu'elle remplace celle-ci.
 
+## English (v2.42)
+
+The v2 editor is in English by default (**EN | FR** in the top bar; `?lang=fr` for one page). A **guided tour** (bubbles) opens
+on the first visit and in the demo; **? Guide** replays it.
+
+**Names**
+- **⚫ Aim** (black round): the centre of what is recorded; double click on it = the mouse / trackpad steers the view (Esc to leave).
+- **✚ Cross**: the two thin lines through the view, crossing at its centre.
+- **◆ Target** (green diamond): the point followed by the 🎯 tracking modes (head, gaze, person, skis, slope, direction of travel).
+- **Free view / Spring view**: the stick moves the view and it stays / it comes back at neutral.
+- **Recording**: the view recorded frame by frame (Rec): direction, horizon, zoom, projection. Green strip on the timeline; a **run**
+  is one recorded passage, a **take** is what one Rec made (kept or cancelled at the end).
+- **Comment** (Comment / Instruction / Cut / Transition) on a frame or a passage, on **comment lines**; **#tags** with a category and a description.
+- **Clip browser** (clip name / C): rename, tag, sort, open another clip; **Transition**: end of clip A + start of clip B opened as one clip.
+
+**Default keys** (Settings → Keyboard to change): A 1 · Tab 2 · L 3 · E 4 · P 5 · X 6 · W 7 · D 8 · Space SE · Q ST · R 11 · ⏎ 12 ·
+arrows = the HOTAS hat · ⌫ cancel the take · B note a bug · S next tracking · G ski lines · Esc leave · N comment · I instruments · T tags · C clips.
+
+| HOTAS (v2 reference) | Action |
+|---|---|
+| 1 (trigger) | next frame (repeats) |
+| 2 | arrow mode: move → ± 1 s → ± 1 frame → sensitivity |
+| 3 | free view ↔ spring view |
+| 4 | ⚫ Aim opposite the ◆ Target |
+| 5 | next projection: Normal → Fisheye → Little planet → Tunnel |
+| 6 | next tracking mode · held: none |
+| 7 | ⚫ Aim on the ◆ Target + free view · held: free Aim |
+| 8 | end of the run (then the next one) |
+| SE | play / pause |
+| ST | start of the run (then the previous one) |
+| 11 | ● Rec |
+| 12 | replay the run · in Rec: stop and keep · held 2 s: cancel / delete the run |
+| Stick X / Y, twist | heading / pitch, zoom |
+| Throttle, rocker | playback speed, projection |
+
+**Recording, step by step**: steer the view (mouse, stick, tracking) → **R / 11** records while the video plays → **⏎ / 12** stops and asks
+« Keep the take? » (12 again keeps it, held 2 s cancels it, 11 continues) → click the green strip to select a run, **12** replays it exactly →
+move during the replay to **record over it** from that frame. The state machine is in [`v2/etats.html`](v2/etats.html) (French).
+
+v2.42 (30/12): English UI + EN | FR, guided tour, comment lines drawn like the Recording row (passages as solid rectangles), projection
+cycle no longer stuck after Tunnel, trackpad two-finger scroll / pinch zoom (also in mouse-look).
+
 ## Version 2 (`v2/`)
 
 v2.04 (27/12) : la v2.02 (éditeur en modules : une vue, outils à gauche, annotations de timeline, 2 écrans, réglages dessinés)
@@ -177,6 +219,8 @@ gyroscope était actif, un bouton « Reprendre le gyroscope » apparaît (iOS ex
 Le numéro `BUILD` de index.html est mis à jour à chaque commit par le hook `.git/hooks/pre-commit`.
 
 ## Noms
+
+(English names: see « English (v2.42) » at the top.)
 
 - **⚫ Viseur** (rond noir) : où le plan regarde ; enregistré dans les clés ; en Rec il reste au centre.
 - **✚ Croix** (deux lignes fines à travers toute la vue) : le centre de la vue d’édition.

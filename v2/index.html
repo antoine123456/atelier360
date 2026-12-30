@@ -11,7 +11,7 @@
 <body>
 <header id="top">
   <strong class="brand">Atelier 360</strong>
-  <span id="ver" class="ver">v2.41</span>
+  <span id="ver" class="ver">v2.42</span>
   <button id="clipB" class="clipB" type="button" title="Les clips : ouvrir, renommer (C)"><span id="clip"></span><span id="clipO" class="mutet small"></span><span class="mutet">▾</span></button>
   <span class="sep"></span>
   <span class="tb"><span class="dotV" aria-hidden="true"></span><span id="tbAim">Viseur : au centre</span></span>
@@ -23,6 +23,8 @@
   <button id="dualB" class="btn" type="button" title="Ouvrir la vidéo dans une fenêtre à part (autre écran)">2 écrans</button>
   <button id="tagsB" class="btn" type="button" title="Les tags des commentaires (T)">Tags</button>
   <button id="setB" class="btn" type="button">Réglages</button>
+  <button id="guideB" class="btn" type="button" title="Visite guidée de l’éditeur">? Guide</button>
+  <span id="langB" class="seg" role="group" aria-label="Langue"><button class="btn" data-l="en" type="button">EN</button><button class="btn" data-l="fr" type="button">FR</button></span>
   <button id="bugB" class="btn" type="button" title="Noter un bug dans le journal (touche B) : l’instant, l’état de l’éditeur et des manettes. Maj + clic : télécharger le journal">🐞</button>
 </header>
 <div id="state" class="state" aria-live="polite"></div>
@@ -76,7 +78,7 @@
 <div id="status" class="status"></div>
 
 <section id="settings" hidden aria-label="Réglages des manettes">
-  <header class="setTop"><strong class="brand">Atelier 360</strong><span class="ver">v2.41</span><span class="setT">Réglages des manettes</span><span class="grow"></span>
+  <header class="setTop"><strong class="brand">Atelier 360</strong><span class="ver">v2.42</span><span class="setT">Réglages des manettes</span><span class="grow"></span>
     <button id="setWiz" class="btn pri" type="button">Refaire l’attribution</button><button id="setCopy" class="btn" type="button">Copier pour Claude</button><button id="setDef" class="btn" type="button">Revenir à la référence</button><button id="setClose" class="btn pri" type="button">Retour à l’éditeur</button></header>
   <div id="wiz" class="wiz panel" hidden aria-live="polite">
     <div class="row between"><span class="lab">Refaire l’attribution · étape <span id="wizN"></span></span>
@@ -120,7 +122,7 @@
 
 <section id="loader" hidden>
   <div class="panel loadBox">
-    <h1>Atelier 360 <span class="ver">v2.41</span></h1>
+    <h1>Atelier 360 <span class="ver">v2.42</span></h1>
     <p>Ouvrez le dossier d’un segment (<code>output/atelier_&lt;clip&gt;/</code>) : <code>orig.mp4</code>, <code>data.json</code>, <code>orient.json</code>, et si possible <code>targets.json</code> et <code>atelier360_&lt;clip&gt;.json</code>.</p>
     <p class="small mutet">Sur le Mac, <code>scripts/serve_atelier.py</code> les sert sur http://localhost:8360 : l’éditeur les ouvre alors tout seul et enregistre chaque changement dans le dossier.</p>
     <div class="row"><input id="files" type="file" multiple aria-label="Fichiers du segment"><span class="grow"></span>

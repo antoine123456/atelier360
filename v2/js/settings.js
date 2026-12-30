@@ -1,6 +1,7 @@
 // settings view and the tools window's figures: the drawn T.Flight HOTAS X (throttle on the left, stick on the right, as the
 // manual shows them) and the user's numpad (its photo: Num, ⇥ / * ⌫, 7 8 9 −, 4 5 6 +, 1 2 3 Entrée, 0 00 .), each control
 // labelled with its action now. In the settings: a dropdown per control, « inverser » for the axes and a live box per axis.
+import { tr } from './i18n.js';
 import { S, emit } from './state.js';
 import { $, esc } from './util.js';
 import { BIND, NAME, STICK, THROTTLE, ACT_BT, ACT_AX, ACT_NP, NP_KEYS, HAT, V1_GONE, mapping, setMapping, npMapping, setNp, resetMappings, changed, v1Diff, bindingJSON, live, KEYS, UI_NAME, keyMap, keyChanges, keyName, setKey, resetKeys } from './controls.js';
@@ -86,7 +87,7 @@ export function numpadSVG(NP = npMapping(), hot = null) {
   const keys = NP_LAY.map(([k, code, c, r, rs = 1, fix]) => {
     const t = fix ?? npShort(NP[code] ?? ''), h = rs * 86 - 10, x = X(c), y = Y(r);
     return `<g class="np-k${hot && hot === code ? ' hot' : ''}${code ? '' : ' np-fixed'}" data-np="${code || ''}"><rect x="${x}" y="${y}" width="84" height="${h}" rx="9"/>` +
-      `<text class="np-l" x="${x + 9}" y="${y + 22}">${esc(k)}</text>` + wrapT(t).map((s, i) => `<text class="np-a" x="${x + 9}" y="${y + 43 + i * 15}">${esc(s)}</text>`).join('') + '</g>';
+      `<text class="np-l" x="${x + 9}" y="${y + 22}">${esc(k)}</text>` + wrapT(tr(t)).map((s, i) => `<text class="np-a" x="${x + 9}" y="${y + 43 + i * 15}">${esc(s)}</text>`).join('') + '</g>';
   }).join('');
   return `<svg class="npSvg" viewBox="0 0 412 520" role="img" aria-label="Pavé numérique : chaque touche avec son action">
 <rect class="np-body" x="4" y="4" width="404" height="512" rx="26"/>
@@ -157,8 +158,8 @@ addEventListener('keydown', e => {
 }, true);
 function kbHelp() { // the line under the numpad: the keys as they are now
   const M = keyMap(), short2 = { trig: '1', b2: '2', b3: '3', b4: '4', b5: '5', b6: '6', b7: '7', b8: '8', se: 'SE', st: 'ST', b11: '11', b12: '12' };
-  const P = KEYS.filter(k => M[k.id]).map(k => `${keyName(M[k.id])} ${k.kind === 'btn' ? short2[k.id] : k.kind === 'hat' ? 'flèche' : kname(k.id).toLowerCase()}`);
-  $('kbHelp').textContent = 'Clavier (Réglages → Clavier pour changer) : ' + P.join(' · ') + (M.hatL && M.hatR ? ` · ⇧ ${keyName(M.hatL)} ${keyName(M.hatR)} ± 1 s` : '');
+  const P = KEYS.filter(k => M[k.id]).map(k => `${keyName(M[k.id])} ${k.kind === 'btn' ? short2[k.id] : tr(k.kind === 'hat' ? 'flèche' : kname(k.id)).toLowerCase()}`);
+  $('kbHelp').textContent = tr('Clavier (Réglages → Clavier pour changer) :') + ' ' + P.join(' · ') + (M.hatL && M.hatR ? ` · ⇧ ${keyName(M.hatL)} ${keyName(M.hatR)} ± 1 s` : '');
 }
 export function figures() { // the tools window (two screens): the same drawings, read-only
   kbHelp();
