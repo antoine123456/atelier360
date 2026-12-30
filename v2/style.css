@@ -100,14 +100,13 @@ body.noinst #instBox{display:none}
 .noteList .nk{font-weight:600;width:92px;flex:none}
 .noteList .empty{cursor:default;color:var(--mute)}
 .kc-instruction{color:var(--view)}.kc-cut{color:var(--trv)}.kc-transition{color:#9b7ee0}.kc-text{color:var(--mute)}
-#tl{height:130px;flex:none;background:var(--panel);border-top:1px solid var(--line);padding:10px 14px;display:flex;gap:10px;position:relative}
-.tlLabs{width:124px;flex:none;display:grid;grid-template-rows:18fr 30fr 18fr 30fr;align-items:center;height:100%}
-.tlLabs .lane{display:flex;align-items:center;gap:3px;min-width:0;height:100%;border-radius:4px;padding-left:4px;cursor:pointer}
+#tl{height:116px;flex:none;background:var(--panel);border-top:1px solid var(--line);padding:10px 14px;display:flex;gap:10px;position:relative}
+.tlLabs{width:124px;flex:none;display:grid;grid-template-rows:18fr 30fr 18fr 18fr;align-items:center;height:100%}
+.tlLabs .lane{display:flex;align-items:center;gap:3px;min-width:0;height:100%;cursor:pointer}
 .tlLabs .lane .ln{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:0}
-.tlLabs .lane.cur{box-shadow:inset 2px 0 0 var(--acc)}.tlLabs .lane.cur .ln{color:var(--ink)}
-.tlLabs .lane button{border:1px solid var(--line);background:var(--soft);color:var(--mute);border-radius:4px;font:600 11px/1 Inter;width:20px;height:18px;padding:0;cursor:pointer;flex:none}
+.tlLabs .lane button{border:1px solid var(--line);background:var(--soft);color:var(--mute);border-radius:4px;font:600 10px/1 Inter;width:16px;height:14px;padding:0;cursor:pointer;flex:none}
 .tlLabs .lane button:hover{color:var(--ink);border-color:var(--mute)}.tlLabs .lane .lx{opacity:0}.tlLabs .lane:hover .lx{opacity:1}
-.tlLabs .lnIn{width:100%;font:600 11px Inter;padding:2px 4px}
+.tlLabs .lnIn{width:100%;font:600 10px Inter;padding:1px 4px;letter-spacing:.08em;text-transform:uppercase}
 #tlc{flex:1;height:100%;cursor:pointer;touch-action:none}
 .selBar{position:absolute;right:14px;top:4px;display:flex;gap:6px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:3px 6px;font-size:12px}
 .status{height:24px;flex:none;display:flex;align-items:center;padding:0 14px;font-size:11px;color:var(--mute);background:var(--panel);border-top:1px solid var(--line);white-space:nowrap;overflow:hidden}

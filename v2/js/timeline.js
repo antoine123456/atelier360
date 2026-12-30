@@ -9,11 +9,11 @@ import { KCOL, edit, setNote, laneOf, shown, addLane, renameLane, delLane } from
 import * as tags from './tags.js';
 
 const c = $('tlc');
-const BASE = [[0, 18], [18, 48], [48, 66]]; // ruler, movement, recording, then one row of 30 per comment line (units, same grid as the labels)
+const BASE = [[0, 18], [18, 48], [48, 66]]; // ruler, movement, recording, then one row of 18 per comment line, like the recording (units, same grid as the labels)
 let ROWS = BASE, U = 96, W = 1, H = 1, drag = null, mov = null;
 const laneRow = i => 3 + i;
 export function layout() { // the rows and the labels for the current comment lines; the timeline grows by one row per line
-  ROWS = [...BASE, ...S.lanes.map((l, i) => [66 + 30 * i, 96 + 30 * i])]; U = 66 + 30 * S.lanes.length;
+  ROWS = [...BASE, ...S.lanes.map((l, i) => [66 + 18 * i, 84 + 18 * i])]; U = 66 + 18 * S.lanes.length;
   $('tl').style.height = Math.round(20 + U * 110 / 96) + 'px';
   const L = $('tlLabs'); L.style.gridTemplateRows = ROWS.map(r => (r[1] - r[0]) + 'fr').join(' ');
   L.innerHTML = '<span class="lab">Temps</span><span class="lab">Mouvement</span><span class="lab">Enregistrement</span>' + S.lanes.map((l, i) =>
@@ -54,22 +54,22 @@ export function draw() {
   if (S.rec && S.recTake) run(S.recTake.a, S.recTake.b, red);
   for (const k of S.keys) { x.fillStyle = css('--ink'); x.fillRect(fx(k.frame) - 1, yb - 2, 2, 14); } // v1 keys: thin marks
   if (S.sel) { x.strokeStyle = css('--trv'); x.setLineDash([4, 3]); x.lineWidth = 1.5; x.strokeRect(fx(S.sel.a) - 2, yb - 3, fx(S.sel.b) - fx(S.sel.a) + 4, 16); x.setLineDash([]); }
-  // comment lines: a mark (a band for a passage) coloured by kind, its text after it as far as the next one
+  // comment lines (v2.42): the same 10 px strip as the recording; a passage = a solid rectangle like a recorded run
+  // (colour of its first tag, else of its kind), one image = a 3 px mark; the text inside the rectangle or after the mark
   S.lanes.forEach((l, i) => {
-    [a, b] = Y(laneRow(i)); const ya = a + 4, ha = b - a - 8, cur = (S.lane || S.lanes[0].id) === l.id;
-    x.fillStyle = css('--soft'); x.fillRect(0, a + 1, w, b - a - 2); if (cur) { x.fillStyle = css('--acc'); x.fillRect(0, a + 1, 2, b - a - 2); }
+    [a, b] = Y(laneRow(i)); const ys = (a + b) / 2 - 5, hs = 10, cur = (S.lane || S.lanes[0].id) === l.id;
+    x.fillStyle = css('--soft'); x.fillRect(0, ys, w, hs);
+    if (cur && S.lanes.length > 1) { x.strokeStyle = css('--line'); x.lineWidth = 1; x.strokeRect(.5, ys - .5, w - 1, hs + 1); }
     const L = S.notes.filter(n => laneOf(n) === l.id).sort((p, q) => p.frame - q.frame);
     L.forEach((n, j) => {
-      const k = KCOL[n.kind] ? n.kind : 'text', cl = col(KCOL[k]), x0 = fx(n.frame), x1 = n.frame2 != null ? fx(n.frame2) : x0;
-      x.globalAlpha = shown(n) ? 1 : .18;
-      if (n.frame2 != null) { x.globalAlpha *= .22; x.fillStyle = cl; x.fillRect(x0, ya, x1 - x0, ha); x.globalAlpha = shown(n) ? 1 : .18; x.strokeStyle = cl; x.lineWidth = 1; x.strokeRect(x0 + .5, ya + .5, x1 - x0, ha); }
-      else if (k === 'transition') { x.fillStyle = cl; x.beginPath(); x.arc(x0, ya + ha / 2, ha / 2.4, 0, 7); x.fill(); }
-      else { x.fillStyle = cl; x.fillRect(x0 - 1.5, ya, 3, ha); }
-      const tg = (n.tags || [])[0]; if (tg) { x.fillStyle = tags.color(tg); x.beginPath(); x.arc(x0 + 1, ya, 3, 0, 7); x.fill(); }
-      const nx = j + 1 < L.length ? fx(L[j + 1].frame) - 4 : w - 2, tx = (n.frame2 != null ? x0 + 4 : x0 + 5), room = nx - tx;
-      if (room > 18 && n.text) { x.font = '11px Inter,sans-serif'; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillStyle = css('--ink');
+      const k = KCOL[n.kind] ? n.kind : 'text', tg = (n.tags || [])[0], cl = tg ? tags.color(tg) : col(KCOL[k] === '--mute' ? '--view' : KCOL[k]);
+      const x0 = fx(n.frame) - W / S.N / 2, x1 = n.frame2 != null ? fx(n.frame2) + W / S.N / 2 : x0 + 3;
+      x.globalAlpha = shown(n) ? 1 : .18; x.fillStyle = cl; x.fillRect(x0, ys, Math.max(3, x1 - x0), hs);
+      const nx = j + 1 < L.length ? fx(L[j + 1].frame) - 4 : w - 2, inside = n.frame2 != null && x1 - x0 > 24;
+      const tx = inside ? x0 + 4 : x1 + 4, room = (inside ? Math.min(x1, nx) : nx) - tx - 2;
+      if (room > 14 && n.text) { x.font = '10px Inter,sans-serif'; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillStyle = inside ? '#fff' : css('--ink');
         let t = n.text; if (x.measureText(t).width > room) { while (t.length > 1 && x.measureText(t + '…').width > room) t = t.slice(0, -1); t += '…'; }
-        x.fillText(t, tx, ya + ha / 2); }
+        x.fillText(t, tx, ys + hs / 2 + .5); }
       x.globalAlpha = 1;
     });
   });
@@ -79,8 +79,8 @@ export function draw() {
     x.textAlign = 'right'; x.fillText(S.join.a + ' ◀', xc - 5, (a + b) / 2); x.textAlign = 'left'; x.fillText('▶ ' + S.join.b, xc + 5, (a + b) / 2); }
   // a passage being drawn (click-drag on a comment line)
   if (drag?.make && drag.f1 !== drag.f0) { const i = S.lanes.findIndex(l => l.id === drag.make); [a, b] = Y(laneRow(i)); const x0 = fx(Math.min(drag.f0, drag.f1)), x1 = fx(Math.max(drag.f0, drag.f1));
-    x.fillStyle = css('--acc'); x.globalAlpha = .25; x.fillRect(x0, a + 4, x1 - x0, b - a - 8); x.globalAlpha = 1; x.strokeStyle = css('--acc'); x.lineWidth = 1.5; x.strokeRect(x0 + .5, a + 4.5, x1 - x0, b - a - 9);
-    x.fillStyle = css('--ink'); x.font = '600 10px Inter,sans-serif'; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillText(`${Math.abs(drag.f1 - drag.f0) + 1} img`, x0 + 4, (a + b) / 2); }
+    const ys = (a + b) / 2 - 5; x.fillStyle = css('--view'); x.globalAlpha = .45; x.fillRect(x0, ys, x1 - x0, 10); x.globalAlpha = 1;
+    x.fillStyle = css('--ink'); x.font = '10px Inter,sans-serif'; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillText(`${Math.abs(drag.f1 - drag.f0) + 1} img`, x1 + 4, (a + b) / 2); }
   // playhead
   x.fillStyle = css('--acc'); x.fillRect(fx(frame()) - 1, 0, 2, h);
 }
