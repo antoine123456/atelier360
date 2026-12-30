@@ -43,10 +43,16 @@ export function edit(n, lane, range) { // n: an annotation, or null for a new on
   $('nfRange').checked = editing.frame2 != null;
   $('nfLane').innerHTML = S.lanes.map(l => `<option value="${esc(l.id)}">${esc(l.name)}</option>`).join(''); $('nfLane').value = laneOf(editing); $('nfLane').hidden = S.lanes.length < 2;
   $('nfText').value = editing.text || ''; $('nfDel').hidden = !n; showF2();
-  $('noteForm').hidden = false; $('nfText').focus(); tagBar(); render();
+  $('noteForm').hidden = false; $('nfText').focus(); tagBar(); render(); emit('changed');
 }
 const showF2 = () => { const cut = $('nfKind').value === 'cut'; if (cut) $('nfRange').checked = true; $('nfRange').disabled = cut; $('nfF2').disabled = !$('nfRange').checked; $('nfNow2').disabled = !$('nfRange').checked; };
-function close() { editing = null; ac?.close(); $('noteForm').hidden = true; render(); }
+function close() { editing = null; ac?.close(); $('noteForm').hidden = true; render(); emit('changed'); }
+// v2.42: the comment being written (new, form open) is drawn on the timeline as it will be: after a click-drag the rectangle stays until saved / cancelled
+export function draft() {
+  if (!editing || $('noteForm').hidden || S.notes.some(n => n.id === editing.id)) return null;
+  const a = +$('nfF').value, b = $('nfRange').checked ? +$('nfF2').value : null;
+  return Number.isFinite(a) ? { lane: S.lanes.length > 1 ? $('nfLane').value : laneOf(editing), a: Math.min(a, b ?? a), b: b == null ? null : Math.max(a, b) } : null;
+}
 export function setNote(n) { const i = S.notes.findIndex(x => x.id === n.id); i < 0 ? S.notes.push(n) : S.notes[i] = n; emit('save'); emit('changed'); render(); }
 export function delNote(id) { S.notes = S.notes.filter(x => x.id !== id); emit('save'); emit('changed'); render(); }
 
@@ -70,7 +76,8 @@ export function init() {
   $('nfText').addEventListener('input', tagBar);
   $('noteAdd').onclick = () => edit(null);
   $('nfKind').onchange = showF2; $('nfRange').onchange = showF2;
-  $('nfNow').onclick = () => { $('nfF').value = frame(); }; $('nfNow2').onclick = () => { $('nfRange').checked = true; showF2(); $('nfF2').value = frame(); }; // « image actuelle »
+  for (const id of ['nfF', 'nfF2', 'nfRange', 'nfLane']) $(id).addEventListener('input', () => emit('changed')); // the draft rectangle follows the form
+  $('nfNow').onclick = () => { $('nfF').value = frame(); emit('changed'); }; $('nfNow2').onclick = () => { $('nfRange').checked = true; showF2(); $('nfF2').value = frame(); emit('changed'); }; // « image actuelle »
   $('nfCancel').onclick = close;
   $('nfDel').onclick = () => { if (editing) delNote(editing.id); close(); };
   $('nfTags').addEventListener('pointerdown', e => {

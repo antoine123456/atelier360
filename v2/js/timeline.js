@@ -5,7 +5,7 @@ import { S, emit, fmt, val } from './state.js';
 import { $, css, fit, esc } from './util.js';
 import { frame, seek } from './video.js';
 import { runAt, runDelete, runPlay, leaveReplay } from './rec.js';
-import { KCOL, edit, setNote, laneOf, shown, addLane, renameLane, delLane } from './notes.js';
+import { KCOL, edit, setNote, laneOf, shown, addLane, renameLane, delLane, draft } from './notes.js';
 import * as tags from './tags.js';
 
 const c = $('tlc');
@@ -81,6 +81,12 @@ export function draw() {
   if (drag?.make && drag.f1 !== drag.f0) { const i = S.lanes.findIndex(l => l.id === drag.make); [a, b] = Y(laneRow(i)); const x0 = fx(Math.min(drag.f0, drag.f1)), x1 = fx(Math.max(drag.f0, drag.f1));
     const ys = (a + b) / 2 - 5; x.fillStyle = css('--view'); x.globalAlpha = .45; x.fillRect(x0, ys, x1 - x0, 10); x.globalAlpha = 1;
     x.fillStyle = css('--ink'); x.font = '10px Inter,sans-serif'; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillText(`${Math.abs(drag.f1 - drag.f0) + 1} img`, x1 + 4, (a + b) / 2); }
+  // the new comment whose form is open (v2.42): its rectangle stays after the click-drag is released
+  const dr = !drag?.make && draft(), di = dr ? S.lanes.findIndex(l => l.id === dr.lane) : -1;
+  if (di >= 0) { [a, b] = Y(laneRow(di)); const x0 = fx(dr.a) - W / S.N / 2, x1 = dr.b != null ? fx(dr.b) + W / S.N / 2 : x0 + 3, ys = (a + b) / 2 - 5;
+    x.fillStyle = css('--view'); x.globalAlpha = .45; x.fillRect(x0, ys, Math.max(3, x1 - x0), 10); x.globalAlpha = 1;
+    x.strokeStyle = css('--view'); x.lineWidth = 1; x.setLineDash([3, 2]); x.strokeRect(x0 + .5, ys + .5, Math.max(3, x1 - x0) - 1, 9); x.setLineDash([]);
+    if (dr.b != null) { x.fillStyle = css('--ink'); x.font = '10px Inter,sans-serif'; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillText(`${dr.b - dr.a + 1} img`, x1 + 4, (a + b) / 2); } }
   // playhead
   x.fillStyle = css('--acc'); x.fillRect(fx(frame()) - 1, 0, 2, h);
 }

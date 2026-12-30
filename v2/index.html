@@ -31,14 +31,17 @@
 <main id="main">
   <aside id="side">
     <div id="instBox">
-      <div class="row between"><span class="seg" role="group" aria-label="Capteurs ou boutons"><button id="ibInst" class="btn sm" type="button" title="Les instruments de la vue éditée">Capteurs</button><button id="ibBtn" class="btn sm" type="button" title="Les boutons du HOTAS à l’écran (sans la manette)">Boutons</button></span><button id="instHide" class="btn sm" type="button">Masquer</button></div>
-      <div id="vbtn" class="vbtn" hidden></div>
+      <div class="row between"><span class="lab">Instruments</span><button id="instHide" class="btn sm" type="button">Masquer</button></div>
       <div class="inst">
         <figure><canvas id="g1"></canvas><figcaption><span class="lab">Horizon</span><span id="p1"></span></figcaption></figure>
         <figure><canvas id="g2"></canvas><figcaption><span class="lab">Cap</span><span id="p2"></span></figcaption></figure>
         <figure><canvas id="g3"></canvas><figcaption><span class="lab">Caméra</span><span id="p3"></span></figcaption></figure>
         <figure><canvas id="g4"></canvas><figcaption><span class="lab">Forces G</span><span id="p4"></span></figcaption></figure>
       </div>
+    </div>
+    <div id="vbtnBox" class="vbtnBox">
+      <button id="vbtnT" class="vbT" type="button" aria-expanded="false" aria-controls="vbtn" title="Les boutons du HOTAS à l’écran (sans la manette)"><span class="lab">Boutons du HOTAS à l’écran</span><span class="chev" aria-hidden="true">▸</span></button>
+      <div id="vbtn" class="vbtn" hidden></div>
     </div>
     <div id="pads" class="pads">
       <div class="pad"><span class="lab">HOTAS · boutons attribués</span><div id="hotasFig" class="hotasFig"></div></div>

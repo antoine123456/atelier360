@@ -117,6 +117,7 @@ body.dual .state{display:flex;height:34px;flex:none;align-items:center;gap:16px;
 body.dual #main{padding:12px;gap:12px}
 body.dual #side{width:auto;flex:1;border:0;padding:0;background:none;display:grid;grid-template-columns:300px minmax(0,1fr) 300px;grid-template-rows:auto 1fr;gap:12px;overflow:hidden}
 body.dual #instBox{grid-column:1;grid-row:1}
+body.dual #vbtnBox{display:none}
 body.dual .notesBox{grid-column:1;grid-row:2;overflow:auto}
 body.dual.noinst .notesBox{grid-row:1 / span 2}
 body.dual .pads{display:contents}
@@ -188,7 +189,6 @@ code{font-family:'JetBrains Mono',monospace;font-size:12px}
 /* v2.23: on-screen HOTAS buttons in place of the instruments (v2.24: scoped to #vbtn — « .vbtn » also matched body.vbtn and broke the layout) */
 .seg{display:inline-flex;gap:0}.seg .btn{border-radius:0}.seg .btn:first-child{border-radius:6px 0 0 6px}.seg .btn:last-child{border-radius:0 6px 6px 0;margin-left:-1px}
 .seg .btn.on{background:var(--acc);color:#fff;border-color:var(--acc)}
-body.vbtnOn .inst{display:none}
 #vbtn{margin-top:8px;display:flex;flex-direction:column;gap:8px}
 #vbtn[hidden]{display:none}
 #vbtn .grp{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:6px}
@@ -239,3 +239,8 @@ body.viewer .sig{display:none}
 #guide .gArr.right{left:-8px;border-right:0;border-top:0}
 #guide .gArr.left{right:-8px;border-left:0;border-bottom:0}
 #langB .btn{padding:0 8px}
+#vbtnBox{display:flex;flex-direction:column}
+.vbT{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;padding:2px 0;color:inherit;cursor:pointer;font:inherit}
+.vbT .chev{color:var(--mute);font-size:15px}
+.vbT:hover .chev{color:var(--ink)}
+#vbtnBox #vbtn{margin-top:6px}

@@ -50,6 +50,8 @@ move during the replay to **record over it** from that frame. The state machine 
 
 v2.42 (30/12): English UI + EN | FR, guided tour, comment lines drawn like the Recording row (passages as solid rectangles), projection
 cycle no longer stuck after Tunnel, trackpad two-finger scroll / pinch zoom (also in mouse-look).
+Then: the on-screen HOTAS buttons have their own box under the instruments (« On-screen HOTAS buttons » ▸ / ▾, closed by default);
+after a click-drag on a comment line the draft rectangle stays shown while the comment form is open; the tour says Rec does not play by itself.
 
 ## Version 2 (`v2/`)
 

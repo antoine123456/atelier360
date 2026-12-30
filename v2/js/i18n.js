@@ -80,6 +80,7 @@ Capteurs	Sensors
 Les instruments de la vue éditée	Instruments of the edited view
 Les boutons du HOTAS à l’écran (sans la manette)	The HOTAS buttons on screen (without the controller)
 Boutons	Buttons
+Boutons du HOTAS à l’écran	On-screen HOTAS buttons
 Masquer	Hide
 Instruments	Instruments
 Instruments ✓	Instruments ✓
@@ -92,6 +93,11 @@ Assiette	Pitch
 Roulis	Roll
 Zoom	Zoom
 arrière	back
+ciel	sky
+sol	ground
+freine	brakes
+roulis {}°	roll {}°
+tangage {}°	pitch {}°
 accélère	speeds up
 vue {}° du déplacement	view {}° from travel
 HOTAS · boutons attribués	HOTAS · assigned buttons
