@@ -148,7 +148,7 @@ body.dual .pad.np{grid-column:3}
 
 /* the video window (?ecran=vue) */
 body.viewer #top,body.viewer #side,body.viewer #tl,body.viewer .status{display:none}
-body.viewer .chips.tl::before{content:'v2.43';background:rgba(255,122,47,.9);color:#fff;font:700 12px/1 Inter;padding:6px 8px;border-radius:6px}
+body.viewer .chips.tl::before{content:'v2.44';background:rgba(255,122,47,.9);color:#fff;font:700 12px/1 Inter;padding:6px 8px;border-radius:6px}
 #viewInfo{display:none}body.viewer #viewInfo{display:inline-flex}
 
 /* settings */
@@ -249,6 +249,7 @@ body.viewer .sig{display:none}
 .nfGrid select{min-width:0}.nfGrid .nfR{grid-column:1 / span 2;justify-self:end}
 .nfTx{flex-wrap:nowrap!important}.nfTx .acWrap{flex:1;min-width:0}
 .nfTags:empty{display:none}
+.nfBot{align-items:center}.nfBot .grow1{flex:1}
 .nfMk .btn.on{background:var(--view);border-color:var(--view);color:#fff}
 .tgSw{display:inline-flex;align-items:center;gap:2px}.tgCol{width:22px;height:20px;padding:0;border:0;background:none;cursor:pointer}
 .tgColX{border:0;background:none;color:var(--mute);cursor:pointer;font-size:10px;padding:0 2px}
@@ -257,6 +258,7 @@ body.viewer .sig{display:none}
 .noteList .nlTx{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .noteList .nlTags{display:inline-flex;gap:3px;flex:none}
 .noteList .nlX{flex:none;border:0;background:none;color:var(--mute);cursor:pointer;font-size:14px;padding:0 2px}.noteList .nlX:hover{color:var(--ink)}
+.noteList li.open .nlTx{white-space:normal;overflow-wrap:anywhere}
 .noteList .nl2{font-size:12px;color:var(--ink);display:flex;flex-direction:column;gap:3px;padding:2px 0 2px 2px}
 .noteList .nl2 .small{color:var(--mute)}
 .noteList li.sel{border-color:var(--ink)}

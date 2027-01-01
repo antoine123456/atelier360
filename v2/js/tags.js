@@ -38,7 +38,9 @@ export async function load() {
   if (saveT) await post(); else await pending;
   const j = await store.api('tags').catch(() => null);
   if (j?.ok) { T = j.tags || []; uses = j.uses || {}; try { localStorage.setItem(LS, JSON.stringify(T)); } catch {} }
-  if (seed()) save(); else emit('tags');
+  // v2.44: a Mac server older than 01/01 dropped the colours: give the starter tags theirs back
+  let fix = false; if (!T.some(t => t.color)) for (const [name, c] of STARTER) { const t = get(name); if (t) { t.color = c; fix = true; } }
+  if (seed() || fix) save(); else emit('tags');
 }
 let pending = null;
 const post = () => { clearTimeout(saveT); saveT = 0; return pending = store.api('tags', { tags: T }).catch(() => emit('status', 'Tags gardés dans ce navigateur (serveur du Mac absent)')); };

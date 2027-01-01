@@ -54,6 +54,8 @@ Then: the on-screen HOTAS buttons have their own box under the instruments (« O
 after a click-drag on a comment line the draft rectangle stays shown while the comment form is open; the tour says Rec does not play by itself.
 Dragging the left or right edge of a passage comment resizes it (↔ cursor); dragging its middle moves it.
 
+v2.44 (01/01): the comment form's ↗ / ◯ / ✕ N (drawings) buttons sit on the Delete / Cancel / Save row; an unfolded comment in the list shows its text once (the line wraps); an empty new comment is not saved; tag colours are kept on the Mac (tags.json `color`; an older server had dropped them).
+
 v2.43 (30/12): comments without a type menu — colour = first tag (starter set #cut #transition #instruction #slowmo #zoom #fall #jump
 #turn #person #keep, colour swatch per tag; #cut / #transition / #instruction set the kind the renders read). Click = select (tight dashed
 outline): ⌫ deletes, ← → move a frame (⇧ 1 s), ↑ ↓ change line, ⏎ / double click edits; drag across lines. Form: line menu first

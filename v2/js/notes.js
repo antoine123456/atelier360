@@ -23,18 +23,17 @@ export function noteJump(dir) {
   if (n) { seek(n.frame); select(n.id, true); emit('chip', `${(n.tags || []).map(t => '#' + t).join(' ')} ${desc(n.text)}`.trim().slice(0, 80) || '·'); }
   else emit('chip', dir > 0 ? 'Pas d’annotation après' : 'Pas d’annotation avant');
 }
-const tagHTML = txt => esc(txt).replace(tags.TAG_RX, (m, n) => tags.pill(n));
 export function render() {
   const f = frame(), L = sorted().filter(shown);
   $('noteFilter').hidden = !S.tagFilter;
   if (S.tagFilter) $('noteFilter').innerHTML = `Filtre ${tags.pill(S.tagFilter)} <span class="mutet">${L.length} / ${S.notes.length}</span> <button id="nfOff" class="btn sm" type="button">✕</button>`;
-  // v2.43, one line: [tags] description… ▸ ; ▸ unfolds the whole text, the frames and the line
+  // v2.43, one line: [tags] description… ▸ ; ▸ unfolds: the same line wraps to show all the text (v2.44: not written twice), then the frames and the line
   const h = L.length ? L.map(n => { const ln = S.lanes.find(l => l.id === laneOf(n)), open = unfold === n.id, c = tags.noteColor(n);
-    const cls = [editing?.id === n.id || (n.frame <= f && f <= (n.frame2 ?? n.frame)) ? 'cur' : '', S.noteSel === n.id ? 'sel' : '', c ? 'nc0' : ''].join(' ');
+    const cls = [editing?.id === n.id || (n.frame <= f && f <= (n.frame2 ?? n.frame)) ? 'cur' : '', S.noteSel === n.id ? 'sel' : '', c ? 'nc0' : '', open ? 'open' : ''].join(' ');
     return `<li data-id="${esc(n.id)}" class="${cls}"${c ? ` style="--nc:${c}"` : ''}><div class="nl1"><span class="nlTags">${(n.tags || []).map(tags.pill).join('')}</span>`
       + `<span class="nlTx" translate="no">${esc(desc(n.text)) || '<span class="mutet">—</span>'}</span>`
       + `<button class="nlX" type="button" aria-expanded="${open}" title="Détails">${open ? '▾' : '▸'}</button></div>`
-      + (open ? `<div class="nl2"><span translate="no">${tagHTML(n.text || '')}</span><span class="small">img ${n.frame}${n.frame2 != null ? ' → ' + n.frame2 : ''} · ${fmt(n.frame)} · ligne : <span translate="no">${esc(ln.name)}</span>${n.marks?.length ? ` · ${n.marks.length} dessin(s)` : ''}</span>`
+      + (open ? `<div class="nl2"><span class="small">img ${n.frame}${n.frame2 != null ? ' → ' + n.frame2 : ''} · ${fmt(n.frame)} · ligne : <span translate="no">${esc(ln.name)}</span>${n.marks?.length ? ` · ${n.marks.length} dessin(s)` : ''}</span>`
       + `<span><button class="btn sm nlE" type="button">Modifier</button></span></div>` : '') + '</li>'; }).join('')
     : `<li class="empty">${S.tagFilter ? 'Aucun commentaire avec ce tag.' : 'Aucune annotation. « + Annoter ici », N, ou double clic sur une ligne de la timeline.'}</li>`;
   if ($('noteList').innerHTML !== h) $('noteList').innerHTML = h;
@@ -91,7 +90,7 @@ export function moveSelected(df, dl) { // ← → frames, ↑ ↓ lines
 export const markTool = () => tool;
 function setTool(t) { tool = t; $('nfArrow').classList.toggle('on', t === 'arrow'); $('nfCircle').classList.toggle('on', t === 'circle'); document.body.classList.toggle('marking', !!t);
   if (t) emit('chip', t === 'arrow' ? 'Flèche : glissez sur la vue, de la base vers la pointe' : 'Cercle : glissez sur la vue, du centre vers le bord'); }
-function marksInfo() { const k = editing?.marks?.length || 0; $('nfMkN').textContent = k ? `${k} dessin(s)` : ''; $('nfMkX').hidden = !k; }
+function marksInfo() { const k = editing?.marks?.length || 0; $('nfMkX').textContent = `✕ ${k}`; $('nfMkX').hidden = !k; } // v2.44: « ✕ 2 » = clear the 2 drawings
 export const markStart = a => { if (!tool || !editing) return false; markDraft = { type: tool, a: [a.hdg, a.pitch], b: [a.hdg, a.pitch] }; emit('marks'); return true; };
 export const markMove = a => { if (!markDraft) return; markDraft.b = [a.hdg, a.pitch]; emit('marks'); };
 export function markEnd() {
@@ -150,6 +149,7 @@ export function init() {
   });
   $('noteForm').onsubmit = e => {
     e.preventDefault(); if (!editing) return;
+    if (!$('nfText').value.trim() && !editing.marks?.length && draft()) { close(); return emit('chip', 'Commentaire vide : rien enregistré'); } // v2.44
     const a = Math.max(0, Math.min(S.N - 1, +$('nfF').value || 0)), b = Math.max(0, Math.min(S.N - 1, +$('nfF2').value || a));
     const text = $('nfText').value.trim(), tg = tags.parse(text), lane = $('nfLane').value;
     const n = { ...editing, kind: tags.kindOfTags(tg), frame: $('nfRange').checked ? Math.min(a, b) : a, text, lane: lane && lane !== '__new' ? lane : laneOf(editing), tags: tg };

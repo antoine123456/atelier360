@@ -605,6 +605,7 @@ Détails	Details
 img {} → {} · {} · ligne :	fr. {} → {} · {} · line:
 img {} · {} · ligne :	fr. {} · {} · line:
 Commentaire supprimé	Comment deleted
+Commentaire vide : rien enregistré	Empty comment: nothing saved
 Commentaire enregistré à {}	Comment saved at {}
 Commentaire enregistré à {} · {}	Comment saved at {} · {}
 Couleur du tag	Tag colour

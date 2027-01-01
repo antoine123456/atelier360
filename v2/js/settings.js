@@ -117,7 +117,7 @@ export function build() {
   const NP = npMapping();
   $('setNpFig').innerHTML = numpadSVG(NP);
   $('setNp').innerHTML = Object.entries(NP_KEYS).map(([code, k]) => `<div class="srow" data-np="${code}"><span class="k">${esc(k)}</span><select aria-label="Action de la touche ${esc(k)}">${opts(ACT_NP, NP[code] ?? '')}</select></div>`).join('');
-  for (const r of document.querySelectorAll('#settings .srow')) {
+  for (const r of document.querySelectorAll('#settings .srow[data-id], #settings .srow[data-np]')) { // v2.44: not the keyboard rows (no menu: it threw and cut build() short)
     const s = r.querySelector('select'), c = r.querySelector('input[type=checkbox]');
     s.onchange = () => { r.dataset.np ? setNp(r.dataset.np, s.value) : setMapping(r.dataset.id, { act: s.value }); build(); };
     if (c) c.onchange = () => { setMapping(r.dataset.id, { inv: c.checked }); build(); };

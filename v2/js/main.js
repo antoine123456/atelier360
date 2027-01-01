@@ -75,10 +75,11 @@ function hud(now) {
 // ---------- mouse on the view: drag turns it, wheel zooms, double click = projection ----------
 { const c = $('fv'); let dr = null;
   // v2.43: with ↗ / ◯ on in the comment form, a drag on the view draws on the 360 (a direction on the sphere for each end)
+  const cap = e => { try { c.setPointerCapture(e.pointerId); } catch {} }; // v2.44: refused while the mouse drives the view (pointer lock)
   const aimAt = e => { const r = c.getBoundingClientRect(), x = 2 * (e.clientX - r.left) / r.width - 1, y = (r.height / 2 - (e.clientY - r.top)) * 2 / r.width; return view.viewToAim(x, y); };
   let mk = false;
-  c.addEventListener('pointerdown', e => { if (notes.markTool()) { mk = notes.markStart(aimAt(e)); if (mk) { c.setPointerCapture(e.pointerId); return; } }
-    dr = [e.clientX, e.clientY]; c.setPointerCapture(e.pointerId); c.style.cursor = 'grabbing'; });
+  c.addEventListener('pointerdown', e => { if (notes.markTool()) { mk = notes.markStart(aimAt(e)); if (mk) { cap(e); return; } }
+    dr = [e.clientX, e.clientY]; cap(e); c.style.cursor = 'grabbing'; });
   c.addEventListener('pointermove', e => { if (mk) { notes.markMove(aimAt(e)); return; } if (!dr) return; const k = S.fvs.fov / c.getBoundingClientRect().width; nudge(-(e.clientX - dr[0]) * k, (e.clientY - dr[1]) * k); dr = [e.clientX, e.clientY]; });
   const up = () => { if (mk) { mk = false; notes.markEnd(); } dr = null; c.style.cursor = ''; }; c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
   // v2.42: two-finger scroll and pinch zoom (a trackpad pinch = wheel + ctrlKey, small deltas: ×4); page zoom blocked;
