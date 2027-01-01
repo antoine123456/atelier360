@@ -70,7 +70,7 @@ body.noinst #instBox{display:none}
 .tai{display:grid;grid-template-columns:10px auto auto 1fr;align-items:center;gap:7px;padding:5px 7px;border-radius:5px;cursor:pointer;font-size:12px}
 .tai.on,.tai:hover{background:var(--soft)}.tai i{width:8px;height:8px;border-radius:50%}
 .tai .tac{font:600 9px/1 Inter;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}.tai .tad{color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.nfTags{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.nfTags{display:flex;flex-wrap:nowrap;gap:4px;align-items:center;overflow-x:auto;scrollbar-width:thin;padding-bottom:2px}.nfTags .tagP{flex:none}
 .tagP{display:inline-flex;align-items:center;gap:4px;font:500 11px/1 'JetBrains Mono',monospace;padding:3px 6px;border-radius:10px;border:1px solid color-mix(in srgb,var(--tc) 55%,transparent);color:var(--ink);background:color-mix(in srgb,var(--tc) 14%,transparent);cursor:pointer;white-space:nowrap}
 .tagP::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--tc)}
 .tagP.on{background:var(--tc);color:#fff;border-color:var(--tc)}.tagP.on::before{background:#fff}
@@ -108,8 +108,8 @@ body.noinst #instBox{display:none}
 .tlLabs .lane button:hover{color:var(--ink);border-color:var(--mute)}.tlLabs .lane .lx{opacity:0}.tlLabs .lane:hover .lx{opacity:1}
 .tlLabs .lnIn{width:100%;font:600 10px Inter;padding:1px 4px;letter-spacing:.08em;text-transform:uppercase}
 #tlc{flex:1;height:100%;cursor:pointer;touch-action:none}
-.selBar{position:absolute;right:14px;top:4px;display:flex;gap:6px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:3px 6px;font-size:12px}
-.status{height:24px;flex:none;display:flex;align-items:center;padding:0 14px;font-size:11px;color:var(--mute);background:var(--panel);border-top:1px solid var(--line);white-space:nowrap;overflow:hidden}
+.selBar{display:flex;flex-direction:column;gap:6px;background:var(--soft);border:1px solid var(--trv);border-radius:8px;padding:7px 8px;font-size:12px}
+.status{height:26px;flex:none;display:flex;align-items:center;gap:10px;padding:0 120px 0 10px;font-size:11px;color:var(--mute);background:var(--panel);border-top:1px solid var(--line);white-space:nowrap;overflow:hidden}
 
 /* two screens: this window keeps the tools, the video is in the other one */
 body.dual #stage{display:none}
@@ -147,8 +147,8 @@ body.dual .pad.np{grid-column:3}
 #setNpFig .np-k[data-np]:not([data-np=""]){cursor:pointer}
 
 /* the video window (?ecran=vue) */
-body.viewer #top,body.viewer #side,body.viewer #tl,body.viewer .status{display:none}
-body.viewer .chips.tl::before{content:'v2.45';background:rgba(255,122,47,.9);color:#fff;font:700 12px/1 Inter;padding:6px 8px;border-radius:6px}
+body.viewer #tools,body.viewer #side,body.viewer #tl,body.viewer .status{display:none}
+body.viewer .chips.tl::before{content:'v2.46';background:rgba(255,122,47,.9);color:#fff;font:700 12px/1 Inter;padding:6px 8px;border-radius:6px}
 #viewInfo{display:none}body.viewer #viewInfo{display:inline-flex}
 
 /* settings */
@@ -209,9 +209,9 @@ body.mouseLook #fv{cursor:none}
 #chHat{cursor:pointer;pointer-events:auto}
 
 /* v2.30: signature, bottom right — v2.34: « Cloda », the C = the C + star monogram — v2.32: wide geometric caps + a C-and-star monogram (the user's reference: a monogram poster) */
-.sig{position:fixed;right:14px;bottom:3px;z-index:50;pointer-events:none;display:flex;align-items:center;gap:0;color:#262626}
+.sig{position:fixed;right:14px;bottom:4px;z-index:50;pointer-events:none;display:flex;align-items:center;gap:0;color:var(--ink);opacity:.85}
 .sig svg{display:block;margin-right:1px}
-.sig b{font:400 13px/1 Michroma,'Avenir Next',sans-serif;letter-spacing:.08em}
+.sig b{font:400 14px/1 Michroma,'Avenir Next',sans-serif;letter-spacing:.08em}
 body.viewer .sig{display:none}
 .clTagBar{display:flex;flex-wrap:wrap;gap:5px;align-items:center}.clTagBar .tagP small{opacity:.7;font-size:10px}
 .clTags{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.clTags .tagP.ct{font-weight:600}
@@ -263,7 +263,7 @@ body.viewer .sig{display:none}
 .noteList .nl2 .small{color:var(--mute)}
 .noteList li.sel{border-color:var(--ink)}
 .noteList li.nc0{border-left:3px solid var(--nc,transparent)}
-.selEd{position:absolute;right:14px;bottom:calc(100% + 4px);z-index:5;display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 8px;font-size:12px;max-width:calc(100% - 180px)}
+.selEd{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:7px 8px;font-size:12px}.selEd .lab{width:100%}
 .selEd[hidden]{display:none}.selEd input[type=number]{width:60px}
 body.marking #fv{cursor:crosshair}
 /* v2.44: Time / Motion rows hidden, the toggle on the Recording label */
@@ -273,3 +273,79 @@ body.marking #fv{cursor:crosshair}
 .tlLabs .tmT:hover{opacity:1;color:var(--ink)}
 .rvBox{display:flex;flex-direction:column;gap:4px;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:8px;font-size:12px}
 .rvBox .rvR{display:flex;align-items:center;gap:6px}.rvBox .rvR span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* v2.46 (the user's visual-ideas board): no top bar — tools on the view, clickable HUD chips, foldable left panel */
+.tools{position:fixed;right:12px;top:10px;z-index:8;display:flex;gap:4px}
+.tbtn{width:30px;height:28px;border-radius:6px;border:1px solid rgba(255,255,255,.14);background:rgba(12,15,20,.62);color:#e9edf3;font:600 14px/1 Inter,sans-serif;cursor:pointer;display:grid;place-items:center;padding:0}
+.tbtn:hover{background:rgba(12,15,20,.85);border-color:rgba(255,255,255,.4)}.tbtn.on{background:var(--acc);border-color:var(--acc);color:#fff}
+body.dual .tools{top:3px}
+.chips.tl{flex-direction:column;align-items:flex-start}
+.chRow{display:flex;gap:6px}
+.chips.tr{top:46px;flex-direction:column;align-items:flex-end}
+.chips.tc{left:50%;top:12px;transform:translateX(-50%);flex-direction:column;align-items:center;max-width:min(70%,760px)}
+.chip.cb{pointer-events:auto;cursor:pointer;border:1px solid transparent}
+.chip.cb:hover{border-color:rgba(255,255,255,.45)}
+.chip.eng{background:rgba(61,155,255,.88);color:#fff}
+.chip.eng.g{background:rgba(31,150,82,.9)}.chip.eng.o{background:rgba(255,122,47,.9)}
+.chip.eng .dia{border-color:#fff}
+#chSens{opacity:1}#chSens.on{box-shadow:none}
+.chip .dotV{width:10px;height:10px;border-width:2px}
+.chip .libreIc{border-color:#e9edf3}.chip .libreIc.ressort{border-color:#fff}
+.noteBan{display:flex;gap:8px;align-items:center;background:rgba(12,15,20,.72);color:#e9edf3;border-radius:7px;padding:7px 11px;font:500 13px/1.3 Inter,sans-serif;border-left:3px solid var(--nc,#8d98a8);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.noteBan .tagP{color:#fff;flex:none}.noteBan .nbTx{overflow:hidden;text-overflow:ellipsis}
+.noteBan.roll{animation:unroll .5s ease-out}
+@keyframes unroll{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+@media (prefers-reduced-motion:reduce){.noteBan.roll{animation:none}}
+.chips.tc .rec{pointer-events:none}
+.status .stBrand{display:flex;align-items:center;gap:6px;color:var(--ink);flex:none}.status .brand{font-size:12px}.status .ver{font-size:11px;padding:3px 6px}
+.status .stT{overflow:hidden;text-overflow:ellipsis}
+/* folds */
+.fold{display:flex;flex-direction:column;gap:8px}
+.fold+.fold,.pads+.fold{border-top:1px solid var(--line);padding-top:10px}
+.foldH{display:flex;align-items:center;gap:6px;min-width:0}
+.foldT{flex:1;min-width:0;display:flex;align-items:center;gap:7px;background:none;border:0;padding:2px 0;color:inherit;cursor:pointer;font:inherit;text-align:left}
+.foldT .chev{color:var(--mute);font-size:13px;width:10px;flex:none}.foldT:hover .chev{color:var(--ink)}
+.foldA{display:flex;gap:5px;flex:none}
+.foldN{font-variant-numeric:tabular-nums}
+.fold.shut>.foldB,.fold.shut>.vbtn{display:none!important}
+.clipN{font:600 13px/1.2 Inter;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+#clipO{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:none;max-width:40%}
+.sClQ{width:100%}
+.inst.foldB{margin-top:0}
+/* recordings */
+.runList{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.runList li{display:flex;align-items:center;gap:8px;background:var(--soft);border:1px solid transparent;border-radius:6px;padding:5px 8px;cursor:pointer;font-size:12px}
+.runList li:hover,.runList li.cur{border-color:var(--line)}.runList li.sel{border-color:var(--trv)}
+.runList li i{width:8px;height:8px;border-radius:2px;background:var(--up);flex:none}
+.runList li .rT{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.runList li .rD{color:var(--mute);font-variant-numeric:tabular-nums}
+.runList .empty{cursor:default;color:var(--mute)}
+#recB.live{background:var(--trv);border-color:var(--trv);color:#fff}
+/* engaged on-screen HOTAS buttons */
+#vbtn button.eng{border-color:var(--view);box-shadow:inset 0 0 0 1px var(--view);background:color-mix(in srgb,var(--view) 14%,var(--bg))}
+#vbtn button.eng b{color:var(--view)}
+/* clip cards v2.46 */
+.clCard{grid-template-columns:112px minmax(0,1fr)}
+.clTh{width:112px;height:63px}
+.clHd{display:flex;align-items:baseline;gap:6px;min-width:0}.clHd .clId{font:600 12px 'JetBrains Mono',monospace;color:var(--mute);flex:none}
+.clName{flex:1;min-width:0;width:100%}
+.clOrig{font-size:11px;white-space:normal;overflow-wrap:anywhere;text-overflow:clip}.clOrig b{color:var(--ink);font-weight:600;margin-right:3px}
+.clTags{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;padding-bottom:2px}.clTags .tagP,.clTags .acWrap{flex:none}
+.clAct{flex-direction:row;align-items:center;gap:6px;grid-column:1 / -1;justify-content:flex-end}
+.clAB .btn{padding:4px 9px;font-weight:700}
+.clCard[draggable=true]{cursor:grab}
+.clJoin{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:6px;background:var(--soft);border:1px dashed var(--acc);border-radius:8px;padding:6px 8px;font-size:12px}
+.clJoin .cjH{grid-column:1 / -1;display:flex;align-items:center;gap:6px}.clJoin .slot{min-width:0;border:1px solid var(--line);border-radius:6px;padding:5px 7px;background:var(--panel);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.clJoin .slot.on{border-color:var(--acc)}.clJoin .slot.over{border-color:var(--view);background:color-mix(in srgb,var(--view) 15%,var(--panel))}
+.clJoin .slot b{color:var(--acc);margin-right:4px}
+.clList.side{grid-template-columns:1fr;overflow:visible}
+.clList.side .clCard{padding:6px;gap:8px}
+#langB .btn{padding:6px 9px}
+/* v2.46 two screens: the menus in the left column, the HOTAS and numpad drawings beside */
+body.dual #side{grid-template-rows:auto auto auto minmax(0,1fr);overflow:hidden}
+body.dual #fClips{grid-column:1;grid-row:1;max-height:40vh;overflow:auto}
+body.dual #instBox{grid-column:1;grid-row:2}
+body.dual #fRec{grid-column:1;grid-row:3;max-height:30vh;overflow:auto}
+body.dual .notesBox,body.dual.noinst .notesBox{grid-column:1;grid-row:4;overflow:auto}
+body.dual .pad{grid-row:1 / -1}
+body.dual .fold{border-top:0;padding-top:0}

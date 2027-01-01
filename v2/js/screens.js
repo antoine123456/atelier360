@@ -62,9 +62,11 @@ export function tick(now) {
   const a = aimNow(), d = cible(), r = v => Math.round(v * 100) / 100;
   const m = { k: 'state', eid: EID, clip: S.CLIP, replay: !!S.replay, t: Math.round(vid.currentTime * 1000) / 1000, play: !vid.paused, at: vid.paused ? 0 : Date.now(), rate: vid.playbackRate, fvs: { ...S.fvs },
     aim: a && { hdg: r(a.hdg), pitch: r(a.pitch) }, dia: d && { hdg: r(d.hdg), pitch: r(d.pitch) }, ski: S.skiLines, trk: S.trk,
-    chips: ['chTc', 'chMode', 'chTrkT', 'chHat', 'chSens', 'chThr', 'chView', 'chRecV', 'toast'].map(id => { const e = $(id); return [e.textContent, e.hidden, e.style.opacity]; }) };
+    chips: CHIPS.map(id => { const e = $(id); return [e.textContent, e.hidden, e.style.opacity, e.className]; }) };
   const s = JSON.stringify(m); if (s !== lastMsg) { lastMsg = s; bc.postMessage(m); }
 }
+// v2.46: the chips mirrored in the video window (the former top bar included); textContent of a chip with an icon = its text span
+const CHIPS = ['chTc', 'chMode', 'chTrkT', 'chSens', 'chThr', 'chView', 'chRecV', 'toast', 'chAimT', 'chProj', 'chLibreT'];
 function follows() { // the video window in RELECTURE: the view of the recording on its own image
   const v = S.G.length ? solveAt(shownFrame()) : null; if (v) fvSet(v); return !!v;
 }
@@ -101,7 +103,7 @@ function apply(m) {
   if (!S.D) return;
   if (m.clip !== S.CLIP) return; // a new init follows
   S.replay = m.replay; if (!(m.replay && follows())) fvSet(m.fvs); S.remoteAim = m.aim; S.remoteDia = m.dia; S.skiLines = m.ski; S.trk = m.trk;
-  ['chTc', 'chMode', 'chTrkT', 'chHat', 'chSens', 'chThr', 'chView', 'chRecV', 'toast'].forEach((id, i) => { const e = $(id), [t, h, o] = m.chips[i]; e.textContent = t; e.hidden = h; e.style.opacity = o; });
+  CHIPS.forEach((id, i) => { const e = $(id), [t, h, o, c] = m.chips[i]; e.textContent = t; e.hidden = h; e.style.opacity = o; if (c != null) e.className = c; });
   if (!m.play && vid.playbackRate !== m.rate) vid.playbackRate = m.rate;
   if (m.play) { // follow the editor's clock by the rate (no seek, so no jump), a seek only when far off
     if (vid.paused) vid.play().catch(() => {});

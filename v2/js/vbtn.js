@@ -3,6 +3,8 @@
 // et boutons »). v2.42: its own box under the instruments (« Boutons du HOTAS à l’écran » ▸ / ▾), closed by default (atelier360v2:vbtnOpen).
 // A button held on screen = that HOTAS button held (controls.vpad): same actions, same long presses, same repeats.
 import { S, on } from './state.js';
+import { playing } from './video.js';
+import { projName } from './view.js';
 import { $, esc } from './util.js';
 import { NAME, HAT, mapping, vpad, realPad, setHat, KB, KBN, KBTN, npMapping, NP_KEYS, keyMap, keyName } from './controls.js';
 import { short } from './settings.js';
@@ -51,6 +53,12 @@ function apply() {
   $('vbtnT').setAttribute('aria-expanded', want); $('vbtnT').querySelector('.chev').textContent = want ? '▾' : '▸';
   if (want) relabel();
 }
+// v2.46: a button whose function is engaged stays lit (spring view, tracking, Aim on / opposite the Target, projection, play, Rec…)
+const ENG = { libre: () => !S.libre, trk: () => !!S.trk, trkPrev: () => !!S.trk, aimLink: () => S.aimLink === 'same', aimOpp: () => S.aimLink === 'opp',
+  projCycle: () => projName() !== 'flat', play: () => playing(), rec: () => !!S.rec, recKeep: () => !!(S.recAsk || S.replay), replay: () => !!S.replay, runPlay: () => !!S.replay,
+  skiLines: () => !!S.skiLines, hatMode: () => S.hat !== 'frame' }; // 2: lit while the arrows do something else than step frames
+function engaged() { if (!shown) return; for (const b of $('vbtn').querySelectorAll('button[data-v]')) { const a = act(b.dataset.v), f = ENG[a] || (a.startsWith('proj:') ? () => projName() === a.slice(5) : a.startsWith('trk:') ? () => (S.trk || '') === a.slice(4) : null);
+  b.classList.toggle('eng', !!(f && f())); } }
 const release = id => { if (vpad.on[id]) { vpad.on[id] = false; $('vbtn').querySelector(`[data-v="${id}"]`)?.classList.remove('down'); } };
 export function init() {
   render();
@@ -62,7 +70,7 @@ export function init() {
   box.addEventListener('contextmenu', e => e.preventDefault());
   $('vbtnT').onclick = () => { try { localStorage.setItem(LSO, isOpen() ? '0' : '1'); } catch {} apply(); };
   on('mapping', () => { render(); shown = null; apply(); });
-  let hat = S.hat; setInterval(() => { apply(); if (S.hat !== hat) { hat = S.hat; relabel(); } }, 500);
+  let hat = S.hat; setInterval(() => { apply(); if (S.hat !== hat) { hat = S.hat; relabel(); } engaged(); }, 300);
   addEventListener('blur', () => Object.keys(vpad.on).forEach(release));
   apply();
 }

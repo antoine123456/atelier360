@@ -9,46 +9,59 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header id="top">
-  <strong class="brand">Atelier 360</strong>
-  <span id="ver" class="ver">v2.45</span>
-  <button id="clipB" class="clipB" type="button" title="Les clips : ouvrir, renommer (C)"><span id="clip"></span><span id="clipO" class="mutet small"></span><span class="mutet">▾</span></button>
-  <span class="sep"></span>
-  <span class="tb"><span class="dotV" aria-hidden="true"></span><span id="tbAim">Viseur : au centre</span></span>
-  <span class="mutet">·</span><span id="tbProj" class="tb">Normale 80°</span>
-  <span class="mutet">·</span><span class="tb"><span id="tbLibreIc" class="libreIc" aria-hidden="true"></span><span id="tbLibre">Vue libre</span></span>
-  <span class="grow"></span>
-  <span id="rec" class="rec" hidden></span>
-  <button id="instB" class="btn on" type="button" aria-pressed="true">Instruments</button>
-  <button id="dualB" class="btn" type="button" title="Ouvrir la vidéo dans une fenêtre à part (autre écran)">2 écrans</button>
-  <button id="tagsB" class="btn" type="button" title="Les tags des commentaires (T)">Tags</button>
-  <button id="setB" class="btn" type="button">Réglages</button>
-  <button id="guideB" class="btn" type="button" title="Visite guidée de l’éditeur">? Guide</button>
-  <span id="langB" class="seg" role="group" aria-label="Langue"><button class="btn" data-l="en" type="button">EN</button><button class="btn" data-l="fr" type="button">FR</button></span>
-  <button id="bugB" class="btn" type="button" title="Noter un bug dans le journal (touche B) : l’instant, l’état de l’éditeur et des manettes. Maj + clic : télécharger le journal">🐞</button>
-</header>
+<div id="tools" class="tools" role="toolbar" aria-label="Outils">
+  <button id="dualB" class="tbtn" type="button" title="Ouvrir la vidéo dans une fenêtre à part (autre écran)">⧉</button>
+  <button id="tagsB" class="tbtn" type="button" title="Les tags des commentaires (T)">#</button>
+  <button id="setB" class="tbtn" type="button" title="Réglages : manettes, clavier, langue">⚙</button>
+  <button id="themeB" class="tbtn" type="button" title="Clair / sombre">◐</button>
+  <button id="guideB" class="tbtn" type="button" title="Visite guidée de l’éditeur">?</button>
+  <button id="bugB" class="tbtn" type="button" title="Signaler un bug : note l’instant et l’état de l’éditeur et des manettes dans le journal, pour Claude (touche B) · Maj + clic : télécharger le journal">🐞</button>
+</div>
 <div id="state" class="state" aria-live="polite"></div>
 <main id="main">
   <aside id="side">
-    <div id="instBox">
-      <div class="row between"><span class="lab">Instruments</span><button id="instHide" class="btn sm" type="button">Masquer</button></div>
-      <div class="inst">
+    <section id="fClips" class="fold" data-fold="clips">
+      <div class="foldH"><button class="foldT" type="button" aria-expanded="false" title="Les clips : ouvrir, renommer, tagger, raccorder (C : tous les clips)"><span class="chev" aria-hidden="true">▸</span><span class="lab">Clip</span><span id="clip" class="clipN"></span><span id="clipO" class="mutet small mono"></span></button><span class="foldA"><button id="clipB" class="btn sm" type="button" title="Tous les clips, triés et filtrés par tag (C)">Tous…</button></span></div>
+      <div class="foldB">
+        <input id="sClQ" class="sClQ" placeholder="Chercher (nom, original, tag)" autocomplete="off" spellcheck="false" aria-label="Chercher un clip">
+        <div class="clJoin" hidden></div><div class="clJoinMsg small kbMsg"></div>
+        <div id="sClList" class="clList side"></div>
+      </div>
+    </section>
+    <section id="instBox" class="fold" data-fold="inst">
+      <div class="foldH"><button class="foldT" type="button" aria-expanded="true"><span class="chev" aria-hidden="true">▾</span><span class="lab">Instruments</span></button></div>
+      <div class="foldB inst">
         <figure><canvas id="g1"></canvas><figcaption><span class="lab">Horizon</span><span id="p1"></span></figcaption></figure>
         <figure><canvas id="g2"></canvas><figcaption><span class="lab">Cap</span><span id="p2"></span></figcaption></figure>
         <figure><canvas id="g3"></canvas><figcaption><span class="lab">Caméra</span><span id="p3"></span></figcaption></figure>
         <figure><canvas id="g4"></canvas><figcaption><span class="lab">Forces G</span><span id="p4"></span></figcaption></figure>
       </div>
-    </div>
-    <div id="vbtnBox" class="vbtnBox">
-      <button id="vbtnT" class="vbT" type="button" aria-expanded="false" aria-controls="vbtn" title="Les boutons du HOTAS à l’écran (sans la manette)"><span class="lab">Boutons du HOTAS à l’écran</span><span class="chev" aria-hidden="true">▸</span></button>
+    </section>
+    <section id="vbtnBox" class="fold vbtnBox">
+      <div class="foldH"><button id="vbtnT" class="foldT" type="button" aria-expanded="false" aria-controls="vbtn" title="Les boutons du HOTAS à l’écran (sans la manette) · surlignés quand leur fonction est engagée"><span class="chev" aria-hidden="true">▸</span><span class="lab">Boutons du HOTAS à l’écran</span></button></div>
       <div id="vbtn" class="vbtn" hidden></div>
-    </div>
+    </section>
     <div id="pads" class="pads">
       <div class="pad"><span class="lab">HOTAS · boutons attribués</span><div id="hotasFig" class="hotasFig"></div></div>
       <div class="pad np"><span class="lab">Pavé numérique</span><div id="npFig" class="npFig"></div><div id="kbHelp" class="mutet small"></div></div>
     </div>
-    <div class="notesBox">
-      <div class="row between"><span class="lab">Commentaires</span><span class="row"><button id="rvB" class="btn sm" type="button" title="Reprendre vos commentaires de la revue (review.py) sur les rendus de ce clip">⤓ Revue</button><button id="noteAdd" class="btn sm" type="button">+ Annoter ici</button></span></div>
+    <section id="fRec" class="fold" data-fold="rec">
+      <div class="foldH"><button class="foldT" type="button" aria-expanded="true"><span class="chev" aria-hidden="true">▾</span><span class="lab">Enregistrements</span><span id="runN" class="foldN small mutet"></span></button><span class="foldA"><button id="recB" class="btn sm" type="button" title="Lancer / arrêter l’enregistrement (= Rec du HOTAS)">● Enregistrer</button></span></div>
+      <div class="foldB">
+        <ul id="runList" class="runList"></ul>
+        <div id="selBar" class="selBar" hidden><span id="selTxt" class="small"></span><span class="row"><button id="selPlay" class="btn sm" type="button">▶ Relire</button><button id="selNote" class="btn sm" type="button" title="Un commentaire sur ce passage enregistré">Commenter…</button><button id="selDel" class="btn sm" type="button">Supprimer…</button><button id="selClose" class="btn sm" type="button" aria-label="Désélectionner">✕</button></span></div>
+        <div id="selEd" class="selEd" hidden>
+          <span class="lab">Tout le passage · appliqué tout de suite</span>
+          <label class="small">champ <input id="seFov" type="number" min="20" max="330" step="1" value="80" aria-label="Champ en degrés">°</label>
+          <select id="seProj" aria-label="Projection"><option value="">projection…</option><option value="flat">Normale</option><option value="fish">Fisheye</option><option value="planet">Petite planète</option><option value="tunnel">Tunnel</option></select>
+          <select id="seTrk" aria-label="Suivi"></select>
+        </div>
+      </div>
+    </section>
+    <section class="fold notesBox" data-fold="notes">
+      <div class="foldH"><button class="foldT" type="button" aria-expanded="true"><span class="chev" aria-hidden="true">▾</span><span class="lab">Commentaires</span><span id="noteN" class="foldN small mutet"></span></button><span class="foldA"><button id="rvB" class="btn sm" type="button" title="Reprendre vos commentaires de la revue (review.py) sur les rendus de ce clip">⤓ Revue</button><button id="noteAdd" class="btn sm" type="button">+ Annoter ici</button></span></div>
+      <div class="foldB">
+
       <div id="rvBox" class="rvBox" hidden></div>
       <div id="noteFilter" class="noteFilter small" hidden></div>
       <form id="noteForm" class="noteForm" hidden>
@@ -61,14 +74,17 @@
         <div class="row nfMk nfBot"><button id="nfArrow" class="btn sm" type="button" title="Dessiner une flèche sur la vue (glisser), attachée à ce commentaire">↗</button><button id="nfCircle" class="btn sm" type="button" title="Dessiner un cercle sur la vue (glisser d’un bord au bord opposé) · clic sur un dessin : le choisir (⌫ efface, glisser le déplace ou le modifie)">◯</button><button id="nfMkX" class="btn sm" type="button" title="Effacer les dessins de ce commentaire" hidden>✕</button><span class="grow1"></span><button id="nfDel" class="btn sm" type="button" hidden>Supprimer</button><button id="nfCancel" class="btn sm" type="button">Annuler</button><button class="btn sm pri" type="submit">Enregistrer</button></div>
       </form>
       <ul id="noteList" class="noteList"></ul>
-    </div>
+      </div>
+    </section>
   </aside>
   <section id="stage" aria-label="Vue d’édition">
     <canvas id="fv"></canvas><canvas id="fvo" aria-hidden="true"></canvas><div class="cross" aria-hidden="true"></div>
-    <div class="chips tl"><span id="chTc" class="chip mono">img 0 · 00:00,00</span><span id="chMode" class="chip" title="Lecture simple : la vue suit le manche · Relecture : la vue joue exactement l’enregistrement">⏸ Pause</span></div>
-    <div class="chips tr"><span id="chRecV" class="chip recChip" hidden></span><span id="chTrk" class="chip"><span class="dia" aria-hidden="true"></span><span id="chTrkT">Suivi : libre</span></span></div>
-    <div class="chips bl"><span id="chHat" class="chip">Flèches : image</span><span id="chSens" class="chip mono" title="Sensibilité des axes : 2 jusqu’à « Flèches : sensibilité », puis ↑ ↓ manche, → ← zoom">sens. manche ×1 · zoom ×1</span><span id="chView" class="chip" hidden></span></div>
-    <div class="chips br"><span id="chThr" class="chip mono">gaz ■ arrêt</span></div>
+    <div class="chips tl"><span id="chTc" class="chip mono">img 0 · 00:00,00</span>
+      <span class="chRow"><button id="chAim" class="chip cb" type="button" title="Le ⚫ Viseur · clic : sur la ◆ Cible (= 7) ; encore : Viseur libre"><span class="dotV" aria-hidden="true"></span><span id="chAimT">Viseur : au centre</span></button><button id="chProj" class="chip cb" type="button" title="Projection et champ · clic : projection suivante (= 5, double clic sur la vue)">Normale 80°</button><button id="chLibre" class="chip cb" type="button" title="Vue libre ↔ vue ressort (= 3)"><span id="chLibreIc" class="libreIc" aria-hidden="true"></span><span id="chLibreT">Vue libre</span></button></span></div>
+    <div class="chips tc"><span id="rec" class="rec" hidden></span><div id="noteBan" class="noteBan" hidden></div></div>
+    <div class="chips tr"><span id="chRecV" class="chip recChip" hidden></span><button id="chTrk" class="chip cb" type="button" title="Le suivi 🎯 · clic : suivi suivant (= 6) · clic droit : aucun"><span class="dia" aria-hidden="true"></span><span id="chTrkT">Suivi : libre</span></button><button id="chView" class="chip cb" type="button" title="clic : Viseur libre" hidden></button></div>
+    <div class="chips bl"><button id="chSens" class="chip cb mono" type="button" title="Sensibilité des axes · clic : les flèches la règlent (↑ ↓ manche, → ← zoom) ; encore : les flèches reviennent à l’image">sens. manche ×1 · zoom ×1</button></div>
+    <div class="chips br"><span id="chThr" class="chip mono" hidden></span><button id="chMode" class="chip cb" type="button" title="Lecture / pause (Espace) · Lecture simple : la vue suit le manche · Relecture : la vue joue exactement l’enregistrement">⏸ Pause</button></div>
     <div id="toast" class="chip toast" hidden></div>
     <div id="hint" class="hint" hidden></div>
   </section>
@@ -76,19 +92,11 @@
 <footer id="tl">
   <div id="tlLabs" class="tlLabs"><span class="lab">Temps</span><span class="lab">Mouvement</span><span class="lab">Enregistrement</span><span class="lab">Commentaires</span></div>
   <canvas id="tlc" aria-label="Timeline : cliquer pour aller à une image, sur la bande verte pour sélectionner un passage enregistré"></canvas>
-  <div id="selBar" class="selBar" hidden><span id="selTxt"></span><button id="selPlay" class="btn sm" type="button">Relire</button><button id="selNote" class="btn sm" type="button" title="Un commentaire sur ce passage enregistré">Commenter…</button><button id="selEdit" class="btn sm" type="button" title="Champ, projection ou suivi pour tout le passage" aria-expanded="false">Modifier ▸</button><button id="selDel" class="btn sm" type="button">Supprimer ce passage…</button><button id="selClose" class="btn sm" type="button" aria-label="Désélectionner">✕</button></div>
-  <div id="selEd" class="selEd" hidden>
-    <span class="lab">Tout le passage</span>
-    <label class="small">champ <input id="seFov" type="number" min="20" max="330" step="1" value="80" aria-label="Champ en degrés">°</label><button id="seFovB" class="btn sm" type="button">Appliquer</button>
-    <select id="seProj" aria-label="Projection"><option value="flat">Normale</option><option value="fish">Fisheye</option><option value="planet">Petite planète</option><option value="tunnel">Tunnel</option></select><button id="seProjB" class="btn sm" type="button">Appliquer</button>
-    <select id="seTrk" aria-label="Suivi"></select><button id="seTrkB" class="btn sm" type="button">Appliquer</button>
-    <span class="small mutet">chaque réglage ne change que lui</span>
-  </div>
 </footer>
-<div id="status" class="status"></div>
+<div id="status" class="status"><span class="stBrand"><strong class="brand">Atelier 360</strong> <span id="ver" class="ver">v2.46</span></span><span id="statusT" class="stT"></span></div>
 
 <section id="settings" hidden aria-label="Réglages des manettes">
-  <header class="setTop"><strong class="brand">Atelier 360</strong><span class="ver">v2.45</span><span class="setT">Réglages des manettes</span><span class="grow"></span>
+  <header class="setTop"><strong class="brand">Atelier 360</strong><span class="ver">v2.46</span><span class="setT">Réglages</span><span class="grow"></span><span class="small mutet">Langue</span><span id="langB" class="seg" role="group" aria-label="Langue"><button class="btn" data-l="en" type="button">EN</button><button class="btn" data-l="fr" type="button">FR</button></span><span class="sep"></span>
     <button id="setWiz" class="btn pri" type="button">Refaire l’attribution</button><button id="setCopy" class="btn" type="button">Copier pour Claude</button><button id="setDef" class="btn" type="button">Revenir à la référence</button><button id="setClose" class="btn pri" type="button">Retour à l’éditeur</button></header>
   <div id="wiz" class="wiz panel" hidden aria-live="polite">
     <div class="row between"><span class="lab">Refaire l’attribution · étape <span id="wizN"></span></span>
@@ -122,17 +130,17 @@
 </section>
 <section id="clipsBox" class="modal" hidden aria-label="Clips">
   <div class="panel mbox wide">
-    <div class="row between"><span class="lab">Clips · dossiers output/atelier_…</span><span class="row"><input id="clQ" placeholder="Chercher (nom, original, tag)" autocomplete="off" spellcheck="false" aria-label="Chercher un clip"><label class="small mutet" title="Raccord : secondes de fin du 1er clip et de début du 2nd">Raccord <input id="clSec" type="number" min="1" max="30" step="1" value="5" style="width:52px"> s</label><label class="small mutet">Trier <select id="clSort" aria-label="Trier les clips"><option value="orig">nom d’origine</option><option value="nom">nom</option><option value="duree">durée</option><option value="comm">commentaires</option><option value="tag">par tag (groupés)</option></select></label><button id="clClose" class="btn sm" type="button">Fermer</button></span></div>
-    <div id="clJoinMsg" class="small kbMsg"></div>
+    <div class="row between"><span class="lab">Clips · dossiers output/atelier_…</span><span class="row"><input id="clQ" placeholder="Chercher (nom, original, tag)" autocomplete="off" spellcheck="false" aria-label="Chercher un clip"><label class="small mutet">Trier <select id="clSort" aria-label="Trier les clips"><option value="orig">nom d’origine</option><option value="nom">nom</option><option value="duree">durée</option><option value="comm">commentaires</option><option value="tag">par tag (groupés)</option></select></label><button id="clClose" class="btn sm" type="button">Fermer</button></span></div>
+    <div class="clJoin" hidden></div><div id="clJoinMsg" class="clJoinMsg small kbMsg"></div>
     <div id="clTagBar" class="clTagBar"></div>
     <div id="clList" class="clList"></div>
-    <div class="small mutet">Cliquez le nom pour renommer (le nom d’origine reste affiché dessous) · « + #tag » : un tag au clip (clic sur un tag du clip : le retirer) · tags du haut : ne garder que les clips qui les ont tous · « Ouvrir » enregistre ce clip puis ouvre l’autre.</div>
+    <div class="small mutet">Cliquez le nom pour renommer (l’identifiant reste devant) · A puis B sur deux cartes (ou glisser leurs images sur A | B) : le raccord · « + #tag » : un tag au clip (clic sur un tag du clip : le retirer) · tags du haut : ne garder que les clips qui les ont tous · « Ouvrir » enregistre ce clip puis ouvre l’autre.</div>
   </div>
 </section>
 
 <section id="loader" hidden>
   <div class="panel loadBox">
-    <h1>Atelier 360 <span class="ver">v2.45</span></h1>
+    <h1>Atelier 360 <span class="ver">v2.46</span></h1>
     <p>Ouvrez le dossier d’un segment (<code>output/atelier_&lt;clip&gt;/</code>) : <code>orig.mp4</code>, <code>data.json</code>, <code>orient.json</code>, et si possible <code>targets.json</code> et <code>atelier360_&lt;clip&gt;.json</code>.</p>
     <p class="small mutet">Sur le Mac, <code>scripts/serve_atelier.py</code> les sert sur http://localhost:8360 : l’éditeur les ouvre alors tout seul et enregistre chaque changement dans le dossier.</p>
     <div class="row"><input id="files" type="file" multiple aria-label="Fichiers du segment"><span class="grow"></span>

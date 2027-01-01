@@ -25,6 +25,7 @@ export const ease = t => t * t * (3 - 2 * t);
 // CSS colours resolved for canvas drawing (light-dark() is not a canvas colour)
 const cache = new Map(); let probe = null;
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => cache.clear());
+export const cssClear = () => cache.clear(); // v2.46: the light / dark switch
 export function css(n) {
   let c = cache.get(n); if (c) return c;
   if (!probe) { probe = document.createElement('i'); probe.style.display = 'none'; document.documentElement.append(probe); }

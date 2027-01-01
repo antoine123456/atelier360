@@ -123,9 +123,10 @@ function edgeAt(px, lane) {
   return best;
 }
 function selShow() {
-  const s = S.sel; $('selBar').hidden = !s; if (!s) { $('selEd').hidden = true; $('selEdit').setAttribute('aria-expanded', false); $('selEdit').textContent = tr('Modifier ▸'); }
-  if (s) deselect();
-  if (s) $('selTxt').textContent = `Passage enregistré img ${s.a} → ${s.b} (${fmt(s.a)} → ${fmt(s.b)})`;
+  const s = S.sel; $('selBar').hidden = $('selEd').hidden = !s; // v2.46: in the Recordings menu, under the run, its settings open with it
+  if (s) { deselect(); $('selTxt').textContent = `Passage enregistré img ${s.a} → ${s.b} (${fmt(s.a)} → ${fmt(s.b)})`;
+    const g = S.G[s.a]; if (g && document.activeElement !== $('seFov')) $('seFov').value = Math.round(g[3]);
+    $('seProj').value = ''; $('seTrk').innerHTML = `<option value="">${esc(tr('suivi…'))}</option>` + TRK.filter(([m]) => trkHas(m)).map(([m, n]) => `<option value="${m}">🎯 ${esc(tr(n))}</option>`).join(''); }
   emit('changed');
 }
 export function init() {
@@ -189,14 +190,15 @@ export function init() {
   on('selRun', selShow);
   // v2.43: comment the selected run; change its field / projection / tracking as a whole (each alone), with Undo
   $('selNote').onclick = () => { const s = S.sel; if (!s) return; seek(s.a); const ex = S.notes.find(n => n.lane === REC && n.frame <= s.b && (n.frame2 ?? n.frame) >= s.a); ex ? edit(ex) : edit(null, REC, [s.a, s.b]); }; // v2.44: on the run itself
-  $('selEdit').onclick = () => { const o = $('selEd').hidden; $('selEd').hidden = !o; $('selEdit').setAttribute('aria-expanded', o); $('selEdit').textContent = tr(o ? 'Modifier ▾' : 'Modifier ▸');
-    if (o) { const g = S.G[S.sel?.a]; if (g) $('seFov').value = Math.round(g[3]);
-      $('seTrk').innerHTML = TRK.filter(([m]) => trkHas(m)).map(([m, n]) => `<option value="${m}">🎯 ${esc(n)}</option>`).join(''); } };
-  const apply = (what, v, label) => { const s = S.sel; if (!s) return; const r = runEdit(s.a, s.b, what, v); undo.push('modification du passage', () => runRestore(r.old));
-    emit('chip', tr('Passage img {} → {} : {} ({} images) — ⌘Z / Ctrl+Z : annuler', s.a, s.b, label, r.k)); };
-  $('seFovB').onclick = () => { const v = Math.max(20, Math.min(330, +$('seFov').value || 80)); apply('fov', v, tr('champ {}°', v)); };
-  $('seProjB').onclick = () => { const n = $('seProj').value; apply('proj', PRE[n].d, tr(PROJN[n])); };
-  $('seTrkB').onclick = () => { const m = $('seTrk').value; if (m) apply('trk', m, tr('suivi {}', tr(TRK.find(t => t[0] === m)[1]))); };
+  // v2.46: applied at once (no « Appliquer »); the chip says how many frames changed and by how much (0 = the target is not known there)
+  const apply = (what, v, label) => { const s = S.sel; if (!s) return; const r = runEdit(s.a, s.b, what, v);
+    undo.push('modification du passage', () => runRestore(r.old), `run:${s.a}:${what}`);
+    const mv = what === 'trk' ? Object.keys(r.old).reduce((m, f) => m + Math.hypot(((S.G[f][0] - r.old[f][0] + 540) % 360) - 180, S.G[f][1] - r.old[f][1]), 0) / Math.max(1, r.k) : null;
+    emit('chip', r.k ? tr('Passage img {} → {} : {} ({} images) — ⌘Z / Ctrl+Z : annuler', s.a, s.b, label, r.k) + (mv != null ? tr(' · vue déplacée de {}° en moyenne', Math.round(mv)) : '')
+      : tr('Passage img {} → {} : {} — aucune image changée (la cible n’est pas connue sur ce passage)', s.a, s.b, label)); };
+  let fovT = 0; $('seFov').addEventListener('input', () => { clearTimeout(fovT); fovT = setTimeout(() => { const v = Math.max(20, Math.min(330, +$('seFov').value || 80)); apply('fov', v, tr('champ {}°', v)); }, 300); });
+  $('seProj').onchange = () => { const n = $('seProj').value; if (n) apply('proj', PRE[n].d, tr(PROJN[n])); };
+  $('seTrk').onchange = () => { const m = $('seTrk').value; if (m) apply('trk', m, tr('suivi {}', tr(TRK.find(t => t[0] === m)[1]))); };
   $('selPlay').onclick = () => { const s = S.sel; if (!s) return; runPlay(s); };
   $('selDel').onclick = () => { const s = S.sel; if (!s) return; if (!confirm(`Supprimer le passage enregistré img ${s.a} → ${s.b} (${s.b - s.a + 1} images) ?`)) return; const old = {}; for (let f = s.a; f <= s.b; f++) if (S.G[f]) old[f] = S.G[f].slice();
     runDelete(s.a, s.b); undo.push('suppression du passage', () => runRestore(old)); S.sel = null; selShow(); };

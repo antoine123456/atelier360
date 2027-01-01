@@ -5,7 +5,8 @@
 // are in the dictionary). Language: localStorage atelier360v2:lang (en by default), the EN | FR switch reloads the page.
 // The journal stays in French. A French text without a translation is noted in window.__i18nMiss (headless tests).
 export const LANG = (() => { const q = new URLSearchParams(location.search).get('lang'); if (q === 'en' || q === 'fr') return q; // ?lang=fr: this page only
-  try { return localStorage.getItem('atelier360v2:lang') || 'en'; } catch { return 'en'; } })();
+  const nav = /^fr\b/i.test(navigator.language || '') ? 'fr' : 'en'; // v2.46: the browser's language until EN | FR is chosen (Réglages)
+  try { return localStorage.getItem('atelier360v2:lang') || nav; } catch { return nav; } })();
 export const EN = LANG === 'en';
 export function setLang(l) { try { localStorage.setItem('atelier360v2:lang', l); } catch {} location.reload(); }
 
@@ -245,7 +246,7 @@ nom d’origine	original name
 durée	duration
 commentaires	comments
 par tag (groupés)	by tag (grouped)
-Cliquez le nom pour renommer (le nom d’origine reste affiché dessous) · « + #tag » : un tag au clip (clic sur un tag du clip : le retirer) · tags du haut : ne garder que les clips qui les ont tous · « Ouvrir » enregistre ce clip puis ouvre l’autre.	Click the name to rename (the original name stays shown below) · « + #tag »: a tag on the clip (click a clip tag: remove it) · tags at the top: keep only the clips that have them all · « Open » saves this clip, then opens the other.
+Cliquez le nom pour renommer (l’identifiant reste devant) · A puis B sur deux cartes (ou glisser leurs images sur A | B) : le raccord · « + #tag » : un tag au clip (clic sur un tag du clip : le retirer) · tags du haut : ne garder que les clips qui les ont tous · « Ouvrir » enregistre ce clip puis ouvre l’autre.	Click the name to rename (the identifier stays in front) · A then B on two cards (or drag their pictures onto A | B): the transition · « + #tag »: a tag on the clip (click a clip tag: remove it) · tags at the top: keep only the clips that have them all · « Open » saves this clip, then opens the other.
 La liste des clips vient du serveur du Mac (	The clip list comes from the Mac's server (
 ) : il ne répond pas.	): it does not answer.
 Tag du clip · clic : retirer	Clip tag · click: remove
@@ -640,6 +641,53 @@ hat ↑	hat ↑
 hat →	hat →
 hat ↓	hat ↓
 hat ←	hat ←
+Outils	Tools
+Réglages : manettes, clavier, langue	Settings: controllers, keyboard, language
+Clair / sombre	Light / dark
+Signaler un bug : note l’instant et l’état de l’éditeur et des manettes dans le journal, pour Claude (touche B) · Maj + clic : télécharger le journal	Report a bug: notes the moment and the state of the editor and the controllers in the log, for Claude (key B) · Shift + click: download the log
+Les clips : ouvrir, renommer, tagger, raccorder (C : tous les clips)	Clips: open, rename, tag, join as a transition (C: all the clips)
+Tous…	All…
+Tous les clips, triés et filtrés par tag (C)	All the clips, sorted and filtered by tag (C)
+Enregistrements	Recordings
+Lancer / arrêter l’enregistrement (= Rec du HOTAS)	Start / stop recording (= the HOTAS Rec)
+● Enregistrer	● Record
+■ Arrêter	■ Stop
+▶ Relire	▶ Replay
+Supprimer…	Delete…
+Tout le passage · appliqué tout de suite	Whole run · applied at once
+projection…	projection…
+suivi…	tracking…
+Le ⚫ Viseur · clic : sur la ◆ Cible (= 7) ; encore : Viseur libre	The ⚫ Aim · click: onto the ◆ Target (= 7); again: free Aim
+Projection et champ · clic : projection suivante (= 5, double clic sur la vue)	Projection and field of view · click: next projection (= 5, double click on the view)
+Vue libre ↔ vue ressort (= 3)	Free view ↔ spring view (= 3)
+Le suivi 🎯 · clic : suivi suivant (= 6) · clic droit : aucun	Tracking 🎯 · click: next tracking (= 6) · right click: none
+clic : Viseur libre	click: free Aim
+Sensibilité des axes · clic : les flèches la règlent (↑ ↓ manche, → ← zoom) ; encore : les flèches reviennent à l’image	Axis sensitivity · click: the arrows set it (↑ ↓ stick, → ← zoom); again: the arrows step frames again
+Lecture / pause (Espace) · Lecture simple : la vue suit le manche · Relecture : la vue joue exactement l’enregistrement	Play / pause (Space) · Simple playback: the view follows the stick · Replay: the view plays the recording exactly
+Rien d’enregistré. « ● Enregistrer » (ou Rec du HOTAS), puis avancez la vidéo.	Nothing recorded. « ● Record » (or the HOTAS Rec), then move the video forward.
+Thème : celui du système	Theme: the system's
+Thème : clair	Theme: light
+Thème : sombre	Theme: dark
+clic : changer	click: change
+vitesse ×{}	speed ×{}
+· vue déplacée de {}° en moyenne	· view moved by {}° on average
+Passage img {} → {} : {} — aucune image changée (la cible n’est pas connue sur ce passage)	Run fr. {} → {}: {} — no frame changed (the target is not known on this run)
+nom…	name…
+Glisser sur A ou B du raccord	Drag onto A or B of the transition
+Fichier d’origine et temps de la coupe dans ce fichier	Original file and where the cut is in it
+Raccord : ce clip en A (sa fin)	Transition: this clip as A (its end)
+Raccord : ce clip en B (son début)	Transition: this clip as B (its start)
+A sur une carte, ou glisser	A on a card, or drag
+B sur une carte, ou glisser	B on a card, or drag
+Secondes de fin de A et de début de B	Seconds of the end of A and the start of B
+A et B : deux clips différents	A and B: two different clips
+Raccord : fin de {} → choisissez B (le clip qui suit)	Transition: end of {} → pick B (the clip after)
+Raccord : début de {} → choisissez A (le clip d’avant)	Transition: start of {} → pick A (the clip before)
+début	start
+ouvert	open
+Clip	Clip
+La liste des clips vient du serveur du Mac (scripts/serve_atelier.py).	The clip list comes from the Mac's server (scripts/serve_atelier.py).
+Les boutons du HOTAS à l’écran (sans la manette) · surlignés quand leur fonction est engagée	The HOTAS buttons on screen (without the controller) · lit while their function is engaged
 `;
 const D = new Map(), PATS = [];
 for (const l of RAW.split('\n')) {

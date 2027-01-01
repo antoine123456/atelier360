@@ -22,8 +22,9 @@ import * as vbtn from './vbtn.js';
 import * as tags from './tags.js';
 import * as clips from './clips.js';
 import * as guide from './guide.js';
+import * as side from './side.js';
 
-i18n.apply(); // v2.42: English by default (EN | FR in the top bar)
+i18n.apply(); // v2.42: English / French (v2.46: the browser's language by default, EN | FR in Réglages)
 for (const b of document.querySelectorAll('#langB .btn')) { b.classList.toggle('on', b.dataset.l === i18n.LANG); b.onclick = () => b.dataset.l !== i18n.LANG && i18n.setLang(b.dataset.l); }
 const tourFirst = guide.init();
 
@@ -35,7 +36,7 @@ view.init($('fv'), $('fvo'));
 // no longer matches its stabilising rotation (the preview shakes)
 vid.style.cssText = 'position:fixed;left:0;bottom:0;width:64px;height:36px;opacity:.01;pointer-events:none;z-index:-1';
 document.body.append(vid);
-notes.init(); view.setMarksSource(notes.marksAt); timeline.init(); settings.init(); wizard.init(); vbtn.init(); tags.init(); clips.init();
+notes.init(); view.setMarksSource(notes.marksAt); timeline.init(); settings.init(); wizard.init(); vbtn.init(); tags.init(); clips.init(); side.onFold('clips', clips.sideOpen); side.init();
 
 // ---------- HUD ----------
 let toastT = 0, chipT = 0;
@@ -48,16 +49,21 @@ function hud(now) {
   if (S.viewer) return;
   const f = frame(), set = (id, t) => { const e = $(id); if (e.textContent !== t) e.textContent = t; };
   set('chTc', (S.join ? (f < S.join.na ? `${S.join.a} img ${S.join.fa + f} · ` : `${S.join.b} img ${f - S.join.na} · `) : '') + `img ${f + 1} / ${S.N} · reste ${S.N - 1 - f} · ${fmt(f)}` + (S.recLoop ? ` · boucle ${S.recLoop.a} → ${S.recLoop.b}` : ''));
-  set('chTrkT', S.trk ? `Suivi : ${TRKN[S.trk]}` : 'Suivi : libre'); $('chTrk').classList.toggle('off', !S.trk);
-  set('chHat', controls.HAT[S.hat][0] + (S.hat === 'sens' ? ' · ↑ ↓ manche · → ← zoom' : '')); set('chSens', controls.sensTxt()); $('chSens').classList.toggle('on', S.hat === 'sens');
-  set('chThr', S.thr ? `gaz ${S.thr > 0 ? '▶' : '◀'} ×${Math.abs(S.thr).toFixed(1).replace('.', ',')}` : playing() ? `▶ lecture ×${vid.playbackRate.toFixed(1).replace('.', ',')}` : 'gaz ■ arrêt');
+  const eng = (id, on, c) => { const e = $(id); e.classList.toggle('eng', !!on); if (c) e.classList.toggle(c, !!on); };
+  set('chTrkT', S.trk ? `Suivi : ${TRKN[S.trk]}` : 'Suivi : libre'); $('chTrk').classList.toggle('off', !S.trk); eng('chTrk', S.trk, 'g');
+  set('chSens', controls.sensTxt()); eng('chSens', S.hat === 'sens');
+  // v2.46: the throttle chip only while the throttle (or a play speed other than 1) does something
+  const thr = S.thr ? `gaz ${S.thr > 0 ? '▶' : '◀'} ×${Math.abs(S.thr).toFixed(1).replace('.', ',')}` : playing() && vid.playbackRate !== 1 ? `vitesse ×${vid.playbackRate.toFixed(1).replace('.', ',')}` : '';
+  set('chThr', thr); $('chThr').hidden = !thr;
   const md = S.rec ? '● REC' : S.recLoop ? '↻ Relecture de la prise (en boucle)' : S.replay ? (playing() ? '▶ RELECTURE · bougez pour réenregistrer' : '⏸ Relecture en pause') : playing() ? '▶ Lecture simple' : '⏸ Pause';
   set('chMode', md); const cm = $('chMode'); cm.classList.toggle('replay', S.replay && !S.rec); cm.classList.toggle('recm', S.rec);
   const vtxt = S.replay ? '' : S.aimLink ? (S.aimLink === 'same' ? 'Viseur → Cible' : 'Viseur ↔ opposé') : '';
-  set('chView', vtxt); $('chView').hidden = !vtxt;
-  // top bar
-  set('tbAim', S.rec ? 'Viseur : au centre (REC)' : S.aimLink === 'same' && S.trk ? 'Viseur : sur la Cible' : S.aimLink === 'opp' && S.trk ? 'Viseur : opposé à la Cible' : (S.devOn || S.replay || recFrames().length || S.trk) ? 'Viseur : au centre' : 'Viseur : Plan v1');
-  set('tbProj', projLbl()); set('tbLibre', S.libre ? 'Vue libre' : 'Vue ressort'); $('tbLibreIc').classList.toggle('ressort', !S.libre);
+  set('chView', vtxt); $('chView').hidden = !vtxt; eng('chView', vtxt, 'g');
+  // v2.46: the former top bar, as clickable chips (coloured while engaged)
+  set('chAimT', S.rec ? 'Viseur : au centre (REC)' : S.aimLink === 'same' && S.trk ? 'Viseur : sur la Cible' : S.aimLink === 'opp' && S.trk ? 'Viseur : opposé à la Cible' : (S.devOn || S.replay || recFrames().length || S.trk) ? 'Viseur : au centre' : 'Viseur : Plan v1');
+  eng('chAim', S.aimLink && S.trk);
+  set('chProj', projLbl()); eng('chProj', view.projName() !== 'flat');
+  set('chLibreT', S.libre ? 'Vue libre' : 'Vue ressort'); $('chLibreIc').classList.toggle('ressort', !S.libre); eng('chLibre', !S.libre, 'o');
   const R = $('rec'), RV = $('chRecV');
   let rh = '', rv = '';
   if (S.rec) { const n = S.recTake ? S.recTake.b - S.recTake.a + 1 : 0; rh = `REC <span class="mono">${fmt(n)}</span> <span class="k">12</span> arrêter et garder <span class="k">12 · 2 s</span> annuler` + (S.holdP ? ` <span class="hold"><i style="width:${Math.round(S.holdP * 100)}%"></i></span>` : ''); rv = `● REC ${fmt(n)}`; }
@@ -68,9 +74,11 @@ function hud(now) {
   if (R.innerHTML !== rh) R.innerHTML = rh; R.hidden = !rh; R.classList.toggle('live', S.rec);
   set('chRecV', rv); RV.hidden = !(rv && (S.dual || S.holdRun));
   // status line (and the two-screen state line)
-  const parts = [S.devOn ? (controls.live.pad?.virtual ? 'Boutons HOTAS à l’écran' : 'HOTAS connecté') : controls.live.pad ? 'HOTAS en pause (focus)' : 'HOTAS non détecté', controls.HAT[S.hat][0], S.trk ? `Suivi : ${TRKN[S.trk]}` : 'Suivi : libre', S.libre ? 'Vue libre' : 'Vue ressort', `enregistré ${(recFrames().length / S.fps).toFixed(1).replace('.', ',')} s`];
-  set('status', parts.join(' · ') + (statusMsg && now - statusT < 8000 ? ' · ' + statusMsg : ''));
-  if (S.dual) { const st = [`img ${f} · ${fmt(f)}`, S.rec ? '● REC' : S.recAsk ? 'Garder la prise ?' : S.recLoop ? `Boucle de la prise ${S.recLoop.a} → ${S.recLoop.b}` : S.replay ? 'Relecture' : playing() ? 'Lecture' : 'Pause', ...parts.slice(1, 4), $('chThr').textContent];
+  // v2.46: only what the view does not show already (the manettes, the arrows' function, messages)
+  const hotas = S.devOn ? (controls.live.pad?.virtual ? 'Boutons HOTAS à l’écran' : 'HOTAS connecté') : controls.live.pad ? 'HOTAS en pause (focus)' : 'HOTAS non détecté';
+  const parts = [hotas, controls.HAT[S.hat][0]];
+  set('statusT', parts.join(' · ') + (statusMsg && now - statusT < 8000 ? ' · ' + statusMsg : ''));
+  if (S.dual) { const st = [`img ${f} · ${fmt(f)}`, S.rec ? '● REC' : S.recAsk ? 'Garder la prise ?' : S.recLoop ? `Boucle de la prise ${S.recLoop.a} → ${S.recLoop.b}` : S.replay ? 'Relecture' : playing() ? 'Lecture' : 'Pause', controls.HAT[S.hat][0], S.trk ? `Suivi : ${TRKN[S.trk]}` : 'Suivi : libre', S.libre ? 'Vue libre' : 'Vue ressort', $('chThr').textContent];
     const h = '<span class="lab">État</span>' + st.map(s => `<span>${s}</span>`).join(''); if ($('state').innerHTML !== h) $('state').innerHTML = h; }
 }
 // ---------- mouse on the view: drag turns it, wheel zooms, double click = projection ----------
@@ -119,12 +127,18 @@ function hud(now) {
   document.addEventListener('pointerlockchange', () => { const on = document.pointerLockElement === c; document.body.classList.toggle('mouseLook', on);
     if (!on) wPersp = false; journal.log('mouseLook', { on }); emit('chip', on ? 'Souris / trackpad → la vue · molette : zoom · Échap pour quitter' : 'Souris libérée'); }); }
 // ---------- buttons, keys ----------
-const setInst = on => { document.body.classList.toggle('noinst', !on); $('instB').setAttribute('aria-pressed', on); $('instB').classList.toggle('on', on); $('instB').textContent = on ? 'Instruments ✓' : 'Instruments'; try { localStorage.setItem('atelier360v2:inst', on ? '1' : '0'); } catch {} };
-{ let o = true; try { o = localStorage.getItem('atelier360v2:inst') !== '0'; } catch {} setInst(o); }
-$('instB').onclick = () => setInst(document.body.classList.contains('noinst')); $('instHide').onclick = () => setInst(false);
-$('chHat').onclick = () => controls.act('hatMode'); $('chHat').title = 'Fonction des flèches : cliquer pour changer (= bouton 2)';
+// v2.46: the chips on the view do what the HOTAS button does
+$('chAim').onclick = () => controls.act(S.aimLink ? 'aimFree' : 'aimLink', { by: 'puce' });
+$('chProj').onclick = () => controls.act('projCycle', { by: 'puce' });
+$('chLibre').onclick = () => controls.act('libre', { by: 'puce' });
+$('chTrk').onclick = () => controls.act('trk', { by: 'puce' });
+$('chTrk').oncontextmenu = e => { e.preventDefault(); controls.act('trkFree', { by: 'puce' }); };
+$('chView').onclick = () => controls.act('aimFree', { by: 'puce' });
+$('chMode').onclick = () => controls.act('play', { by: 'puce' });
+{ let back = 'frame'; $('chSens').onclick = () => { if (S.hat === 'sens') controls.setHat(back); else { back = S.hat; controls.setHat('sens'); } }; }
+for (const b of document.querySelectorAll('#tools .tbtn, #stage .cb')) b.addEventListener('mousedown', e => e.preventDefault()); // no focus ring stealing the keys
 $('dualB').onclick = () => S.dual ? screens.closeView() : screens.openView();
-on('layout', () => { const b = $('dualB'); b.textContent = S.dual ? '1 écran' : '2 écrans'; b.title = S.dual ? 'Revenir à un seul écran (ferme la fenêtre vidéo)' : 'Ouvrir la vidéo dans une fenêtre à part (autre écran)'; });
+on('layout', () => { const b = $('dualB'); b.classList.toggle('on', S.dual); b.title = S.dual ? 'Revenir à un seul écran (ferme la fenêtre vidéo)' : 'Ouvrir la vidéo dans une fenêtre à part (autre écran)'; });
 document.addEventListener('keydown', e => {
   if (!$('tagsBox').hidden || !$('clipsBox').hidden) { if (e.key === 'Escape') { tags.close(); clips.close(); } return; } // the focus may be outside the box
   if (!$('settings').hidden) return;
@@ -134,7 +148,7 @@ document.addEventListener('keydown', e => {
     if (e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); notes.markDel(); return; }
     if (e.key === 'Escape') { e.preventDefault(); notes.markUnsel(); return; } }
   const ui = controls.uiKey(e); // v2.38: the editor's keys, changeable in Réglages → Clavier
-  if (ui) { e.preventDefault(); if (ui === 'tags') tags.open(); else if (ui === 'clips') clips.open(); else if (ui === 'note') notes.edit(null); else if (ui === 'inst') setInst(document.body.classList.contains('noinst')); return; }
+  if (ui) { e.preventDefault(); if (ui === 'tags') tags.open(); else if (ui === 'clips') clips.open(); else if (ui === 'note') notes.edit(null); else if (ui === 'inst') side.toggle('inst'); return; }
   if (e.key === 'Delete' && S.sel && !e.target.matches('input,select,textarea')) { $('selDel').click(); return; }
   // v2.43: a selected comment: ⌫ / Suppr deletes it, ← → move it a frame (⇧ 1 s), ↑ ↓ to the line above / below, ⏎ edits, Échap deselects
   if (S.noteSel && !S.recAsk && !e.metaKey && !e.ctrlKey && !e.altKey && !e.target.matches('input,select,textarea')) {
@@ -174,6 +188,7 @@ on('loaded', tg => {
 vid.addEventListener('seeked', () => { view.redraw(); tlDirty = true; instDirty = true; });
 vid.addEventListener('loadeddata', () => { view.redraw(); tlDirty = true; });
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { tlDirty = true; instDirty = true; view.redraw(); });
+on('theme', () => { tlDirty = true; instDirty = true; view.redraw(); });
 new ResizeObserver(() => { view.redraw(); tlDirty = true; instDirty = true; }).observe(document.body);
 // ---------- the loop ----------
 let tlDirty = true, instDirty = true, lastF = -1, instT = 0;
@@ -237,7 +252,7 @@ $('bugB').onclick = e => e.shiftKey ? journal.download() : journal.mark('bouton 
 // v2.27: GitHub Pages lets the browser keep each file 10 min, so a reload can mix a new page with old modules
 // (the v2.26 arrows still stepping the image). The real latest version is read uncached; when it differs, every file is
 // fetched again into the cache, then the page reloads once.
-const MODS = ['main', 'controls', 'instruments', 'log', 'notes', 'rec', 'screens', 'settings', 'state', 'stick', 'store', 'tags', 'clips', 'timeline', 'track', 'util', 'vbtn', 'version', 'video', 'view', 'wizard', 'i18n', 'guide'];
+const MODS = ['main', 'controls', 'instruments', 'log', 'notes', 'rec', 'screens', 'settings', 'state', 'stick', 'store', 'tags', 'clips', 'timeline', 'track', 'util', 'vbtn', 'version', 'video', 'view', 'wizard', 'i18n', 'guide', 'undo', 'side'];
 async function fresh(auto) {
   try {
     const t = await (await fetch(new URL('./version.js', import.meta.url), { cache: 'no-store' })).text(), v = (t.match(/VERSION = '([^']+)'/) || [])[1];

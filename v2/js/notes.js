@@ -38,7 +38,8 @@ export function noteJump(dir) { // v2.44: it does not select the comment (the ar
   else emit('chip', dir > 0 ? 'Pas d’annotation après' : 'Pas d’annotation avant');
 }
 export function render() {
-  const f = frame(), L = sorted().filter(shown);
+  const f = frame(), L = sorted().filter(n => shown(n) && n.id !== editing?.id); // v2.46: the comment being edited is the form, not a row
+  const nn = S.tagFilter ? `${L.length} / ${S.notes.length}` : S.notes.length ? String(S.notes.length) : ''; if ($('noteN').textContent !== nn) $('noteN').textContent = nn;
   $('noteFilter').hidden = !S.tagFilter;
   if (S.tagFilter) $('noteFilter').innerHTML = `Filtre ${tags.pill(S.tagFilter)} <span class="mutet">${L.length} / ${S.notes.length}</span> <button id="nfOff" class="btn sm" type="button">✕</button>`;
   // v2.43, one line: [tags] description… ▸ ; ▸ unfolds: the same line wraps to show all the text (v2.44: not written twice), then the frames and the line
@@ -49,7 +50,7 @@ export function render() {
       + `<button class="nlX" type="button" aria-expanded="${open}" title="Détails">${open ? '▾' : '▸'}</button></div>`
       + (open ? `<div class="nl2"><span class="small">img ${n.frame}${n.frame2 != null ? ' → ' + n.frame2 : ''} · ${fmt(n.frame)} · ligne : <span translate="no">${esc(ln.name)}</span>${n.marks?.length ? ` · ${n.marks.length} dessin(s)` : ''}</span>`
       + `<span><button class="btn sm nlE" type="button">Modifier</button></span></div>` : '') + '</li>'; }).join('')
-    : `<li class="empty">${S.tagFilter ? 'Aucun commentaire avec ce tag.' : 'Aucune annotation. « + Annoter ici », N, ou double clic sur une ligne de la timeline.'}</li>`;
+    : editing ? '' : `<li class="empty">${S.tagFilter ? 'Aucun commentaire avec ce tag.' : 'Aucune annotation. « + Annoter ici », N, ou double clic sur une ligne de la timeline.'}</li>`;
   if ($('noteList').innerHTML !== h) $('noteList').innerHTML = h;
 }
 // the tags most used under the text (the starter set first for a comment without tags): a click puts one in (or takes it out)
@@ -65,7 +66,7 @@ function laneOptions(sel) {
   $('nfLane').value = sel;
 }
 export function edit(n, lane, range) { // n: an annotation, or null for a new one at this frame (on « lane », else the current line; range [a, b]: a passage)
-  const f = frame();
+  const f = frame(); emit('noteEdit'); // v2.46: its menu opens first (a hidden field takes no focus)
   editing = n ? { ...n, marks: (n.marks || []).map(m => ({ ...m })) } : { id: uid(), clip: S.CLIP, target: 'timeline', kind: 'text', frame: range ? range[0] : f, text: '', lane: lane || S.lane || S.lanes[0].id, marks: [], ...(range ? { frame2: range[1] } : {}) };
   // an old Coupe / Transition / Instruction keeps its kind through its tag
   const k = kindOf(editing), kt = { cut: 'cut', transition: 'transition', instruction: 'instruction' }[k];

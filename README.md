@@ -11,7 +11,7 @@ la cible se déplace sur la sphère et la vue la suit (« suivre la cible »).
 
 ## English (v2.42)
 
-The v2 editor is in English by default (**EN | FR** in the top bar; `?lang=fr` for one page). A **guided tour** (bubbles) opens
+The v2 editor follows the browser's language (**EN | FR** in Settings since v2.46; `?lang=fr` for one page). A **guided tour** (bubbles) opens
 on the first visit and in the demo; **? Guide** replays it.
 
 **Names**
@@ -53,6 +53,17 @@ cycle no longer stuck after Tunnel, trackpad two-finger scroll / pinch zoom (als
 Then: the on-screen HOTAS buttons have their own box under the instruments (« On-screen HOTAS buttons » ▸ / ▾, closed by default);
 after a click-drag on a comment line the draft rectangle stays shown while the comment form is open; the tour says Rec does not play by itself.
 Dragging the left or right edge of a passage comment resizes it (↔ cursor); dragging its middle moves it.
+
+v2.46 (01/01, the user's visual-ideas board): no top bar. Its controls are chips on the view, clickable and coloured while engaged
+(⚫ Aim → on the ◆ Target, projection + field, Free / Spring view, 🎯 Tracking, Aim → Target, play / pause bottom right, axis sensitivity); the
+« Arrows » chip is gone and the throttle chip only shows while the throttle acts; tools top right (⧉ two screens, # tags, ⚙ settings, ◐ light /
+dark, ? tour, 🐞 bug); EN | FR in Settings (the browser's language until chosen); « Atelier 360 v2.x » bottom left on the status line, which keeps
+only the controllers, the arrows' function and messages. The left panel is foldable menus (▸ / ▾, kept): Clip (the clip cards: identifier +
+editable name, .insv and the cut's times, the clip's own tags on one scrolling line, A | B for a transition — an A | B cartouche on top, cards
+can be dragged onto it), Instruments, On-screen HOTAS buttons (lit while their function is engaged), Recordings (the runs + « ● Record »; the
+selected run's bar and its whole-run field / projection / tracking, applied at once, the chip says how many frames changed and by how much),
+Comments (the comment being edited is the form, not a row; suggested tags on one scrolling line). The current comment unrolls at the top centre
+of the view when the playhead enters it.
 
 v2.45 (01/01): ⌘Z / Ctrl+Z undoes the last change of the comments, lines, a run's field / projection / tracking and a deleted run (50 levels);
 a circle is drawn from one edge to the opposite edge; with the comment form open, click a drawing to pick it (handles), drag it to move it,
@@ -249,9 +260,14 @@ Le numéro `BUILD` de index.html est mis à jour à chaque commit par le hook `.
 - **Enregistrement** : la vue pilotée image par image (Rec), lissée ; « suivre l'enregistrement » / socle SE la relit.
   Sur la timeline c'est la bande verte : un clic sélectionne le passage enregistré (cadre blanc), Suppr / ⌫ l'efface, SE le relit.
 
+- **v2.46 — plus de barre du haut** : puces de la vue (cliquables, colorées quand engagées) : ⚫ Viseur, projection, Vue libre / ressort,
+  🎯 Suivi, Viseur → Cible, lecture / pause (en bas à droite), sensibilité ; outils en haut à droite (⧉ deux écrans, # tags, ⚙ réglages,
+  ◐ clair / sombre, ? visite, 🐞 bug) ; EN | FR dans Réglages ; version en bas à gauche. **Menus du panneau gauche** (▸ / ▾) : Clip,
+  Instruments, Boutons du HOTAS à l’écran (surlignés quand engagés), Enregistrements (passages, « ● Enregistrer », réglages du passage
+  appliqués tout de suite), Commentaires. **Bandeau du commentaire courant** en haut au centre de la vue. **Raccord** : A | B sur les cartes.
 - **Aperçu** (v2.41) : « ▶ Aperçu » sur la page d'ouverture = l'éditeur avec la démo `v2/demo/` (10 s de 008_s01, faite par
   `scripts/make_demo.py` du pipeline), rien n'est enregistré.
-- **Raccord** (v2.39) : navigateur des clips, « Raccord… » sur un clip puis « début ici » sur le suivant : fin du 1er + début du 2nd
+- **Raccord** (v2.39 ; v2.46 : « A » sur un clip puis « B » sur le suivant, ou glisser leurs images sur le cartouche A | B) : navigateur des clips, « Raccord… » sur un clip puis « début ici » sur le suivant : fin du 1er + début du 2nd
   (5 s chacun par défaut) comme un seul clip, pour ajuster la continuité du mouvement ; chaque partie est enregistrée dans son clip
   (`serve_atelier.py` `/api/join`, dossier `output/raccords/<a>+<b>/`).
 - **Clavier** (v2.38) : Réglages → Clavier, chaque touche se change (cliquer la touche, appuyer sur la nouvelle ; une touche déjà
@@ -261,7 +277,7 @@ Le numéro `BUILD` de index.html est mis à jour à chaque commit par le hook `.
   — v2.40 : cliquer-glisser sur une partie vide d'une ligne = un commentaire sur ce passage.
 - **Tag** (v2.36) : « #flor » dans un commentaire, proposé en tapant # ; catégorie (personne, action, lieu, plan, autre) + description.
   **Navigateur des tags** : bouton Tags / touche T (ajouter, renommer, décrire, supprimer dans tous les clips, filtrer).
-- **Navigateur des clips** (v2.36) : le nom du clip en haut / touche C ; renommer (le nom d'origine reste affiché), ouvrir un autre clip.
+- **Navigateur des clips** (v2.36) : menu Clip du panneau gauche (v2.46), « Tous… » / touche C ; renommer (le nom d'origine reste affiché), ouvrir un autre clip.
   v2.37 : tags du clip (« + #tag » sur sa carte), filtre par tags (barre du haut), tri (origine, nom, durée, commentaires, groupés par tag).
   Il passe par `scripts/serve_atelier.py` (`/api/clips`, `/api/tags`, `/api/switch` ; noms dans `output/clips.json`, tags dans `output/tags.json`).
 
