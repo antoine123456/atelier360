@@ -54,6 +54,15 @@ Then: the on-screen HOTAS buttons have their own box under the instruments (« O
 after a click-drag on a comment line the draft rectangle stays shown while the comment form is open; the tour says Rec does not play by itself.
 Dragging the left or right edge of a passage comment resizes it (↔ cursor); dragging its middle moves it.
 
+v2.45 (01/01): ⌘Z / Ctrl+Z undoes the last change of the comments, lines, a run's field / projection / tracking and a deleted run (50 levels);
+a circle is drawn from one edge to the opposite edge; with the comment form open, click a drawing to pick it (handles), drag it to move it,
+drag an end of the arrow / the edge of the circle to reshape it, ⌫ deletes it; « Comment… » on a run writes the comment inside the run on the
+Recording row (lane `rec`); the comment being written or edited follows its frame fields live (and the view shows that frame), its rectangle can
+be dragged / resized before typing; jumping to a comment (hat ↑ ↓) no longer selects it and stops at the start and the end of each passage;
+▴ on the Recording label hides the Time and Motion rows; Vue ressort now also brings the view back after the mouse / trackpad (0.25 s after the
+last move); with the mouse driving the view, a double tap switches the wheel between zoom and perspective; « ⤓ Review » imports your review.py
+comments on this clip's renders onto a line of their own (GET /api/review, frames mapped through the render's .frames.json); signature « Coda ».
+
 v2.44 (01/01): the comment form's ↗ / ◯ / ✕ N (drawings) buttons sit on the Delete / Cancel / Save row; an unfolded comment in the list shows its text once (the line wraps); an empty new comment is not saved; tag colours are kept on the Mac (tags.json `color`; an older server had dropped them).
 
 v2.43 (30/12): comments without a type menu — colour = first tag (starter set #cut #transition #instruction #slowmo #zoom #fall #jump

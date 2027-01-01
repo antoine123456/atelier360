@@ -11,7 +11,7 @@
 <body>
 <header id="top">
   <strong class="brand">Atelier 360</strong>
-  <span id="ver" class="ver">v2.44</span>
+  <span id="ver" class="ver">v2.45</span>
   <button id="clipB" class="clipB" type="button" title="Les clips : ouvrir, renommer (C)"><span id="clip"></span><span id="clipO" class="mutet small"></span><span class="mutet">▾</span></button>
   <span class="sep"></span>
   <span class="tb"><span class="dotV" aria-hidden="true"></span><span id="tbAim">Viseur : au centre</span></span>
@@ -48,7 +48,8 @@
       <div class="pad np"><span class="lab">Pavé numérique</span><div id="npFig" class="npFig"></div><div id="kbHelp" class="mutet small"></div></div>
     </div>
     <div class="notesBox">
-      <div class="row between"><span class="lab">Commentaires</span><button id="noteAdd" class="btn sm" type="button">+ Annoter ici</button></div>
+      <div class="row between"><span class="lab">Commentaires</span><span class="row"><button id="rvB" class="btn sm" type="button" title="Reprendre vos commentaires de la revue (review.py) sur les rendus de ce clip">⤓ Revue</button><button id="noteAdd" class="btn sm" type="button">+ Annoter ici</button></span></div>
+      <div id="rvBox" class="rvBox" hidden></div>
       <div id="noteFilter" class="noteFilter small" hidden></div>
       <form id="noteForm" class="noteForm" hidden>
         <div class="nfGrid">
@@ -57,7 +58,7 @@
         </div>
         <div class="row nfTx"><div class="acWrap grow1"><input id="nfText" placeholder="Commentaire… #tag pour les personnes, actions…" aria-label="Texte de l’annotation" autocomplete="off" spellcheck="false"></div><button id="nfTagB" class="btn sm" type="button" title="Tous les tags (T)">Tags…</button></div>
         <div id="nfTags" class="nfTags"></div>
-        <div class="row nfMk nfBot"><button id="nfArrow" class="btn sm" type="button" title="Dessiner une flèche sur la vue (glisser), attachée à ce commentaire">↗</button><button id="nfCircle" class="btn sm" type="button" title="Dessiner un cercle sur la vue (glisser du centre vers le bord)">◯</button><button id="nfMkX" class="btn sm" type="button" title="Effacer les dessins de ce commentaire" hidden>✕</button><span class="grow1"></span><button id="nfDel" class="btn sm" type="button" hidden>Supprimer</button><button id="nfCancel" class="btn sm" type="button">Annuler</button><button class="btn sm pri" type="submit">Enregistrer</button></div>
+        <div class="row nfMk nfBot"><button id="nfArrow" class="btn sm" type="button" title="Dessiner une flèche sur la vue (glisser), attachée à ce commentaire">↗</button><button id="nfCircle" class="btn sm" type="button" title="Dessiner un cercle sur la vue (glisser d’un bord au bord opposé) · clic sur un dessin : le choisir (⌫ efface, glisser le déplace ou le modifie)">◯</button><button id="nfMkX" class="btn sm" type="button" title="Effacer les dessins de ce commentaire" hidden>✕</button><span class="grow1"></span><button id="nfDel" class="btn sm" type="button" hidden>Supprimer</button><button id="nfCancel" class="btn sm" type="button">Annuler</button><button class="btn sm pri" type="submit">Enregistrer</button></div>
       </form>
       <ul id="noteList" class="noteList"></ul>
     </div>
@@ -87,7 +88,7 @@
 <div id="status" class="status"></div>
 
 <section id="settings" hidden aria-label="Réglages des manettes">
-  <header class="setTop"><strong class="brand">Atelier 360</strong><span class="ver">v2.44</span><span class="setT">Réglages des manettes</span><span class="grow"></span>
+  <header class="setTop"><strong class="brand">Atelier 360</strong><span class="ver">v2.45</span><span class="setT">Réglages des manettes</span><span class="grow"></span>
     <button id="setWiz" class="btn pri" type="button">Refaire l’attribution</button><button id="setCopy" class="btn" type="button">Copier pour Claude</button><button id="setDef" class="btn" type="button">Revenir à la référence</button><button id="setClose" class="btn pri" type="button">Retour à l’éditeur</button></header>
   <div id="wiz" class="wiz panel" hidden aria-live="polite">
     <div class="row between"><span class="lab">Refaire l’attribution · étape <span id="wizN"></span></span>
@@ -131,7 +132,7 @@
 
 <section id="loader" hidden>
   <div class="panel loadBox">
-    <h1>Atelier 360 <span class="ver">v2.44</span></h1>
+    <h1>Atelier 360 <span class="ver">v2.45</span></h1>
     <p>Ouvrez le dossier d’un segment (<code>output/atelier_&lt;clip&gt;/</code>) : <code>orig.mp4</code>, <code>data.json</code>, <code>orient.json</code>, et si possible <code>targets.json</code> et <code>atelier360_&lt;clip&gt;.json</code>.</p>
     <p class="small mutet">Sur le Mac, <code>scripts/serve_atelier.py</code> les sert sur http://localhost:8360 : l’éditeur les ouvre alors tout seul et enregistre chaque changement dans le dossier.</p>
     <div class="row"><input id="files" type="file" multiple aria-label="Fichiers du segment"><span class="grow"></span>
@@ -139,7 +140,7 @@
     <p id="lmsg" class="small"></p>
   </div>
 </section>
-<div class="sig" aria-label="Cloda" title="Cloda"><svg viewBox="0 0 34 28" width="22" height="18"><g transform="translate(4 0) skewX(-12)"><path d="M21.5 7A10.5 10.5 0 1 0 21.5 21" fill="none" stroke="currentColor" stroke-width="6.5"/><polygon points="23.50,8.00 24.97,11.98 29.21,12.15 25.88,14.77 27.03,18.85 23.50,16.50 19.97,18.85 21.12,14.77 17.79,12.15 22.03,11.98" fill="currentColor"/></g></svg><b>LODA</b></div>
+<div class="sig" aria-label="Coda" title="Coda"><svg viewBox="0 0 34 28" width="22" height="18"><g transform="translate(4 0) skewX(-12)"><path d="M21.5 7A10.5 10.5 0 1 0 21.5 21" fill="none" stroke="currentColor" stroke-width="6.5"/><polygon points="23.50,8.00 24.97,11.98 29.21,12.15 25.88,14.77 27.03,18.85 23.50,16.50 19.97,18.85 21.12,14.77 17.79,12.15 22.03,11.98" fill="currentColor"/></g></svg><b>ODA</b></div>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

@@ -6,10 +6,11 @@ import { VERSION, BUILD } from './version.js';
 import { vid, frame, seek, playing, load } from './video.js';
 import * as view from './view.js';
 import { trkLoad, TRKN } from './track.js';
-import { follow, nudge, modeChanged } from './stick.js';
+import { follow, nudge, modeChanged, holdSpring } from './stick.js';
 import { recTick, recFrames } from './rec.js';
 import * as controls from './controls.js';
 import * as notes from './notes.js';
+import * as undo from './undo.js';
 import * as timeline from './timeline.js';
 import * as inst from './instruments.js';
 import * as screens from './screens.js';
@@ -78,26 +79,45 @@ function hud(now) {
   const cap = e => { try { c.setPointerCapture(e.pointerId); } catch {} }; // v2.44: refused while the mouse drives the view (pointer lock)
   const aimAt = e => { const r = c.getBoundingClientRect(), x = 2 * (e.clientX - r.left) / r.width - 1, y = (r.height / 2 - (e.clientY - r.top)) * 2 / r.width; return view.viewToAim(x, y); };
   let mk = false;
+  // v2.44: with the comment form open, a click on one of its drawings selects it (⌫ deletes it); dragging moves it (its line / centre)
+  // or reshapes it (an end of the arrow, the edge of the circle)
+  const markHit = e => { const M = notes.marksEdit(); if (!M?.length) return null; const r = c.getBoundingClientRect(), q = [e.clientX - r.left, e.clientY - r.top];
+    const dd = p => p ? Math.hypot(p[0] - q[0], p[1] - q[1]) : 1e9; let best = null, bd = 12;
+    M.forEach((m, i) => { const A = view.dirToPx(m.a, r), B = view.dirToPx(m.b, r);
+      if (m.type === 'arrow') { for (const [part, p] of [['a', A], ['b', B]]) if (dd(p) < bd) { bd = dd(p); best = { i, part }; }
+        for (let t = .05; t < .96; t += .05) { const d = dd(view.dirToPx(view.dirMid(m.a, m.b, t), r)); if (d < Math.min(bd, 9)) { bd = d; best = { i, part: 'move' }; } } }
+      else { if (dd(A) < bd) { bd = dd(A); best = { i, part: 'move' }; }
+        const at = aimAt(e), rad = notes.angle(m.a, m.b), px = rad / Math.max(1, S.fvs.fov) * r.width; // the edge: the same angle from the centre
+        const off = Math.abs(notes.angle(m.a, [at.hdg, at.pitch]) - rad) / Math.max(1, S.fvs.fov) * r.width; if (off < Math.min(bd, 9) && px > 6) { bd = off; best = { i, part: 'b' }; } } });
+    return best; };
+  let mkEd = false;
   c.addEventListener('pointerdown', e => { if (notes.markTool()) { mk = notes.markStart(aimAt(e)); if (mk) { cap(e); return; } }
-    dr = [e.clientX, e.clientY]; cap(e); c.style.cursor = 'grabbing'; });
-  c.addEventListener('pointermove', e => { if (mk) { notes.markMove(aimAt(e)); return; } if (!dr) return; const k = S.fvs.fov / c.getBoundingClientRect().width; nudge(-(e.clientX - dr[0]) * k, (e.clientY - dr[1]) * k); dr = [e.clientX, e.clientY]; });
-  const up = () => { if (mk) { mk = false; notes.markEnd(); } dr = null; c.style.cursor = ''; }; c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
+    if (notes.formOpen() && document.pointerLockElement !== c) { const h = markHit(e); if (h) { notes.markPick(h.i, h.part, aimAt(e)); document.activeElement?.blur?.(); mkEd = true; cap(e); return; } notes.markUnsel(); }
+    dr = [e.clientX, e.clientY]; holdSpring(true); cap(e); c.style.cursor = 'grabbing'; });
+  c.addEventListener('pointermove', e => { if (mk) { notes.markMove(aimAt(e)); return; } if (mkEd) { notes.markDragTo(aimAt(e)); return; } if (!dr) return; const k = S.fvs.fov / c.getBoundingClientRect().width; nudge(-(e.clientX - dr[0]) * k, (e.clientY - dr[1]) * k); dr = [e.clientX, e.clientY]; });
+  const up = () => { if (mk) { mk = false; notes.markEnd(); } if (mkEd) { mkEd = false; notes.markDrop(); } if (dr) holdSpring(false); dr = null; c.style.cursor = ''; }; c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
   // v2.42: two-finger scroll and pinch zoom (a trackpad pinch = wheel + ctrlKey, small deltas: ×4); page zoom blocked;
   // also while the mouse drives the view (pointer lock), wherever the event lands
+  // v2.44: while the mouse drives the view, a double tap switches the wheel / two-finger scroll between zoom and perspective
+  // (the projection's morph: normal 0 → fisheye → planet / tunnel 1)
+  let wPersp = false;
   const wz = e => { e.preventDefault(); const u = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? 400 : 1;
+    if (wPersp && document.pointerLockElement === c) { const d = Math.max(0, Math.min(1, S.fvs.d - e.deltaY * u * .0015)), v = { ...S.fvs, d, fov: Math.min(S.fvs.fov, view.fovMax(d)) };
+      S.proj = { ...(S.proj || { pitch: null }), d, fov: v.fov }; S.projN = view.projName(v); view.fvSet(v); return; }
     nudge(0, 0, Math.max(-.3, Math.min(.3, e.deltaY * u * (e.ctrlKey ? .006 : .0015)))); };
   c.addEventListener('wheel', wz, { passive: false });
   document.addEventListener('wheel', e => { if (document.pointerLockElement === c && e.target !== c) wz(e); }, { passive: false });
   // v2.27: double click in the ⚫ Viseur = the mouse / trackpad drives the view (pointer lock: move = turn / look, wheel = zoom), Échap to quit;
   // elsewhere a double click still changes the projection
   c.addEventListener('dblclick', e => {
+    if (document.pointerLockElement === c) { wPersp = !wPersp; emit('chip', wPersp ? 'Molette : perspective (double tap : zoom)' : 'Molette : zoom (double tap : perspective)'); return; }
     const r = c.getBoundingClientRect(), a = view.aimToView(view.aimNow()) || [0, 0], x = r.left + r.width / 2 * (1 + a[0]), y = r.top + r.height / 2 - a[1] * r.width / 2;
     if (Math.hypot(e.clientX - x, e.clientY - y) < Math.max(45, r.width * .05)) { dr = null; c.requestPointerLock?.(); } else view.projCycle(1);
   });
   c.addEventListener('mousemove', e => { if (document.pointerLockElement !== c) return; const k = S.fvs.fov / c.getBoundingClientRect().width * .6 * S.sens.xy;
     nudge(e.movementX * k, -e.movementY * k); });
   document.addEventListener('pointerlockchange', () => { const on = document.pointerLockElement === c; document.body.classList.toggle('mouseLook', on);
-    journal.log('mouseLook', { on }); emit('chip', on ? 'Souris / trackpad → la vue · molette : zoom · Échap pour quitter' : 'Souris libérée'); }); }
+    if (!on) wPersp = false; journal.log('mouseLook', { on }); emit('chip', on ? 'Souris / trackpad → la vue · molette : zoom · Échap pour quitter' : 'Souris libérée'); }); }
 // ---------- buttons, keys ----------
 const setInst = on => { document.body.classList.toggle('noinst', !on); $('instB').setAttribute('aria-pressed', on); $('instB').classList.toggle('on', on); $('instB').textContent = on ? 'Instruments ✓' : 'Instruments'; try { localStorage.setItem('atelier360v2:inst', on ? '1' : '0'); } catch {} };
 { let o = true; try { o = localStorage.getItem('atelier360v2:inst') !== '0'; } catch {} setInst(o); }
@@ -108,6 +128,11 @@ on('layout', () => { const b = $('dualB'); b.textContent = S.dual ? '1 écran' :
 document.addEventListener('keydown', e => {
   if (!$('tagsBox').hidden || !$('clipsBox').hidden) { if (e.key === 'Escape') { tags.close(); clips.close(); } return; } // the focus may be outside the box
   if (!$('settings').hidden) return;
+  // v2.44: ⌘Z / Ctrl+Z = undo the last change of the comments, lines, drawings or a recorded run (not inside a text field: its own undo)
+  if ((e.metaKey || e.ctrlKey) && !e.shiftKey && e.key.toLowerCase() === 'z' && !e.target.matches('input,textarea')) { e.preventDefault(); undo.undo(); return; }
+  if (notes.markSelected() >= 0 && !e.target.matches('input,select,textarea')) {
+    if (e.key === 'Backspace' || e.key === 'Delete') { e.preventDefault(); notes.markDel(); return; }
+    if (e.key === 'Escape') { e.preventDefault(); notes.markUnsel(); return; } }
   const ui = controls.uiKey(e); // v2.38: the editor's keys, changeable in Réglages → Clavier
   if (ui) { e.preventDefault(); if (ui === 'tags') tags.open(); else if (ui === 'clips') clips.open(); else if (ui === 'note') notes.edit(null); else if (ui === 'inst') setInst(document.body.classList.contains('noinst')); return; }
   if (e.key === 'Delete' && S.sel && !e.target.matches('input,select,textarea')) { $('selDel').click(); return; }
@@ -224,4 +249,4 @@ async function fresh(auto) {
   } catch {}
 }
 fresh(true); setInterval(() => fresh(false), 5 * 60e3);
-window.__a360 = { S, seek, frame, controls, store, view, wizard, journal }; // for the test harness and the console
+window.__a360 = { S, seek, frame, controls, store, view, wizard, journal, notes, undo }; // for the test harness and the console

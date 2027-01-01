@@ -117,8 +117,8 @@ function marks(x, w, h) {
   const P = d => { const a = aimToView(vDir(d)); return a && Math.abs(a[0]) < 4 && Math.abs(a[1]) < 4 ? [(1 + a[0]) * w / 2, h / 2 - a[1] * w / 2] : null; };
   const path = pts => { x.beginPath(); let on = false; for (const q of pts) { if (!q) { on = false; continue; } on ? x.lineTo(...q) : x.moveTo(...q); on = true; } };
   const stroke = (cl, lw) => { x.strokeStyle = '#000a'; x.lineWidth = lw + 3; x.stroke(); x.strokeStyle = cl; x.lineWidth = lw; x.stroke(); };
-  for (const { marks: M, color, on } of L) for (const m of M) {
-    x.globalAlpha = on ? 1 : .55; const A = dirV(m.a), B = dirV(m.b), lw = Math.max(2.5, w * .004);
+  for (const { marks: M, color, on, sel } of L) M.forEach((m, mi) => {
+    x.globalAlpha = on ? 1 : .55; const A = dirV(m.a), B = dirV(m.b), lw = Math.max(2.5, w * .004) * (mi === sel ? 1.6 : 1);
     if (m.type === 'circle') { // all the points at the same angle from the centre
       const r = Math.acos(clamp(A[0] * B[0] + A[1] * B[1] + A[2] * B[2], -1, 1)), u0 = Math.abs(A[2]) < .9 ? [0, 0, 1] : [1, 0, 0];
       const cr = (p, q) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]], nz = v => { const n = Math.hypot(...v); return v.map(c => c / n); };
@@ -133,9 +133,14 @@ function marks(x, w, h) {
         x.beginPath(); x.moveTo(...tip); x.lineTo(tip[0] - L2 * Math.cos(an - .45), tip[1] - L2 * Math.sin(an - .45)); x.lineTo(tip[0] - L2 * Math.cos(an + .45), tip[1] - L2 * Math.sin(an + .45)); x.closePath();
         x.fillStyle = '#000a'; x.fill(); x.save(); x.translate(0, 0); x.fillStyle = color; x.fill(); x.restore(); }
     }
+    // v2.44: the selected drawing shows its handles (the ends of the arrow; the centre and the edge point of the circle)
+    if (mi === sel) for (const q of [P(A), P(B)]) if (q) { x.beginPath(); x.arc(q[0], q[1], Math.max(5, w * .006), 0, 7); x.fillStyle = '#fff'; x.fill(); x.strokeStyle = '#000'; x.lineWidth = 2; x.stroke(); }
     x.globalAlpha = 1;
-  }
+  });
 }
+// v2.44: where a direction on the sphere is on the view, in CSS pixels of the view (null when behind / far off)
+export function dirToPx(d, r) { const a = aimToView(vDir(dirV(d))); return a && Math.abs(a[0]) < 4 && Math.abs(a[1]) < 4 ? [(1 + a[0]) * r.width / 2, r.height / 2 - a[1] * r.width / 2] : null; }
+export const dirMid = (p, q, t) => { const A = dirV(p), B = dirV(q), v = vDir(A.map((c, j) => c * (1 - t) + B[j] * t)); return [v.hdg, v.pitch]; };
 export function drawNow() {
   if (!gl || !S.Q || !dirty) return; dirty = false;
   const r = cv.getBoundingClientRect(), k = Math.min(devicePixelRatio || 1, 1.25), w = Math.round(r.width * k), h = Math.round(r.height * k);

@@ -579,12 +579,12 @@ Nom de la nouvelle ligne	Name of the new line
 ◯ Cercle	◯ Circle
 ✕ dessins	✕ drawings
 Dessiner une flèche sur la vue (glisser), attachée à ce commentaire	Draw an arrow on the view (drag), attached to this comment
-Dessiner un cercle sur la vue (glisser du centre vers le bord)	Draw a circle on the view (drag from the centre to the edge)
+Dessiner un cercle sur la vue (glisser d’un bord au bord opposé) · clic sur un dessin : le choisir (⌫ efface, glisser le déplace ou le modifie)	Draw a circle on the view (drag from one edge to the opposite edge) · click a drawing to pick it (⌫ deletes it, dragging moves or reshapes it)
 Effacer les dessins de ce commentaire	Clear this comment's drawings
 {} dessin(s)	{} drawing(s)
 · {} dessin(s)	· {} drawing(s)
 Flèche : glissez sur la vue, de la base vers la pointe	Arrow: drag on the view, from the base to the tip
-Cercle : glissez sur la vue, du centre vers le bord	Circle: drag on the view, from the centre to the edge
+Cercle : glissez sur la vue, d’un bord au bord opposé	Circle: drag on the view, from one edge to the opposite edge
 Commenter…	Comment…
 Un commentaire sur ce passage enregistré	A comment on this recorded run
 Modifier ▸	Change ▸
@@ -600,12 +600,35 @@ chaque réglage ne change que lui	each setting changes only itself
 champ {}°	field {}°
 suivi {}	tracking {}
 Passage img {} → {} : {} ({} images) — ⌘Z / Ctrl+Z : annuler	Run fr. {} → {}: {} ({} frames) — ⌘Z / Ctrl+Z: undo
-Modification du passage annulée	Run change undone
 Détails	Details
 img {} → {} · {} · ligne :	fr. {} → {} · {} · line:
 img {} · {} · ligne :	fr. {} · {} · line:
 Commentaire supprimé	Comment deleted
 Commentaire vide : rien enregistré	Empty comment: nothing saved
+⤓ Revue	⤓ Review
+Reprendre vos commentaires de la revue (review.py) sur les rendus de ce clip	Bring in your review.py comments on this clip's renders
+Revue indisponible : {}	Review not available: {}
+{} / {} nouveaux	{} / {} new
+Importer	Import
+Aucun commentaire de revue sur les rendus de ce clip.	No review comments on this clip's renders.
+import de la revue	review import
+{} commentaire(s) de la revue sur la ligne « {} »	{} review comment(s) on the line “{}”
+Rien à annuler	Nothing to undo
+fin	end
+Annulé : {}	Undone: {}
+commentaire	comment
+suppression du commentaire	deleted comment
+déplacement du commentaire	moved comment
+nouvelle ligne	new line
+nom de la ligne	line name
+suppression de la ligne	deleted line
+modification du passage	run change
+suppression du passage	deleted run
+Dessin supprimé	Drawing deleted
+Montrer les lignes Temps et Mouvement	Show the Time and Motion rows
+Cacher les lignes Temps et Mouvement	Hide the Time and Motion rows
+Molette : perspective (double tap : zoom)	Wheel: perspective (double tap: zoom)
+Molette : zoom (double tap : perspective)	Wheel: zoom (double tap: perspective)
 Commentaire enregistré à {}	Comment saved at {}
 Commentaire enregistré à {} · {}	Comment saved at {} · {}
 Couleur du tag	Tag colour

@@ -20,8 +20,18 @@ function base(f) {
 }
 export const following = () => !!base(frame());
 export const baseFov = () => { const b = base(frame()); return S.proj?.fov ?? b?.fov ?? S.fvs.fov; };
+// v2.44 (« le mode ressort semble ne pas fonctionner »: the journal showed the mouse moving the anchor with the view, so nothing came back):
+// the mouse / trackpad / arrows push the view off its rest; 0.25 s after the last push (stick at neutral) it glides back, like the stick
+let nudgeT = 0, stickT = 0, relaxT = 0, held = false;
+export const holdSpring = on => { held = on; nudgeT = performance.now(); }; // a mouse button held on the view: no return yet
+function relax() {
+  const now = performance.now(), dt = Math.min(.1, (now - (relaxT || now)) / 1000); relaxT = now;
+  if (S.libre || S.replay || held || now - nudgeT < 250 || now - stickT < 60) return;
+  const k = 1 - Math.exp(-dt * 8), near = (a, w, e) => Math.abs(a - w) < e ? w : a + (w - a) * k;
+  S.look = [near(S.look[0], S.anch[0], .05), near(S.look[1], S.anch[1], .05)]; S.zoom = near(S.zoom, S.anch[2], .002);
+}
 export function follow(f) { // every screen frame: the view = what it follows + the offsets
-  const b = base(f); if (!b) return;
+  const b = base(f); if (!b) return; relax();
   if (S.replay) { fvSet(b); return; } // replay = exactly the recording: its direction, horizon, zoom and projection, no offset on top
   const P = S.proj, d = P ? P.d : b.d ?? S.fvs.d, f0 = P ? P.fov : b.fov, hi = fovMax(d);
   S.zoom = clamp(S.zoom, Math.log(20 / f0), Math.log(hi / f0)); // the zoom offset stops at the limits (no hidden zoom to unwind)
@@ -38,6 +48,8 @@ export function stickInput(dt, h, p, z) { // deflections −1..1 (summed over th
   if (S.replay && b) { if (h || p || z) { if (!S.recLoop && punchIn()) return stickInput(dt, h, p, z); if (performance.now() - warnT > 3000) { warnT = performance.now(); emit('chip', 'Garder la prise ? 12 garder · 12 maintenu annuler · 11 continuer'); } } return; } // RELECTURE: a move = Rec over it
   if (b && !S.libre) { // ressort: spring offsets around the anchor (full deflection 100° / 60° / ×2.5 zoom)
     if (ratchet) { if (Math.abs(h) < .02 && Math.abs(p) < .02 && Math.abs(z) < .02) ratchet = false; else h = p = z = 0; } // after an image step: the stick counts again once back at neutral
+    if (Math.abs(h) < .02 && Math.abs(p) < .02 && Math.abs(z) < .02) return; // at neutral: follow() brings it back (after the mouse too)
+    stickT = performance.now();
     const k = 1 - Math.exp(-dt * 10), want = [S.anch[0] + h * 100, S.anch[1] + p * 60, S.anch[2] + z * Math.log(2.5)];
     const near = (a, w, e) => Math.abs(a - w) < e ? w : a + (w - a) * k;
     S.look = [near(S.look[0], want[0], .05), near(S.look[1], want[1], .05)]; S.zoom = near(S.zoom, want[2], .002);
@@ -57,7 +69,7 @@ export function ressortHere() {
 }
 export function nudge(dh, dp, dz = 0) { // mouse drag, wheel, arrows in move mode
   if (S.replay && base(frame())) { if (!S.recLoop && punchIn()) return nudge(dh, dp, dz); return; }
-  if (base(frame())) { S.look = [S.look[0] + dh, S.look[1] + dp]; S.zoom += dz; if (!S.libre) S.anch = [S.anch[0] + dh, S.anch[1] + dp, S.anch[2] + dz]; return; }
+  if (base(frame())) { S.look = [S.look[0] + dh, S.look[1] + dp]; S.zoom += dz; nudgeT = performance.now(); return; } // ressort: the rest stays, the view comes back (v2.44)
   const v = S.fvs; fvSet({ ...v, hdg: v.hdg + dh, pitch: v.pitch + dp, fov: v.fov * Math.exp(dz) });
 }
 export function libreToggle() {
